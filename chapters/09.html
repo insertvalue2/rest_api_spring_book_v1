@@ -1,0 +1,1548 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>9장. Spring Security 구조 · 스프링부트4로배우는 REST API</title><link rel="stylesheet" href="../assets/book.css"><link rel="stylesheet" href="../assets/extra.css"></head><body><div class="reader" data-toc="open"><header class="book-bar"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc">목차</button><span class="book-bar__title">스프링부트4로배우는 REST API</span></header><aside class="toc" id="toc"><p class="caption">목차 / CONTENTS</p><div class="toc-title">스프링부트4로배우는 REST API</div><a href="../index.html" data-chapter="0" title="표지" aria-current="false">표지</a><a href="01.html" data-chapter="1" title="1장. REST API와 프로젝트 준비" aria-current="false">1장. REST API와 프로젝트 준비</a><a href="02.html" data-chapter="2" title="2장. 스프링 핵심 복습" aria-current="false">2장. 스프링 핵심 복습</a><a href="03.html" data-chapter="3" title="3장. JPA 복습" aria-current="false">3장. JPA 복습</a><a href="04.html" data-chapter="4" title="4장. 계층 구조와 DTO" aria-current="false">4장. 계층 구조와 DTO</a><a href="05.html" data-chapter="5" title="5장. 공통 응답 설계" aria-current="false">5장. 공통 응답 설계</a><a href="06.html" data-chapter="6" title="6장. 예외 처리" aria-current="false">6장. 예외 처리</a><a href="07.html" data-chapter="7" title="7장. 페이징과 검색" aria-current="false">7장. 페이징과 검색</a><a href="08.html" data-chapter="8" title="8장. 첫 통합 테스트" aria-current="false">8장. 첫 통합 테스트</a><a href="09.html" data-chapter="9" title="9장. Spring Security 구조" aria-current="true">9장. Spring Security 구조</a><a href="10.html" data-chapter="10" title="10장. 회원가입과 비밀번호 암호화" aria-current="false">10장. 회원가입과 비밀번호 암호화</a><a href="11.html" data-chapter="11" title="11장. 입력값 검증" aria-current="false">11장. 입력값 검증</a><a href="12.html" data-chapter="12" title="12장. JWT 로그인" aria-current="false">12장. JWT 로그인</a><a href="13.html" data-chapter="13" title="13장. 인증 필터와 401·403 공통 응답" aria-current="false">13장. 인증 필터와 401·403 공통 응답</a><a href="14.html" data-chapter="14" title="14장. CORS" aria-current="false">14장. CORS</a><a href="15.html" data-chapter="15" title="15장. 인가" aria-current="false">15장. 인가</a><a href="16.html" data-chapter="16" title="16장. 양방향 연관관계와 댓글" aria-current="false">16장. 양방향 연관관계와 댓글</a><a href="17.html" data-chapter="17" title="17장. 내 글 표시와 내 정보 수정" aria-current="false">17장. 내 글 표시와 내 정보 수정</a><a href="18.html" data-chapter="18" title="18장. 역할 기반 접근 제어" aria-current="false">18장. 역할 기반 접근 제어</a><a href="19.html" data-chapter="19" title="19장. 리프레시 토큰" aria-current="false">19장. 리프레시 토큰</a><a href="20.html" data-chapter="20" title="20장. 보안 점검" aria-current="false">20장. 보안 점검</a><a href="21.html" data-chapter="21" title="21장. 환경 변수와 비밀값" aria-current="false">21장. 환경 변수와 비밀값</a><a href="22.html" data-chapter="22" title="22장. 파일 업로드" aria-current="false">22장. 파일 업로드</a><a href="23.html" data-chapter="23" title="23장. API 문서" aria-current="false">23장. API 문서</a><a href="24.html" data-chapter="24" title="24장. 단위 테스트" aria-current="false">24장. 단위 테스트</a><a href="25.html" data-chapter="25" title="25장. 슬라이스 테스트" aria-current="false">25장. 슬라이스 테스트</a></aside><main class="reading"><section class="chapter" id="chapter-9"><div class="eyebrow">스프링부트4로배우는 REST API / CHAPTER 09</div><span class="chapter-num" aria-hidden="true">09</span><h2>9장. Spring Security 구조</h2><p>이 장부터 3부 인증과 보안을 시작합니다. 회원가입, 로그인, 토큰 검사, 권한 검사는 모두 Spring Security 위에서 만듭니다. 그 전에 Spring Security가 요청을 어디에서, 어떤 순서로 검사하는지부터 알아 둡니다. 스타터를 넣기만 해도 글 목록이 401로 막히는 이유를 실제 응답과 로그로 확인하고, 8장의 통합 테스트가 어떻게 깨지는지 본 다음, REST API에 맞게 설정을 바꿔 테스트를 다시 통과시킵니다.</p>
+<h3>1. 인증과 인가, 그리고 필터</h3>
+<h4>1.1 인증과 인가</h4>
+<p>Spring Security가 맡는 일은 크게 둘입니다.</p>
+<table>
+<thead>
+<tr>
+<th>구분</th>
+<th>묻는 질문</th>
+<th>블로그 API의 예</th>
+<th>실패 응답</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>인증(authentication)</td>
+<td>누구인가?</td>
+<td>로그인, 요청에 담긴 토큰 확인</td>
+<td>401 Unauthorized</td>
+</tr>
+<tr>
+<td>인가(authorization)</td>
+<td>이 일을 해도 되는가?</td>
+<td>작성자만 글 수정·삭제, 관리자만 관리자 API</td>
+<td>403 Forbidden</td>
+</tr>
+</tbody>
+</table>
+<p>인가는 늘 인증 다음입니다. 누구인지 모르면 무엇을 허락할지 정할 수 없습니다. 1장 4.2의 401과 403이 이 두 단계에 하나씩 대응합니다. 이 장에서는 Spring Security를 넣고 블로그 API에 맞게 기본 설정을 바꾸는 데까지만 합니다. 회원가입은 10장, 로그인은 12장, 토큰을 확인하는 인증 필터는 13장, 작성자 검사는 15장에서 만듭니다.</p>
+<h4>1.2 보안 검사는 필터에서 한다</h4>
+<p>지금까지 만든 Controller는 <code>DispatcherServlet</code>이 부릅니다. 요청이 <code>DispatcherServlet</code>에 닿기 전에는 서블릿 필터(filter)들을 먼저 지나갑니다. 필터는 요청을 받아 검사하거나 바꾼 뒤 다음 필터로 넘기는 객체이고, 넘기지 않고 그 자리에서 응답을 쓸 수도 있습니다. 1장 예제 1-3의 문자 인코딩 설정도 필터로 동작합니다.</p>
+<figure class="book-figure" id="fig-09-1"><div class="figure-scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 250" role="img" aria-label="요청은 톰캣을 지나 서블릿 필터들을 거친 뒤 DispatcherServlet과 Controller에 닿는다. Spring Security는 이 필터 자리에 들어가므로, 검사를 통과하지 못한 요청은 Controller에 닿지 않고 필터에서 바로 응답을 받는다">
+  <defs>
+    <marker id="fig-09-1-arrow09a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" class="f-arrowhead"/>
+    </marker>
+  </defs>
+  <text x="10" y="24" class="f-title">보안 검사는 DispatcherServlet보다 앞, 필터 자리에서 한다</text>
+  <rect x="10" y="90" width="100" height="50" rx="8" class="f-box"/>
+  <text x="60" y="120" text-anchor="middle" class="f-title">클라이언트</text>
+  <line x1="112" y1="115" x2="136" y2="115" class="f-line" marker-end="url(#fig-09-1-arrow09a)"/>
+  <rect x="140" y="90" width="100" height="50" rx="8" class="f-box"/>
+  <text x="190" y="120" text-anchor="middle" class="f-title">톰캣</text>
+  <line x1="242" y1="115" x2="266" y2="115" class="f-line" marker-end="url(#fig-09-1-arrow09a)"/>
+  <rect x="270" y="56" width="230" height="110" rx="10" class="f-card"/>
+  <text x="385" y="78" text-anchor="middle" class="f-sub f-muted">서블릿 필터</text>
+  <rect x="284" y="95" width="90" height="40" rx="6" class="f-box"/>
+  <text x="329" y="120" text-anchor="middle" class="f-sub">다른 필터</text>
+  <line x1="376" y1="115" x2="388" y2="115" class="f-line" marker-end="url(#fig-09-1-arrow09a)"/>
+  <rect x="392" y="95" width="96" height="40" rx="6" class="f-box f-box--accent"/>
+  <text x="440" y="113" text-anchor="middle" class="f-sub">Spring</text>
+  <text x="440" y="128" text-anchor="middle" class="f-sub">Security</text>
+  <line x1="502" y1="115" x2="526" y2="115" class="f-line" marker-end="url(#fig-09-1-arrow09a)"/>
+  <rect x="530" y="90" width="140" height="50" rx="8" class="f-box"/>
+  <text x="600" y="120" text-anchor="middle" class="f-code">DispatcherServlet</text>
+  <line x1="672" y1="115" x2="696" y2="115" class="f-line" marker-end="url(#fig-09-1-arrow09a)"/>
+  <rect x="700" y="90" width="90" height="50" rx="8" class="f-box"/>
+  <text x="745" y="120" text-anchor="middle" class="f-code">Controller</text>
+  <path d="M440 137 L440 200 L60 200 L60 146" fill="none" class="f-line f-line--accent" stroke-dasharray="5 4" marker-end="url(#fig-09-1-arrow09a)"/>
+  <text x="250" y="222" text-anchor="middle" class="f-label">검사를 통과하지 못하면 여기서 바로 응답(401·403)</text>
+  <text x="10" y="244" class="f-sub f-muted">막힌 요청은 Controller 코드를 한 줄도 실행하지 않는다.</text>
+</svg></div><figcaption>보안 필터가 요청을 받는 위치</figcaption></figure>
+<p>Spring Security는 이 필터 자리에 들어갑니다. 그래서 검사를 통과하지 못한 요청은 Controller에 닿지 않습니다. 8장 3.1에서 본 것처럼 MockMvc 요청도 필터를 지나므로, 테스트도 이 검사를 그대로 받습니다.</p>
+<h3>2. 스타터를 넣으면 생기는 일</h3>
+<h4>2.1 spring-boot-starter-security 추가</h4>
+<p>Spring Security도 스타터 하나로 넣습니다.</p>
+<p><strong>예제 9-1 — Spring Security 스타터 추가</strong></p>
+<p><strong>이어서:</strong> 예제 3-1</p>
+<p><strong>파일명:</strong> <code>build.gradle</code></p>
+<div class="code-wrap" data-kind="code" data-lang="groovy"><div class="code-label"><span class="code-label__name">Groovy</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45</div><pre><code class="language-groovy" data-code="plugins {
+    id &#x27;java&#x27;
+    id &#x27;org.springframework.boot&#x27; version &#x27;4.1.3&#x27;
+    id &#x27;io.spring.dependency-management&#x27; version &#x27;1.1.7&#x27;
+}
+
+group = &#x27;com.newtenco&#x27;
+version = &#x27;0.0.1-SNAPSHOT&#x27;
+
+java {
+    toolchain {
+        languageVersion = JavaLanguageVersion.of(21)
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    implementation &#x27;org.springframework.boot:spring-boot-starter-webmvc&#x27;
+    implementation &#x27;org.springframework.boot:spring-boot-starter-data-jpa&#x27;
+    implementation &#x27;org.springframework.boot:spring-boot-h2console&#x27;
+    implementation &#x27;org.springframework.boot:spring-boot-starter-security&#x27;
+    compileOnly &#x27;org.projectlombok:lombok&#x27;
+    developmentOnly &#x27;org.springframework.boot:spring-boot-devtools&#x27;
+    runtimeOnly &#x27;com.h2database:h2&#x27;
+    annotationProcessor &#x27;org.projectlombok:lombok&#x27;
+
+    // 테스트 (src/test 폴더에서만 사용)
+    testImplementation &#x27;org.springframework.boot:spring-boot-starter-webmvc-test&#x27;
+    testRuntimeOnly &#x27;org.junit.platform:junit-platform-launcher&#x27;
+}
+
+tasks.named(&#x27;test&#x27;) {
+    useJUnitPlatform()
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = &#x27;UTF-8&#x27;
+}
+
+tasks.named(&#x27;bootRun&#x27;) {
+    jvmArgs &#x27;-Dfile.encoding=UTF-8&#x27;, &#x27;-Dstdout.encoding=UTF-8&#x27;, &#x27;-Dstderr.encoding=UTF-8&#x27;
+}">plugins <span class="token operator">{</span>
+    id <span class="token string">'java'</span>
+    id <span class="token string">'org.springframework.boot'</span> version <span class="token string">'4.1.3'</span>
+    id <span class="token string">'io.spring.dependency-management'</span> version <span class="token string">'1.1.7'</span>
+<span class="token operator">}</span>
+
+group <span class="token operator">=</span> <span class="token string">'com.newtenco'</span>
+version <span class="token operator">=</span> <span class="token string">'0.0.1-SNAPSHOT'</span>
+
+java <span class="token operator">{</span>
+    toolchain <span class="token operator">{</span>
+        languageVersion <span class="token operator">=</span> JavaLanguageVersion<span class="token operator">.</span><span class="token property">of</span><span class="token operator">(</span><span class="token number">21</span><span class="token operator">)</span>
+    <span class="token operator">}</span>
+<span class="token operator">}</span>
+
+repositories <span class="token operator">{</span>
+    mavenCentral<span class="token operator">(</span><span class="token operator">)</span>
+<span class="token operator">}</span>
+
+dependencies <span class="token operator">{</span>
+    implementation <span class="token string">'org.springframework.boot:spring-boot-starter-webmvc'</span>
+    implementation <span class="token string">'org.springframework.boot:spring-boot-starter-data-jpa'</span>
+    implementation <span class="token string">'org.springframework.boot:spring-boot-h2console'</span>
+    implementation <span class="token string">'org.springframework.boot:spring-boot-starter-security'</span>
+    compileOnly <span class="token string">'org.projectlombok:lombok'</span>
+    developmentOnly <span class="token string">'org.springframework.boot:spring-boot-devtools'</span>
+    runtimeOnly <span class="token string">'com.h2database:h2'</span>
+    annotationProcessor <span class="token string">'org.projectlombok:lombok'</span>
+
+    <span class="token comment">// 테스트 (src/test 폴더에서만 사용)</span>
+    testImplementation <span class="token string">'org.springframework.boot:spring-boot-starter-webmvc-test'</span>
+    testRuntimeOnly <span class="token string">'org.junit.platform:junit-platform-launcher'</span>
+<span class="token operator">}</span>
+
+tasks<span class="token operator">.</span><span class="token property">named</span><span class="token operator">(</span><span class="token string">'test'</span><span class="token operator">)</span> <span class="token operator">{</span>
+    useJUnitPlatform<span class="token operator">(</span><span class="token operator">)</span>
+<span class="token operator">}</span>
+
+tasks<span class="token operator">.</span><span class="token property">withType</span><span class="token operator">(</span>JavaCompile<span class="token operator">)</span><span class="token operator">.</span><span class="token property">configureEach</span> <span class="token operator">{</span>
+    options<span class="token operator">.</span><span class="token property">encoding</span> <span class="token operator">=</span> <span class="token string">'UTF-8'</span>
+<span class="token operator">}</span>
+
+tasks<span class="token operator">.</span><span class="token property">named</span><span class="token operator">(</span><span class="token string">'bootRun'</span><span class="token operator">)</span> <span class="token operator">{</span>
+    jvmArgs <span class="token string">'-Dfile.encoding=UTF-8'</span><span class="token operator">,</span> <span class="token string">'-Dstdout.encoding=UTF-8'</span><span class="token operator">,</span> <span class="token string">'-Dstderr.encoding=UTF-8'</span>
+<span class="token operator">}</span></code></pre></div></div>
+<p>Load Gradle Changes를 누르고 서버를 다시 띄우면 실행 로그에 다음 두 줄이 찍힙니다. 비밀번호는 실행할 때마다 새로 만들어집니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code data-code="Using generated security password: 1cba66e4-5d33-45b0-818a-d707fa1539e8
+This generated password is for development use only. Your security configuration must be updated before running your application in production.">Using generated security password: 1cba66e4-5d33-45b0-818a-d707fa1539e8
+This generated password is for development use only. Your security configuration must be updated before running your application in production.</code></pre></div></div>
+<p>스타터를 넣으면 자동 설정이 회원 한 명을 메모리에 만들고 그 비밀번호를 로그에 알려 줍니다. 설정 코드를 한 줄도 쓰지 않았는데 서버 전체가 잠긴 상태로 뜹니다.</p>
+<h4>2.2 401과 로그인 화면</h4>
+<p>8장까지 잘 되던 글 목록을 Postman으로 요청합니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code class="language-http" data-code="GET /api/boards HTTP/1.1
+Host: localhost:8080"><span class="token function">GET</span> <span class="token namespace">/api/boards</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9</div><pre><code data-code="HTTP/1.1 401 
+WWW-Authenticate: Basic realm=&quot;Realm&quot;, charset=&quot;UTF-8&quot;
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Length: 0">HTTP/1.1 401 
+WWW-Authenticate: Basic realm="Realm", charset="UTF-8"
+X-Content-Type-Options: nosniff
+X-XSS-Protection: 0
+Cache-Control: no-cache, no-store, max-age=0, must-revalidate
+Pragma: no-cache
+Expires: 0
+X-Frame-Options: DENY
+Content-Length: 0</code></pre></div></div>
+<p>글 목록 대신 401이 오고 본문은 비어 있습니다(<code>Content-Length: 0</code>). <code>WWW-Authenticate: Basic</code> 헤더는 &quot;아이디와 비밀번호를 HTTP Basic 방식으로 보내라&quot;는 뜻입니다. 나머지 헤더는 2.3에서 봅니다.</p>
+<p>같은 주소를 브라우저 주소창에 넣으면 결과가 다릅니다. 브라우저는 HTML을 받겠다는 <code>Accept</code> 헤더를 보냅니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3</div><pre><code class="language-http" data-code="GET /api/boards HTTP/1.1
+Host: localhost:8080
+Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"><span class="token function">GET</span> <span class="token namespace">/api/boards</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080
+<span class="token property">Accept</span><span class="token operator">:</span> text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3</div><pre><code data-code="HTTP/1.1 302 
+Location: http://localhost:8080/login
+Content-Length: 0">HTTP/1.1 302 
+Location: http://localhost:8080/login
+Content-Length: 0</code></pre></div></div>
+<p>302는 <code>Location</code> 헤더의 주소로 다시 요청하라는 응답입니다. 브라우저는 <code>/login</code>으로 이동하고, 그 주소에서 Spring Security가 만든 로그인 화면을 받습니다. 응답 HTML 가운데 폼 부분만 옮기면 다음과 같습니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20</div><pre><code data-code="HTTP/1.1 200 
+Content-Type: text/html;charset=UTF-8
+
+...
+      &lt;form class=&quot;login-form&quot; method=&quot;post&quot; action=&quot;/login&quot;&gt;
+        &lt;h2&gt;Please sign in&lt;/h2&gt;
+
+        &lt;p&gt;
+          &lt;label for=&quot;username&quot; class=&quot;screenreader&quot;&gt;Username&lt;/label&gt;
+          &lt;input type=&quot;text&quot; id=&quot;username&quot; name=&quot;username&quot; placeholder=&quot;Username&quot; required autofocus&gt;
+        &lt;/p&gt;
+        &lt;p&gt;
+          &lt;label for=&quot;password&quot; class=&quot;screenreader&quot;&gt;Password&lt;/label&gt;
+          &lt;input type=&quot;password&quot; id=&quot;password&quot; name=&quot;password&quot; placeholder=&quot;Password&quot; required&gt;
+        &lt;/p&gt;
+
+&lt;input name=&quot;_csrf&quot; type=&quot;hidden&quot; value=&quot;Z9jnXMBm1YFJZgpHS4CdWKosO31ZGx8Jnf7YlNKTmg-Hz38LBezXbPNWtrlkU2t0Lq2pbJwYFkRqeH0kqcvpoOWgrD2-rUw4&quot; /&gt;
+        &lt;button type=&quot;submit&quot; class=&quot;primary&quot;&gt;Sign in&lt;/button&gt;
+      &lt;/form&gt;
+...">HTTP/1.1 200 
+Content-Type: text/html;charset=UTF-8
+
+...
+      &lt;form class="login-form" method="post" action="/login"&gt;
+        &lt;h2&gt;Please sign in&lt;/h2&gt;
+
+        &lt;p&gt;
+          &lt;label for="username" class="screenreader"&gt;Username&lt;/label&gt;
+          &lt;input type="text" id="username" name="username" placeholder="Username" required autofocus&gt;
+        &lt;/p&gt;
+        &lt;p&gt;
+          &lt;label for="password" class="screenreader"&gt;Password&lt;/label&gt;
+          &lt;input type="password" id="password" name="password" placeholder="Password" required&gt;
+        &lt;/p&gt;
+
+&lt;input name="_csrf" type="hidden" value="Z9jnXMBm1YFJZgpHS4CdWKosO31ZGx8Jnf7YlNKTmg-Hz38LBezXbPNWtrlkU2t0Lq2pbJwYFkRqeH0kqcvpoOWgrD2-rUw4" /&gt;
+        &lt;button type="submit" class="primary"&gt;Sign in&lt;/button&gt;
+      &lt;/form&gt;
+...</code></pre></div></div>
+<p><code>/login</code>이라는 Controller를 만든 적이 없는데 로그인 화면이 나왔습니다. 폼 안에는 <code>_csrf</code>라는 숨은 입력값이 있는데, 4.2에서 다룹니다. 없는 주소도 마찬가지로 막힙니다. 6장에서 404 <code>API_NOT_FOUND</code>를 돌려주던 <code>GET /api/hello</code>도 지금은 401입니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code data-code="HTTP/1.1 401 
+WWW-Authenticate: Basic realm=&quot;Realm&quot;, charset=&quot;UTF-8&quot;">HTTP/1.1 401 
+WWW-Authenticate: Basic realm="Realm", charset="UTF-8"</code></pre></div></div>
+<p>요청이 Controller를 찾기 전에 보안 필터에서 막혔기 때문에, 주소가 있는지 없는지를 따지기 전에 401이 된 것입니다.</p>
+<h4>2.3 기본 설정이 하는 일</h4>
+<p>스타터만 넣었을 때의 동작을 정리하면 다음과 같습니다.</p>
+<table>
+<thead>
+<tr>
+<th>기본 동작</th>
+<th>확인한 내용</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>모든 주소 잠금</td>
+<td>인증하지 않은 요청은 있는 주소든 없는 주소든 막힌다</td>
+</tr>
+<tr>
+<td>폼 로그인</td>
+<td>브라우저 요청은 302로 <code>/login</code> 로그인 화면에 보낸다</td>
+</tr>
+<tr>
+<td>HTTP Basic</td>
+<td>그 밖의 요청은 401과 <code>WWW-Authenticate: Basic</code>으로 응답한다</td>
+</tr>
+<tr>
+<td>CSRF 보호</td>
+<td>상태를 바꾸는 요청에 CSRF 토큰을 요구한다(2.4, 4.2)</td>
+</tr>
+<tr>
+<td>보안 헤더</td>
+<td>모든 응답에 <code>X-Frame-Options: DENY</code>, <code>X-Content-Type-Options: nosniff</code>, 캐시 금지 헤더 등을 붙인다</td>
+</tr>
+</tbody>
+</table>
+<p>같은 주소인데 Postman과 브라우저의 결과가 다른 것은 폼 로그인과 HTTP Basic이 함께 켜져 있어서입니다. 요청이 HTML 화면을 원하면 로그인 화면으로, 아니면 401로 응답합니다. 이 기본값은 서버가 HTML 화면을 그려 보내는 웹 애플리케이션에 맞춰져 있습니다. JSON만 주고받고 로그인도 12장에서 직접 만드는 이 책의 API에는 맞지 않으므로 4절에서 바꿉니다.</p>
+<p>보안 헤더는 Spring Security가 설정 없이도 붙여 주는 방어 장치입니다. <code>X-Content-Type-Options: nosniff</code>는 브라우저가 <code>Content-Type</code>을 무시하고 내용을 추측하지 못하게 하고, <code>Cache-Control</code>·<code>Pragma</code>·<code>Expires</code>는 응답을 캐시에 남기지 않게 합니다. <code>X-Frame-Options: DENY</code>는 5절에서 H2 콘솔과 함께 봅니다.</p>
+<h4>2.4 8장 테스트 실행해 보기</h4>
+<p>8장 마지막에 예고한 대로, 스타터를 넣은 지금 상태에서 테스트를 실행합니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="powershell"><div class="code-label"><span class="code-label__name">PowerShell</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1</div><pre><code class="language-powershell" data-code=".\gradlew.bat test"><span class="token punctuation">.</span><span class="token punctuation">\</span>gradlew<span class="token punctuation">.</span>bat test</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15</div><pre><code data-code="BoardApiIntegrationTest &gt; 글 목록 0번 쪽은 최신 글 3개와 쪽 정보를 돌려준다 FAILED
+    java.lang.AssertionError at BoardApiIntegrationTest.java:25
+
+BoardApiIntegrationTest &gt; 맞는 글이 없는 검색어는 빈 목록과 전체 쪽 수 0을 돌려준다 FAILED
+    java.lang.AssertionError at BoardApiIntegrationTest.java:99
+
+...
+
+ErrorResponseIntegrationTest &gt; 지원하지 않는 메서드는 405 METHOD_NOT_ALLOWED이고 Allow 헤더가 붙는다 FAILED
+    java.lang.AssertionError at ErrorResponseIntegrationTest.java:41
+
+ErrorResponseIntegrationTest &gt; 없는 주소는 404 API_NOT_FOUND이다 FAILED
+    java.lang.AssertionError at ErrorResponseIntegrationTest.java:29
+
+14 tests completed, 13 failed">BoardApiIntegrationTest &gt; 글 목록 0번 쪽은 최신 글 3개와 쪽 정보를 돌려준다 FAILED
+    java.lang.AssertionError at BoardApiIntegrationTest.java:25
+
+BoardApiIntegrationTest &gt; 맞는 글이 없는 검색어는 빈 목록과 전체 쪽 수 0을 돌려준다 FAILED
+    java.lang.AssertionError at BoardApiIntegrationTest.java:99
+
+...
+
+ErrorResponseIntegrationTest &gt; 지원하지 않는 메서드는 405 METHOD_NOT_ALLOWED이고 Allow 헤더가 붙는다 FAILED
+    java.lang.AssertionError at ErrorResponseIntegrationTest.java:41
+
+ErrorResponseIntegrationTest &gt; 없는 주소는 404 API_NOT_FOUND이다 FAILED
+    java.lang.AssertionError at ErrorResponseIntegrationTest.java:29
+
+14 tests completed, 13 failed</code></pre></div></div>
+<p>14개 가운데 13개가 실패했습니다. 가운데 실패 줄 9개는 생략했습니다. 통과한 하나는 MockMvc를 쓰지 않는 <code>BlogApplicationTests</code>의 <code>contextLoads()</code>입니다. 컨테이너는 문제없이 뜨고, 요청을 보내는 테스트만 모두 실패했습니다. 실패 메시지 가운데 두 줄을 옮기면 다음과 같습니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code data-code="java.lang.AssertionError: Status expected:&lt;200&gt; but was:&lt;401&gt;
+java.lang.AssertionError: Status expected:&lt;405&gt; but was:&lt;403&gt;">java.lang.AssertionError: Status expected:&lt;200&gt; but was:&lt;401&gt;
+java.lang.AssertionError: Status expected:&lt;405&gt; but was:&lt;403&gt;</code></pre></div></div>
+<p>글 API 테스트 11개와 <code>apiNotFound()</code>는 첫째 줄처럼 모두 401을 받았습니다. 기대한 상태 코드는 테스트마다 200, 400, 404로 다르지만 받은 것은 똑같이 401입니다. 둘째 줄은 <code>PUT /api/boards</code>를 보내는 <code>methodNotAllowed()</code>의 실패로, 이 테스트만 403을 받았습니다. 글 목록 테스트가 출력한 응답을 보면 Postman으로 받은 응답과 같은 401입니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9</div><pre><code data-code="MockHttpServletResponse:
+           Status = 401
+    Error message = Unauthorized
+          Headers = [WWW-Authenticate:&quot;Basic realm=&quot;Realm&quot;, charset=&quot;UTF-8&quot;&quot;, X-Content-Type-Options:&quot;nosniff&quot;, X-XSS-Protection:&quot;0&quot;, Cache-Control:&quot;no-cache, no-store, max-age=0, must-revalidate&quot;, Pragma:&quot;no-cache&quot;, Expires:&quot;0&quot;, X-Frame-Options:&quot;DENY&quot;]
+     Content type = null
+             Body = 
+    Forwarded URL = null
+   Redirected URL = null
+          Cookies = []">MockHttpServletResponse:
+           Status = 401
+    Error message = Unauthorized
+          Headers = [WWW-Authenticate:"Basic realm="Realm", charset="UTF-8"", X-Content-Type-Options:"nosniff", X-XSS-Protection:"0", Cache-Control:"no-cache, no-store, max-age=0, must-revalidate", Pragma:"no-cache", Expires:"0", X-Frame-Options:"DENY"]
+     Content type = null
+             Body = 
+    Forwarded URL = null
+   Redirected URL = null
+          Cookies = []</code></pre></div></div>
+<p>MockMvc 요청은 <code>Accept</code> 헤더가 없으므로 로그인 화면이 아니라 401을 받았습니다. 8장에서 &quot;MockMvc도 필터를 거친다&quot;고 한 것이 이 결과로 확인됩니다. 테스트를 하나도 고치지 않았는데, 보안 필터가 앞에 선 것만으로 실패한 테스트 13개가 &quot;무엇이 막혔는지&quot;를 정확히 알려 줍니다.</p>
+<p><code>methodNotAllowed()</code>만 401이 아니라 403인 것은 필터의 순서 때문입니다. 3절에서 필터 목록을 보고, 4.2에서 이 403을 고칩니다.</p>
+<h3>3. 필터 체인 구조</h3>
+<h4>3.1 DelegatingFilterProxy와 FilterChainProxy</h4>
+<p>Spring Security의 필터는 하나가 아니라 여러 개이고, 이 필터들은 정해진 순서로 한 줄로 이어져 있습니다. 이 줄을 필터 체인(filter chain)이라고 합니다. 톰캣에 이 필터들이 하나씩 등록되는 것은 아닙니다.</p>
+<figure class="book-figure" id="fig-09-2"><div class="figure-scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 350" role="img" aria-label="톰캣에 등록된 DelegatingFilterProxy는 스프링 컨테이너의 FilterChainProxy 빈에게 요청을 넘긴다. FilterChainProxy는 SecurityFilterChain 목록에서 주소가 맞는 첫 체인 하나를 골라 그 체인의 필터를 차례로 실행한다. 모두 통과하면 요청은 DispatcherServlet으로 간다">
+  <defs>
+    <marker id="fig-09-2-arrow09b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" class="f-arrowhead"/>
+    </marker>
+  </defs>
+  <text x="10" y="24" class="f-title">서블릿 필터 하나가 스프링 빈에게 보안 검사를 맡긴다</text>
+  <rect x="10" y="44" width="230" height="270" rx="10" class="f-card"/>
+  <text x="125" y="66" text-anchor="middle" class="f-sub f-muted">서블릿 컨테이너(톰캣)</text>
+  <rect x="30" y="84" width="190" height="40" rx="6" class="f-box"/>
+  <text x="125" y="109" text-anchor="middle" class="f-sub">다른 필터</text>
+  <line x1="125" y1="126" x2="125" y2="146" class="f-line" marker-end="url(#fig-09-2-arrow09b)"/>
+  <rect x="30" y="150" width="190" height="50" rx="6" class="f-box f-box--accent"/>
+  <text x="125" y="180" text-anchor="middle" class="f-code">DelegatingFilterProxy</text>
+  <line x1="125" y1="202" x2="125" y2="250" class="f-line" marker-end="url(#fig-09-2-arrow09b)"/>
+  <text x="135" y="232" class="f-label">통과하면</text>
+  <rect x="30" y="254" width="190" height="40" rx="6" class="f-box"/>
+  <text x="125" y="279" text-anchor="middle" class="f-code">DispatcherServlet</text>
+  <rect x="270" y="44" width="520" height="270" rx="10" class="f-card"/>
+  <text x="530" y="66" text-anchor="middle" class="f-sub f-muted">스프링 컨테이너</text>
+  <line x1="222" y1="175" x2="286" y2="175" class="f-line f-line--accent" marker-end="url(#fig-09-2-arrow09b)"/>
+  <rect x="290" y="150" width="170" height="50" rx="6" class="f-box f-box--accent"/>
+  <text x="375" y="173" text-anchor="middle" class="f-code">FilterChainProxy</text>
+  <text x="375" y="191" text-anchor="middle" class="f-sub f-muted">스프링 빈</text>
+  <rect x="510" y="84" width="260" height="76" rx="6" class="f-box"/>
+  <text x="525" y="106" class="f-code">SecurityFilterChain ①</text>
+  <text x="525" y="126" class="f-sub">/h2-console/** 요청만</text>
+  <text x="525" y="146" class="f-sub f-muted">필터 10개</text>
+  <rect x="510" y="190" width="260" height="76" rx="6" class="f-box"/>
+  <text x="525" y="212" class="f-code">SecurityFilterChain ②</text>
+  <text x="525" y="232" class="f-sub">그 밖의 모든 요청</text>
+  <text x="525" y="252" class="f-sub f-muted">필터 10개</text>
+  <line x1="462" y1="168" x2="506" y2="124" class="f-line" marker-end="url(#fig-09-2-arrow09b)"/>
+  <line x1="462" y1="182" x2="506" y2="226" class="f-line" marker-end="url(#fig-09-2-arrow09b)"/>
+  <text x="530" y="296" text-anchor="middle" class="f-label">위에서부터 보고 주소가 맞는 첫 체인 하나만 실행</text>
+  <text x="10" y="340" class="f-sub f-muted">체인 ①은 5절에서 만드는 H2 콘솔 전용 체인이다. 4절까지는 체인이 ② 하나뿐이다.</text>
+</svg></div><figcaption>DelegatingFilterProxy가 FilterChainProxy에 보안 검사를 맡기는 구조</figcaption></figure>
+<ol>
+<li>톰캣에는 <code>DelegatingFilterProxy</code>라는 서블릿 필터 하나만 등록됩니다. 이 필터는 직접 검사하지 않고 스프링 컨테이너의 빈에게 일을 넘깁니다.</li>
+<li>일을 넘겨받는 빈이 <code>FilterChainProxy</code>입니다. Spring Security로 들어가는 입구입니다.</li>
+<li><code>FilterChainProxy</code>는 등록된 <code>SecurityFilterChain</code> 목록을 위에서부터 보고, 요청 주소에 맞는 첫 체인 하나를 골라 그 안의 필터를 차례로 실행합니다.</li>
+<li>필터를 모두 통과한 요청만 <code>DispatcherServlet</code>으로 갑니다.</li>
+</ol>
+<p>가운데에 <code>DelegatingFilterProxy</code>를 두는 이유는 서블릿 필터와 스프링 빈이 만들어지는 곳이 다르기 때문입니다. 필터는 톰캣이 관리하고, 보안 필터는 다른 빈을 주입받아야 하므로 스프링 컨테이너에 있어야 합니다. 톰캣에는 자리만 맡는 필터 하나를 두고, 실제 검사는 스프링 빈에게 넘겨 두 세계를 잇습니다.</p>
+<h4>3.2 기본 체인의 필터 16개</h4>
+<p>체인에 어떤 필터가 들어 있는지는 로그로 볼 수 있습니다. <code>DefaultSecurityFilterChain</code>이 체인을 만들 때 필터 목록을 DEBUG 레벨로 남기므로, 개발용 설정에서 이 로거의 레벨만 올립니다.</p>
+<p><strong>예제 9-2 — 체인의 필터 목록을 로그로 보기</strong></p>
+<p><strong>이어서:</strong> 예제 3-9</p>
+<p><strong>파일명:</strong> <code>src/main/resources/application-dev.yml</code></p>
+<div class="code-wrap" data-kind="code" data-lang="yaml"><div class="code-label"><span class="code-label__name">YAML</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25</div><pre><code class="language-yaml" data-code="spring:
+  web:
+    error:
+      include-stacktrace: never
+  datasource:
+    url: jdbc:h2:mem:test
+    username: sa
+    password:
+  h2:
+    console:
+      enabled: true
+  jpa:
+    defer-datasource-initialization: true
+    hibernate:
+      ddl-auto: create
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+  sql:
+    init:
+      data-locations: classpath:db/data.sql
+logging:
+  level:
+    org.springframework.security.web.DefaultSecurityFilterChain: debug"><span class="token property">spring</span><span class="token punctuation">:</span>
+  <span class="token property">web</span><span class="token punctuation">:</span>
+    <span class="token property">error</span><span class="token punctuation">:</span>
+      <span class="token property">include-stacktrace</span><span class="token punctuation">:</span> never
+  <span class="token property">datasource</span><span class="token punctuation">:</span>
+    <span class="token property">url</span><span class="token punctuation">:</span> jdbc:h2:mem:test
+    <span class="token property">username</span><span class="token punctuation">:</span> sa
+    <span class="token property">password</span><span class="token punctuation">:</span>
+  <span class="token property">h2</span><span class="token punctuation">:</span>
+    <span class="token property">console</span><span class="token punctuation">:</span>
+      <span class="token property">enabled</span><span class="token punctuation">:</span> true
+  <span class="token property">jpa</span><span class="token punctuation">:</span>
+    <span class="token property">defer-datasource-initialization</span><span class="token punctuation">:</span> true
+    <span class="token property">hibernate</span><span class="token punctuation">:</span>
+      <span class="token property">ddl-auto</span><span class="token punctuation">:</span> create
+    <span class="token property">show-sql</span><span class="token punctuation">:</span> true
+    <span class="token property">properties</span><span class="token punctuation">:</span>
+      <span class="token property">hibernate</span><span class="token punctuation">:</span>
+        <span class="token property">format_sql</span><span class="token punctuation">:</span> true
+  <span class="token property">sql</span><span class="token punctuation">:</span>
+    <span class="token property">init</span><span class="token punctuation">:</span>
+      <span class="token property">data-locations</span><span class="token punctuation">:</span> classpath:db/data.sql
+<span class="token property">logging</span><span class="token punctuation">:</span>
+  <span class="token property">level</span><span class="token punctuation">:</span>
+    <span class="token property">org.springframework.security.web.DefaultSecurityFilterChain</span><span class="token punctuation">:</span> debug</code></pre></div></div>
+<p>서버를 다시 띄우면 다음 줄이 찍힙니다. 실제로는 한 줄인데, 읽기 쉽게 쉼표마다 줄을 바꿨습니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17</div><pre><code data-code="Will secure any request with filters:
+    DisableEncodeUrlFilter,
+    WebAsyncManagerIntegrationFilter,
+    SecurityContextHolderFilter,
+    HeaderWriterFilter,
+    CsrfFilter,
+    LogoutFilter,
+    UsernamePasswordAuthenticationFilter,
+    DefaultResourcesFilter,
+    DefaultLoginPageGeneratingFilter,
+    DefaultLogoutPageGeneratingFilter,
+    BasicAuthenticationFilter,
+    RequestCacheAwareFilter,
+    SecurityContextHolderAwareRequestFilter,
+    AnonymousAuthenticationFilter,
+    ExceptionTranslationFilter,
+    AuthorizationFilter">Will secure any request with filters:
+    DisableEncodeUrlFilter,
+    WebAsyncManagerIntegrationFilter,
+    SecurityContextHolderFilter,
+    HeaderWriterFilter,
+    CsrfFilter,
+    LogoutFilter,
+    UsernamePasswordAuthenticationFilter,
+    DefaultResourcesFilter,
+    DefaultLoginPageGeneratingFilter,
+    DefaultLogoutPageGeneratingFilter,
+    BasicAuthenticationFilter,
+    RequestCacheAwareFilter,
+    SecurityContextHolderAwareRequestFilter,
+    AnonymousAuthenticationFilter,
+    ExceptionTranslationFilter,
+    AuthorizationFilter</code></pre></div></div>
+<p>&quot;any request&quot;는 이 체인이 모든 요청을 맡는다는 뜻입니다. 필터는 이 순서대로 실행됩니다. 2절에서 본 동작이 어느 필터에서 나왔는지 맞춰 보면 다음과 같습니다.</p>
+<table>
+<thead>
+<tr>
+<th>필터</th>
+<th>하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>SecurityContextHolderFilter</code></td>
+<td>요청마다 인증 정보를 담는 보관소(<code>SecurityContextHolder</code>)를 준비하고, 요청이 끝나면 비운다</td>
+</tr>
+<tr>
+<td><code>HeaderWriterFilter</code></td>
+<td>2.3의 보안 헤더를 응답에 붙인다</td>
+</tr>
+<tr>
+<td><code>CsrfFilter</code></td>
+<td>상태를 바꾸는 요청의 CSRF 토큰을 검사한다</td>
+</tr>
+<tr>
+<td><code>LogoutFilter</code></td>
+<td><code>/logout</code> 요청을 로그아웃으로 처리한다(19장)</td>
+</tr>
+<tr>
+<td><code>UsernamePasswordAuthenticationFilter</code></td>
+<td>로그인 화면에서 보낸 <code>POST /login</code>의 아이디·비밀번호를 처리한다</td>
+</tr>
+<tr>
+<td><code>DefaultResourcesFilter</code>, <code>DefaultLoginPageGeneratingFilter</code>, <code>DefaultLogoutPageGeneratingFilter</code></td>
+<td>기본 로그인 화면과 그 CSS, 로그아웃 확인 화면을 만든다</td>
+</tr>
+<tr>
+<td><code>BasicAuthenticationFilter</code></td>
+<td><code>Authorization: Basic</code> 헤더의 아이디·비밀번호를 처리한다</td>
+</tr>
+<tr>
+<td><code>AnonymousAuthenticationFilter</code></td>
+<td>그때까지 인증 정보가 없으면 익명 사용자로 표시한다</td>
+</tr>
+<tr>
+<td><code>ExceptionTranslationFilter</code></td>
+<td>뒤 필터에서 난 보안 예외를 401·403 응답으로 바꾼다</td>
+</tr>
+<tr>
+<td><code>AuthorizationFilter</code></td>
+<td>접근 규칙을 보고 요청을 통과시킬지 정한다</td>
+</tr>
+</tbody>
+</table>
+<p>나머지 필터(<code>DisableEncodeUrlFilter</code>, <code>WebAsyncManagerIntegrationFilter</code>, <code>RequestCacheAwareFilter</code>, <code>SecurityContextHolderAwareRequestFilter</code>)는 세션 ID가 주소에 붙지 않게 하거나, 로그인 전에 막힌 요청을 기억해 두는 것처럼 뒤에서 돕는 일을 합니다. 이 책에서 직접 다룰 일은 없습니다.</p>
+<p>2.4에서 <code>PUT /api/boards</code>만 403이었던 이유도 이 순서에 있습니다. 5번째 <code>CsrfFilter</code>가 16번째 <code>AuthorizationFilter</code>보다 먼저 실행됩니다. 인증을 따지기도 전에 CSRF 토큰이 없다는 이유로 먼저 거절당한 것입니다.</p>
+<h4>3.3 요청 하나가 필터를 지나는 순서</h4>
+<p>인증 없이 보낸 <code>GET /api/boards</code>가 401이 되기까지를 따라가 봅니다. 개발용 설정에서 Spring Security 전체의 로그 레벨을 잠깐 <code>trace</code>로 올리고(<code>org.springframework.security: trace</code>) 요청 하나를 보내면 필터마다 로그가 찍힙니다. 확인한 뒤에는 그 줄을 지웁니다. 로그 가운데 필요한 줄만 접두어를 떼고 옮깁니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14</div><pre><code data-code="Securing GET /api/boards
+...
+Invoking CsrfFilter (5/16)
+Did not protect against CSRF since request did not match IsNotHttpMethod [TRACE, HEAD, GET, OPTIONS]
+...
+Invoking BasicAuthenticationFilter (11/16)
+Did not process authentication request since failed to find username and password in Basic Authorization header
+...
+Invoking AnonymousAuthenticationFilter (14/16)
+Invoking ExceptionTranslationFilter (15/16)
+Invoking AuthorizationFilter (16/16)
+Checking authorization on GET /api/boards using org.springframework.security.authorization.AuthenticatedAuthorizationManager
+Set SecurityContextHolder to AnonymousAuthenticationToken [Principal=anonymousUser, ...]
+Sending AnonymousAuthenticationToken [Principal=anonymousUser, ...] to authentication entry point since access is denied">Securing GET /api/boards
+...
+Invoking CsrfFilter (5/16)
+Did not protect against CSRF since request did not match IsNotHttpMethod [TRACE, HEAD, GET, OPTIONS]
+...
+Invoking BasicAuthenticationFilter (11/16)
+Did not process authentication request since failed to find username and password in Basic Authorization header
+...
+Invoking AnonymousAuthenticationFilter (14/16)
+Invoking ExceptionTranslationFilter (15/16)
+Invoking AuthorizationFilter (16/16)
+Checking authorization on GET /api/boards using org.springframework.security.authorization.AuthenticatedAuthorizationManager
+Set SecurityContextHolder to AnonymousAuthenticationToken [Principal=anonymousUser, ...]
+Sending AnonymousAuthenticationToken [Principal=anonymousUser, ...] to authentication entry point since access is denied</code></pre></div></div>
+<p><code>FilterChainProxy</code>가 16개 필터를 <code>(1/16)</code>부터 차례로 부릅니다. <code>GET</code> 요청이라 <code>CsrfFilter</code>는 검사하지 않고 넘깁니다. CSRF 검사에서 빠지는 메서드는 <code>GET</code>, <code>HEAD</code>, <code>TRACE</code>, <code>OPTIONS</code>이고, 나머지 <code>POST</code>·<code>PUT</code>·<code>PATCH</code>·<code>DELETE</code>는 검사합니다. <code>BasicAuthenticationFilter</code>도 <code>Authorization</code> 헤더가 없으니 아무것도 하지 않습니다. 마지막 <code>AuthorizationFilter</code>에서 일이 일어납니다.</p>
+<figure class="book-figure" id="fig-09-3"><div class="figure-scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 400" role="img" aria-label="인증 정보 없이 GET /api/boards를 보내면 AnonymousAuthenticationFilter가 익명 사용자로 표시하고, ExceptionTranslationFilter를 지나 AuthorizationFilter가 인증이 필요하다는 규칙으로 거부해 AuthorizationDeniedException을 던진다. ExceptionTranslationFilter가 이 예외를 받아 AuthenticationEntryPoint에 넘기고, 브라우저 요청이면 302로 로그인 화면에, 그 밖의 요청이면 401과 WWW-Authenticate 헤더로 응답한다">
+  <defs>
+    <marker id="fig-09-3-arrow09c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" class="f-arrowhead"/>
+    </marker>
+  </defs>
+  <text x="10" y="24" class="f-title">스타터만 넣은 상태에서 인증 없이 GET /api/boards를 보내면</text>
+  <rect x="10" y="60" width="240" height="78" rx="8" class="f-box"/>
+  <text x="130" y="84" text-anchor="middle" class="f-code">AnonymousAuthentication</text>
+  <text x="130" y="104" text-anchor="middle" class="f-sub">① 인증 정보가 없으면</text>
+  <text x="130" y="124" text-anchor="middle" class="f-sub">익명 사용자로 표시</text>
+  <line x1="252" y1="99" x2="276" y2="99" class="f-line" marker-end="url(#fig-09-3-arrow09c)"/>
+  <rect x="280" y="60" width="240" height="78" rx="8" class="f-box"/>
+  <text x="400" y="84" text-anchor="middle" class="f-code">ExceptionTranslation</text>
+  <text x="400" y="104" text-anchor="middle" class="f-sub">② 뒤 필터에서 나는</text>
+  <text x="400" y="124" text-anchor="middle" class="f-sub">보안 예외를 기다림</text>
+  <line x1="522" y1="99" x2="546" y2="99" class="f-line" marker-end="url(#fig-09-3-arrow09c)"/>
+  <rect x="550" y="60" width="240" height="78" rx="8" class="f-box f-box--accent"/>
+  <text x="670" y="84" text-anchor="middle" class="f-code">Authorization</text>
+  <text x="670" y="104" text-anchor="middle" class="f-sub">③ 규칙: 모든 요청은 인증 필요</text>
+  <text x="670" y="124" text-anchor="middle" class="f-sub">익명 사용자이므로 거부</text>
+  <path d="M670 140 L670 172 L440 172 L440 144" fill="none" class="f-line f-line--accent" marker-end="url(#fig-09-3-arrow09c)"/>
+  <text x="560" y="192" text-anchor="middle" class="f-label">AuthorizationDeniedException</text>
+  <line x1="360" y1="140" x2="360" y2="226" class="f-line" marker-end="url(#fig-09-3-arrow09c)"/>
+  <text x="352" y="196" text-anchor="end" class="f-label">④ 넘김</text>
+  <rect x="200" y="230" width="320" height="56" rx="8" class="f-box f-box--accent"/>
+  <text x="360" y="254" text-anchor="middle" class="f-code">AuthenticationEntryPoint</text>
+  <text x="360" y="274" text-anchor="middle" class="f-sub">"먼저 인증하라"는 응답을 만든다</text>
+  <line x1="300" y1="288" x2="210" y2="318" class="f-line" marker-end="url(#fig-09-3-arrow09c)"/>
+  <line x1="420" y1="288" x2="560" y2="318" class="f-line" marker-end="url(#fig-09-3-arrow09c)"/>
+  <rect x="20" y="322" width="330" height="56" rx="8" class="f-box"/>
+  <text x="185" y="346" text-anchor="middle" class="f-sub">Accept: text/html 요청(브라우저)</text>
+  <text x="185" y="366" text-anchor="middle" class="f-code">302 Location: /login</text>
+  <rect x="390" y="322" width="390" height="56" rx="8" class="f-box"/>
+  <text x="585" y="346" text-anchor="middle" class="f-sub">그 밖의 요청(Postman, 테스트의 MockMvc)</text>
+  <text x="585" y="366" text-anchor="middle" class="f-code">401 WWW-Authenticate: Basic</text>
+</svg></div><figcaption>인증 없는 요청이 401이 되기까지</figcaption></figure>
+<p><code>AuthorizationFilter</code>는 &quot;모든 요청은 인증이 필요하다&quot;(<code>AuthenticatedAuthorizationManager</code>)는 기본 규칙으로 요청을 검사합니다. 인증 정보가 없어 <code>AnonymousAuthenticationFilter</code>가 표시해 둔 익명 사용자(<code>anonymousUser</code>)가 꺼내지고, 익명 사용자는 인증된 사용자가 아니므로 접근이 거부되어 예외가 납니다. 이 예외를 바로 앞의 <code>ExceptionTranslationFilter</code>가 받아 인증 진입점(<code>AuthenticationEntryPoint</code>)에 넘기고, 진입점이 &quot;먼저 인증하라&quot;는 응답을 씁니다. 기본 체인의 진입점은 2.2에서 본 대로 브라우저 요청에는 302 로그인 화면, 그 밖의 요청에는 401 <code>WWW-Authenticate: Basic</code>을 돌려줍니다.</p>
+<p>13장에서 이 진입점을 바꿔 401도 5장의 공통 응답 모양으로 돌려줍니다.</p>
+<h3>4. REST API에 맞게 체인 등록하기</h3>
+<h4>4.1 SecurityFilterChain 빈 등록하기</h4>
+<p><code>SecurityFilterChain</code> 빈을 직접 등록하면 Spring Boot는 기본 체인을 만들지 않고 이 빈을 씁니다. 빈은 2장에서 본 <code>@Configuration</code>과 <code>@Bean</code>으로 등록하고, 메서드는 스프링이 넣어 주는 <code>HttpSecurity</code>에 규칙을 선언한 뒤 <code>http.build()</code>로 체인을 만들어 돌려줍니다. 보안 설정 클래스는 <code>core.security</code> 패키지에 둡니다.</p>
+<p>먼저 접근 규칙 하나만 선언합니다.</p>
+<p><strong>예제 9-3 — 모든 요청을 허용하는 체인</strong></p>
+<p><strong>이어서:</strong> 예제 9-2</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/core/security/SecurityConfig.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16</div><pre><code class="language-java" data-code="package com.newtenco.blog.core.security;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.web.SecurityFilterChain;
+
+@Configuration
+public class SecurityConfig {
+
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        http.authorizeHttpRequests(auth -&gt; auth.anyRequest().permitAll());
+        return http.build();
+    }
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.core.security</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.context.annotation.Bean</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.context.annotation.Configuration</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.security.config.annotation.web.builders.HttpSecurity</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.security.web.SecurityFilterChain</span><span class="token punctuation">;</span>
+
+<span class="token annotation punctuation">@Configuration</span>
+<span class="token keyword">public</span> <span class="token keyword">class</span> <span class="token class-name">SecurityConfig</span> <span class="token punctuation">{</span>
+
+    <span class="token annotation punctuation">@Bean</span>
+    <span class="token keyword">public</span> SecurityFilterChain <span class="token function">filterChain</span><span class="token punctuation">(</span>HttpSecurity http<span class="token punctuation">)</span> <span class="token keyword">throws</span> Exception <span class="token punctuation">{</span>
+        http<span class="token punctuation">.</span><span class="token property">authorizeHttpRequests</span><span class="token punctuation">(</span>auth <span class="token operator">-</span><span class="token operator">&gt;</span> auth<span class="token punctuation">.</span><span class="token property">anyRequest</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">permitAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token keyword">return</span> http<span class="token punctuation">.</span><span class="token property">build</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p><code>authorizeHttpRequests()</code>가 3.3의 <code>AuthorizationFilter</code>가 쓸 접근 규칙을 정합니다. <code>anyRequest()</code>는 모든 요청, <code>permitAll()</code>은 인증 여부와 상관없이 허용한다는 뜻입니다. Spring Security를 넣고 모든 주소를 여는 것이 이상해 보이지만, 지금은 로그인도, 요청의 토큰을 확인하는 필터도 없습니다. 인증할 방법이 없는데 주소를 잠그면 아무도 API를 쓸 수 없습니다. 주소별 규칙은 인증 필터를 만드는 13장에서 겁니다.</p>
+<p>서버를 다시 띄우면 로그의 필터 목록이 달라져 있습니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12</div><pre><code data-code="Will secure any request with filters:
+    DisableEncodeUrlFilter,
+    WebAsyncManagerIntegrationFilter,
+    SecurityContextHolderFilter,
+    HeaderWriterFilter,
+    CsrfFilter,
+    LogoutFilter,
+    RequestCacheAwareFilter,
+    SecurityContextHolderAwareRequestFilter,
+    AnonymousAuthenticationFilter,
+    ExceptionTranslationFilter,
+    AuthorizationFilter">Will secure any request with filters:
+    DisableEncodeUrlFilter,
+    WebAsyncManagerIntegrationFilter,
+    SecurityContextHolderFilter,
+    HeaderWriterFilter,
+    CsrfFilter,
+    LogoutFilter,
+    RequestCacheAwareFilter,
+    SecurityContextHolderAwareRequestFilter,
+    AnonymousAuthenticationFilter,
+    ExceptionTranslationFilter,
+    AuthorizationFilter</code></pre></div></div>
+<p>16개가 11개로 줄었습니다. 폼 로그인(<code>UsernamePasswordAuthenticationFilter</code>), 기본 로그인·로그아웃 화면, HTTP Basic(<code>BasicAuthenticationFilter</code>) 필터가 빠졌습니다. 이 필터들은 Spring Boot가 기본 체인을 만들 때 넣어 준 것이라, 체인을 직접 등록하면 선언하지 않는 한 들어가지 않습니다. 이제 테스트를 다시 실행합니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code data-code="ErrorResponseIntegrationTest &gt; 지원하지 않는 메서드는 405 METHOD_NOT_ALLOWED이고 Allow 헤더가 붙는다 FAILED
+    java.lang.AssertionError at ErrorResponseIntegrationTest.java:41
+
+14 tests completed, 1 failed">ErrorResponseIntegrationTest &gt; 지원하지 않는 메서드는 405 METHOD_NOT_ALLOWED이고 Allow 헤더가 붙는다 FAILED
+    java.lang.AssertionError at ErrorResponseIntegrationTest.java:41
+
+14 tests completed, 1 failed</code></pre></div></div>
+<p>13개였던 실패가 하나로 줄었습니다. 남은 하나는 2.4에서 403을 받았던 <code>methodNotAllowed()</code>입니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9</div><pre><code data-code="MockHttpServletResponse:
+           Status = 403
+    Error message = Forbidden
+          Headers = [X-Content-Type-Options:&quot;nosniff&quot;, X-XSS-Protection:&quot;0&quot;, Cache-Control:&quot;no-cache, no-store, max-age=0, must-revalidate&quot;, Pragma:&quot;no-cache&quot;, Expires:&quot;0&quot;, X-Frame-Options:&quot;DENY&quot;]
+     Content type = null
+             Body = 
+    Forwarded URL = null
+   Redirected URL = null
+          Cookies = []">MockHttpServletResponse:
+           Status = 403
+    Error message = Forbidden
+          Headers = [X-Content-Type-Options:"nosniff", X-XSS-Protection:"0", Cache-Control:"no-cache, no-store, max-age=0, must-revalidate", Pragma:"no-cache", Expires:"0", X-Frame-Options:"DENY"]
+     Content type = null
+             Body = 
+    Forwarded URL = null
+   Redirected URL = null
+          Cookies = []</code></pre></div></div>
+<p><code>CsrfFilter</code>는 체인에 그대로 남아 있습니다(필터 목록 5번째). 같은 요청을 실제 서버에 보내면 403에 본문이 붙어 옵니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code class="language-http" data-code="PUT /api/boards HTTP/1.1
+Host: localhost:8080"><span class="token function">PUT</span> <span class="token namespace">/api/boards</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code data-code="HTTP/1.1 403 
+Content-Type: application/json;charset=UTF-8
+
+{&quot;timestamp&quot;:&quot;2026-11-27T11:39:50.109Z&quot;,&quot;status&quot;:403,&quot;error&quot;:&quot;Forbidden&quot;,&quot;message&quot;:&quot;Forbidden&quot;,&quot;path&quot;:&quot;/api/boards&quot;}">HTTP/1.1 403 
+Content-Type: application/json;charset=UTF-8
+
+{"timestamp":"2026-11-27T11:39:50.109Z","status":403,"error":"Forbidden","message":"Forbidden","path":"/api/boards"}</code></pre></div></div>
+<p>이 본문은 5장의 <code>Resp</code> 모양이 아니라 Spring Boot의 기본 오류 응답입니다. 필터에서 거절된 요청은 Controller까지 가지 않으므로 6장의 <code>GlobalExceptionHandler</code>가 받을 수 없고, Spring Boot의 기본 오류 처리(<code>/error</code>)가 이 본문을 만들었습니다. MockMvc 출력에 본문이 없는 것은 MockMvc가 <code>/error</code>로 다시 보내는 단계를 거치지 않기 때문입니다. 필터 단계의 401·403을 공통 응답 모양으로 바꾸는 일은 13장에서 합니다.</p>
+<h4>4.2 CSRF 끄기</h4>
+<p>CSRF(Cross-Site Request Forgery, 사이트 간 요청 위조)는 사용자가 로그인해 둔 사이트로, 다른 사이트가 사용자의 브라우저를 시켜 몰래 요청을 보내게 하는 공격입니다.</p>
+<figure class="book-figure" id="fig-09-4"><div class="figure-scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 340" role="img" aria-label="왼쪽: 세션 쿠키로 로그인을 유지하면, 공격 사이트 페이지가 우리 서버로 요청을 보내게 할 때 브라우저가 쿠키를 자동으로 붙여 서버는 로그인한 사용자의 요청으로 처리한다. 오른쪽: 토큰을 Authorization 헤더로 보내면 브라우저가 헤더를 자동으로 붙이지 않으므로 공격 사이트가 보낸 요청은 인증되지 않은 요청이 된다">
+  <defs>
+    <marker id="fig-09-4-arrow09d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" class="f-arrowhead"/>
+    </marker>
+  </defs>
+  <text x="10" y="24" class="f-title">CSRF: 다른 사이트가 사용자의 브라우저로 우리 서버에 요청을 보낸다</text>
+  <rect x="10" y="44" width="380" height="270" rx="10" class="f-card"/>
+  <text x="200" y="66" text-anchor="middle" class="f-sub f-muted">로그인을 세션 쿠키로 유지할 때</text>
+  <rect x="40" y="80" width="320" height="48" rx="6" class="f-box"/>
+  <text x="200" y="109" text-anchor="middle" class="f-sub">공격 사이트 페이지: 우리 서버로 POST</text>
+  <line x1="200" y1="130" x2="200" y2="150" class="f-line" marker-end="url(#fig-09-4-arrow09d)"/>
+  <rect x="40" y="154" width="320" height="56" rx="6" class="f-box"/>
+  <text x="200" y="177" text-anchor="middle" class="f-sub">브라우저</text>
+  <text x="200" y="198" text-anchor="middle" class="f-code">Cookie: JSESSIONID=… 자동으로 붙임</text>
+  <line x1="200" y1="212" x2="200" y2="232" class="f-line f-line--accent" marker-end="url(#fig-09-4-arrow09d)"/>
+  <rect x="40" y="236" width="320" height="56" rx="6" class="f-box f-box--accent"/>
+  <text x="200" y="259" text-anchor="middle" class="f-sub">우리 서버</text>
+  <text x="200" y="280" text-anchor="middle" class="f-sub">로그인한 사용자의 요청으로 처리</text>
+  <rect x="410" y="44" width="380" height="270" rx="10" class="f-card"/>
+  <text x="600" y="66" text-anchor="middle" class="f-sub f-muted">토큰을 Authorization 헤더로 보낼 때(12장)</text>
+  <rect x="440" y="80" width="320" height="48" rx="6" class="f-box"/>
+  <text x="600" y="109" text-anchor="middle" class="f-sub">공격 사이트 페이지: 우리 서버로 POST</text>
+  <line x1="600" y1="130" x2="600" y2="150" class="f-line" marker-end="url(#fig-09-4-arrow09d)"/>
+  <rect x="440" y="154" width="320" height="56" rx="6" class="f-box"/>
+  <text x="600" y="177" text-anchor="middle" class="f-sub">브라우저</text>
+  <text x="600" y="198" text-anchor="middle" class="f-code">Authorization 헤더는 붙이지 않음</text>
+  <line x1="600" y1="212" x2="600" y2="232" class="f-line" marker-end="url(#fig-09-4-arrow09d)"/>
+  <rect x="440" y="236" width="320" height="56" rx="6" class="f-box"/>
+  <text x="600" y="259" text-anchor="middle" class="f-sub">우리 서버</text>
+  <text x="600" y="280" text-anchor="middle" class="f-sub">토큰 없는 요청: 인증되지 않음</text>
+  <text x="10" y="334" class="f-sub f-muted">자동으로 붙는 인증 값이 없으면 CSRF가 노릴 것이 없다. 토큰을 쿠키에 담으면 왼쪽과 같아진다.</text>
+</svg></div><figcaption>세션 쿠키와 헤더 토큰에서 CSRF가 갖는 차이</figcaption></figure>
+<p>브라우저는 어떤 페이지에서 보낸 요청이든 그 서버의 쿠키를 자동으로 붙입니다. 세션 쿠키로 로그인을 유지하는 서버라면, 공격 사이트가 보내게 한 요청도 쿠키가 붙어 있어 로그인한 사용자의 요청으로 처리됩니다. <code>CsrfFilter</code>는 이를 막으려고 상태를 바꾸는 요청마다 서버가 발급한 CSRF 토큰을 요구합니다. 2.2 로그인 화면의 <code>_csrf</code> 숨은 입력값이 그 토큰입니다. 서버가 그린 화면에서 보낸 요청만 이 값을 알 수 있습니다.</p>
+<p>이 책의 API는 로그인 상태를 쿠키에 담지 않습니다. 12장에서 발급하는 토큰을 클라이언트가 요청마다 <code>Authorization</code> 헤더에 직접 넣어 보냅니다. 브라우저가 알아서 붙이는 인증 값이 없으니 공격 사이트가 보낸 요청은 그냥 인증되지 않은 요청이 되고, CSRF 토큰이 막아 줄 것이 없습니다. 그런데 켜 두면 클라이언트는 받아 둔 CSRF 토큰이 없으므로, 10장의 <code>POST /join</code>처럼 상태를 바꾸는 요청이 모두 방금처럼 403을 받습니다. 그래서 끕니다.</p>
+<aside class="callout callout--warn"><p class="callout__title">주의</p>
+<p>이 판단은 토큰을 헤더로 보낼 때만 맞습니다. 토큰을 쿠키에 담기로 바꾸면 브라우저가 다시 인증 값을 자동으로 붙이므로, CSRF 보호를 다시 켜거나 다른 대책을 세워야 합니다.</p>
+</aside>
+<h4>4.3 폼 로그인과 HTTP Basic 끄기</h4>
+<p>CSRF를 끄고, 쓰지 않는 두 로그인 방식도 끈다고 적습니다.</p>
+<p><strong>예제 9-4 — CSRF·폼 로그인·HTTP Basic 끄기</strong></p>
+<p><strong>이어서:</strong> 예제 9-3</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/core/security/SecurityConfig.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19</div><pre><code class="language-java" data-code="package com.newtenco.blog.core.security;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.web.SecurityFilterChain;
+
+@Configuration
+public class SecurityConfig {
+
+    @Bean
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        http.csrf(csrf -&gt; csrf.disable());
+        http.formLogin(form -&gt; form.disable());
+        http.httpBasic(basic -&gt; basic.disable());
+        http.authorizeHttpRequests(auth -&gt; auth.anyRequest().permitAll());
+        return http.build();
+    }
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.core.security</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.context.annotation.Bean</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.context.annotation.Configuration</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.security.config.annotation.web.builders.HttpSecurity</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.security.web.SecurityFilterChain</span><span class="token punctuation">;</span>
+
+<span class="token annotation punctuation">@Configuration</span>
+<span class="token keyword">public</span> <span class="token keyword">class</span> <span class="token class-name">SecurityConfig</span> <span class="token punctuation">{</span>
+
+    <span class="token annotation punctuation">@Bean</span>
+    <span class="token keyword">public</span> SecurityFilterChain <span class="token function">filterChain</span><span class="token punctuation">(</span>HttpSecurity http<span class="token punctuation">)</span> <span class="token keyword">throws</span> Exception <span class="token punctuation">{</span>
+        http<span class="token punctuation">.</span><span class="token property">csrf</span><span class="token punctuation">(</span>csrf <span class="token operator">-</span><span class="token operator">&gt;</span> csrf<span class="token punctuation">.</span><span class="token property">disable</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        http<span class="token punctuation">.</span><span class="token property">formLogin</span><span class="token punctuation">(</span>form <span class="token operator">-</span><span class="token operator">&gt;</span> form<span class="token punctuation">.</span><span class="token property">disable</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        http<span class="token punctuation">.</span><span class="token property">httpBasic</span><span class="token punctuation">(</span>basic <span class="token operator">-</span><span class="token operator">&gt;</span> basic<span class="token punctuation">.</span><span class="token property">disable</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        http<span class="token punctuation">.</span><span class="token property">authorizeHttpRequests</span><span class="token punctuation">(</span>auth <span class="token operator">-</span><span class="token operator">&gt;</span> auth<span class="token punctuation">.</span><span class="token property">anyRequest</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">permitAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token keyword">return</span> http<span class="token punctuation">.</span><span class="token property">build</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p>모든 설정은 <code>http.기능(설정 -&gt; 설정.옵션())</code> 모양입니다. 메서드 이름이 기능을 고르고, 람다가 그 기능의 옵션을 정합니다. 체인의 필터 목록은 다음과 같습니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11</div><pre><code data-code="Will secure any request with filters:
+    DisableEncodeUrlFilter,
+    WebAsyncManagerIntegrationFilter,
+    SecurityContextHolderFilter,
+    HeaderWriterFilter,
+    LogoutFilter,
+    RequestCacheAwareFilter,
+    SecurityContextHolderAwareRequestFilter,
+    AnonymousAuthenticationFilter,
+    ExceptionTranslationFilter,
+    AuthorizationFilter">Will secure any request with filters:
+    DisableEncodeUrlFilter,
+    WebAsyncManagerIntegrationFilter,
+    SecurityContextHolderFilter,
+    HeaderWriterFilter,
+    LogoutFilter,
+    RequestCacheAwareFilter,
+    SecurityContextHolderAwareRequestFilter,
+    AnonymousAuthenticationFilter,
+    ExceptionTranslationFilter,
+    AuthorizationFilter</code></pre></div></div>
+<p><code>CsrfFilter</code>가 빠져 10개가 되었습니다. <code>formLogin()</code>과 <code>httpBasic()</code>을 끈 두 줄은 목록을 바꾸지 않았습니다. 4.1에서 본 것처럼 직접 등록한 체인에는 두 필터가 처음부터 없기 때문입니다. 그래도 이 두 줄을 남겨 두는 것은 &quot;이 API는 폼 로그인과 HTTP Basic을 쓰지 않는다&quot;는 결정을 코드에 드러내기 위해서입니다. 다른 사람이 나중에 <code>formLogin()</code>을 선언해 켜는 실수를 막는 표시도 됩니다.</p>
+<figure class="book-figure" id="fig-09-5"><div class="figure-scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 508" role="img" aria-label="스타터만 넣은 기본 체인의 필터 16개와, 예제 9-3처럼 SecurityFilterChain을 직접 등록했을 때의 11개, 예제 9-4처럼 CSRF를 끈 뒤의 10개를 비교한 표. 폼 로그인, 기본 로그인·로그아웃 화면, HTTP Basic 필터는 직접 등록한 체인에 처음부터 없고, CsrfFilter는 CSRF를 끄면 빠진다">
+  <text x="10" y="24" class="f-title">체인에 들어 있는 필터(실행 순서대로)</text>
+  <text x="500" y="58" text-anchor="middle" class="f-sub">기본 체인</text>
+  <text x="610" y="58" text-anchor="middle" class="f-sub">예제 9-3</text>
+  <text x="720" y="58" text-anchor="middle" class="f-sub">예제 9-4</text>
+  <line x1="14" y1="68" x2="786" y2="68" class="f-line"/>
+  <text x="24" y="92" class="f-code">DisableEncodeUrlFilter</text>
+  <text x="500" y="92" text-anchor="middle" class="f-sub">●</text>
+  <text x="610" y="92" text-anchor="middle" class="f-sub">●</text>
+  <text x="720" y="92" text-anchor="middle" class="f-sub">●</text>
+  <text x="24" y="114" class="f-code">WebAsyncManagerIntegrationFilter</text>
+  <text x="500" y="114" text-anchor="middle" class="f-sub">●</text>
+  <text x="610" y="114" text-anchor="middle" class="f-sub">●</text>
+  <text x="720" y="114" text-anchor="middle" class="f-sub">●</text>
+  <text x="24" y="136" class="f-code">SecurityContextHolderFilter</text>
+  <text x="500" y="136" text-anchor="middle" class="f-sub">●</text>
+  <text x="610" y="136" text-anchor="middle" class="f-sub">●</text>
+  <text x="720" y="136" text-anchor="middle" class="f-sub">●</text>
+  <text x="24" y="158" class="f-code">HeaderWriterFilter</text>
+  <text x="500" y="158" text-anchor="middle" class="f-sub">●</text>
+  <text x="610" y="158" text-anchor="middle" class="f-sub">●</text>
+  <text x="720" y="158" text-anchor="middle" class="f-sub">●</text>
+  <rect x="14" y="165" width="772" height="20" rx="4" class="f-box f-box--accent"/>
+  <text x="24" y="180" class="f-code">CsrfFilter</text>
+  <text x="500" y="180" text-anchor="middle" class="f-sub">●</text>
+  <text x="610" y="180" text-anchor="middle" class="f-sub">●</text>
+  <text x="720" y="180" text-anchor="middle" class="f-sub f-muted">—</text>
+  <text x="24" y="202" class="f-code">LogoutFilter</text>
+  <text x="500" y="202" text-anchor="middle" class="f-sub">●</text>
+  <text x="610" y="202" text-anchor="middle" class="f-sub">●</text>
+  <text x="720" y="202" text-anchor="middle" class="f-sub">●</text>
+  <rect x="14" y="209" width="772" height="20" rx="4" class="f-box f-box--accent"/>
+  <text x="24" y="224" class="f-code">UsernamePasswordAuthenticationFilter</text>
+  <text x="500" y="224" text-anchor="middle" class="f-sub">●</text>
+  <text x="610" y="224" text-anchor="middle" class="f-sub f-muted">—</text>
+  <text x="720" y="224" text-anchor="middle" class="f-sub f-muted">—</text>
+  <rect x="14" y="231" width="772" height="20" rx="4" class="f-box f-box--accent"/>
+  <text x="24" y="246" class="f-code">DefaultResourcesFilter</text>
+  <text x="500" y="246" text-anchor="middle" class="f-sub">●</text>
+  <text x="610" y="246" text-anchor="middle" class="f-sub f-muted">—</text>
+  <text x="720" y="246" text-anchor="middle" class="f-sub f-muted">—</text>
+  <rect x="14" y="253" width="772" height="20" rx="4" class="f-box f-box--accent"/>
+  <text x="24" y="268" class="f-code">DefaultLoginPageGeneratingFilter</text>
+  <text x="500" y="268" text-anchor="middle" class="f-sub">●</text>
+  <text x="610" y="268" text-anchor="middle" class="f-sub f-muted">—</text>
+  <text x="720" y="268" text-anchor="middle" class="f-sub f-muted">—</text>
+  <rect x="14" y="275" width="772" height="20" rx="4" class="f-box f-box--accent"/>
+  <text x="24" y="290" class="f-code">DefaultLogoutPageGeneratingFilter</text>
+  <text x="500" y="290" text-anchor="middle" class="f-sub">●</text>
+  <text x="610" y="290" text-anchor="middle" class="f-sub f-muted">—</text>
+  <text x="720" y="290" text-anchor="middle" class="f-sub f-muted">—</text>
+  <rect x="14" y="297" width="772" height="20" rx="4" class="f-box f-box--accent"/>
+  <text x="24" y="312" class="f-code">BasicAuthenticationFilter</text>
+  <text x="500" y="312" text-anchor="middle" class="f-sub">●</text>
+  <text x="610" y="312" text-anchor="middle" class="f-sub f-muted">—</text>
+  <text x="720" y="312" text-anchor="middle" class="f-sub f-muted">—</text>
+  <text x="24" y="334" class="f-code">RequestCacheAwareFilter</text>
+  <text x="500" y="334" text-anchor="middle" class="f-sub">●</text>
+  <text x="610" y="334" text-anchor="middle" class="f-sub">●</text>
+  <text x="720" y="334" text-anchor="middle" class="f-sub">●</text>
+  <text x="24" y="356" class="f-code">SecurityContextHolderAwareRequestFilter</text>
+  <text x="500" y="356" text-anchor="middle" class="f-sub">●</text>
+  <text x="610" y="356" text-anchor="middle" class="f-sub">●</text>
+  <text x="720" y="356" text-anchor="middle" class="f-sub">●</text>
+  <text x="24" y="378" class="f-code">AnonymousAuthenticationFilter</text>
+  <text x="500" y="378" text-anchor="middle" class="f-sub">●</text>
+  <text x="610" y="378" text-anchor="middle" class="f-sub">●</text>
+  <text x="720" y="378" text-anchor="middle" class="f-sub">●</text>
+  <text x="24" y="400" class="f-code">ExceptionTranslationFilter</text>
+  <text x="500" y="400" text-anchor="middle" class="f-sub">●</text>
+  <text x="610" y="400" text-anchor="middle" class="f-sub">●</text>
+  <text x="720" y="400" text-anchor="middle" class="f-sub">●</text>
+  <text x="24" y="422" class="f-code">AuthorizationFilter</text>
+  <text x="500" y="422" text-anchor="middle" class="f-sub">●</text>
+  <text x="610" y="422" text-anchor="middle" class="f-sub">●</text>
+  <text x="720" y="422" text-anchor="middle" class="f-sub">●</text>
+  <line x1="14" y1="446" x2="786" y2="446" class="f-line"/>
+  <text x="24" y="466" class="f-sub">필터 수</text>
+  <text x="500" y="466" text-anchor="middle" class="f-key">16</text>
+  <text x="610" y="466" text-anchor="middle" class="f-key">11</text>
+  <text x="720" y="466" text-anchor="middle" class="f-key">10</text>
+  <text x="10" y="496" class="f-sub f-muted">강조한 줄은 이 장에서 체인에서 빠지는 필터다. ●는 있음, —는 없음.</text>
+</svg></div><figcaption>체인마다 들어 있는 필터</figcaption></figure>
+<p>이제 테스트가 모두 통과하고, 실제 서버에서도 <code>PUT /api/boards</code>가 6장의 405 응답으로 돌아옵니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code class="language-http" data-code="PUT /api/boards HTTP/1.1
+Host: localhost:8080"><span class="token function">PUT</span> <span class="token namespace">/api/boards</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5</div><pre><code data-code="HTTP/1.1 405 
+Allow: GET
+Content-Type: application/json
+
+{&quot;status&quot;:405,&quot;msg&quot;:&quot;지원하지 않는 요청 방식입니다&quot;,&quot;body&quot;:{&quot;code&quot;:&quot;METHOD_NOT_ALLOWED&quot;,&quot;errors&quot;:[]}}">HTTP/1.1 405 
+Allow: GET
+Content-Type: application/json
+
+{"status":405,"msg":"지원하지 않는 요청 방식입니다","body":{"code":"METHOD_NOT_ALLOWED","errors":[]}}</code></pre></div></div>
+<p>기본 로그인 화면도 사라졌습니다. <code>/login</code>은 이제 다른 없는 주소처럼 6장의 404 응답입니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code class="language-http" data-code="GET /login HTTP/1.1
+Host: localhost:8080"><span class="token function">GET</span> <span class="token namespace">/login</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code data-code="HTTP/1.1 404 
+Content-Type: application/json
+
+{&quot;status&quot;:404,&quot;msg&quot;:&quot;요청한 주소를 찾을 수 없습니다&quot;,&quot;body&quot;:{&quot;code&quot;:&quot;API_NOT_FOUND&quot;,&quot;errors&quot;:[]}}">HTTP/1.1 404 
+Content-Type: application/json
+
+{"status":404,"msg":"요청한 주소를 찾을 수 없습니다","body":{"code":"API_NOT_FOUND","errors":[]}}</code></pre></div></div>
+<p>로그에는 여전히 2.1의 <code>Using generated security password</code> 줄이 찍힙니다. 기본 회원을 만드는 자동 설정은 체인과 따로 동작하기 때문입니다. 이 회원으로 로그인할 방법(폼 로그인, HTTP Basic)이 체인에 없으므로 이 책에서는 쓰지 않습니다.</p>
+<h3>5. H2 콘솔</h3>
+<h4>5.1 프레임이 막힌 H2 콘솔</h4>
+<p>3장에서 쓰던 H2 콘솔을 브라우저로 열어 <code>jdbc:h2:mem:test</code>에 연결하면, 화면 틀만 있고 안쪽 칸이 모두 빈 화면이 나옵니다. H2 콘솔은 HTML의 프레임(<code>&lt;frame&gt;</code>)으로 화면 여러 개를 이어 붙여 만든 화면입니다. 안쪽 칸이 빈 이유는 응답 헤더에 있습니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3</div><pre><code class="language-http" data-code="GET /h2-console/ HTTP/1.1
+Host: localhost:8080
+Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"><span class="token function">GET</span> <span class="token namespace">/h2-console/</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080
+<span class="token property">Accept</span><span class="token operator">:</span> text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code data-code="HTTP/1.1 200 
+X-Frame-Options: DENY">HTTP/1.1 200 
+X-Frame-Options: DENY</code></pre></div></div>
+<p>2.3의 보안 헤더 <code>X-Frame-Options: DENY</code>는 &quot;이 응답을 어떤 프레임 안에도 넣지 말라&quot;는 뜻입니다. 다른 사이트가 우리 화면을 투명한 프레임 안에 숨겨 두고 사용자의 클릭을 가로채는 공격(클릭재킹, clickjacking)을 막는 헤더입니다. 이 헤더가 H2 콘솔 응답에도 붙어서, 브라우저가 H2 콘솔 자신의 프레임까지 막았습니다.</p>
+<p>헤더 값을 <code>SAMEORIGIN</code>으로 바꾸면 같은 출처(프로토콜·호스트·포트가 같은 곳)의 화면끼리는 프레임에 넣을 수 있고, 다른 사이트는 여전히 넣을 수 없습니다. 다만 이렇게 푸는 범위는 H2 콘솔 주소로, 그리고 H2 콘솔을 켜는 개발용 설정으로 한정해야 합니다. API 응답은 <code>DENY</code>로 두는 편이 안전하고, 운영 서버(21장)에는 H2 콘솔 자체가 없습니다.</p>
+<h4>5.2 H2 콘솔 전용 체인</h4>
+<p>3.1에서 <code>FilterChainProxy</code>는 체인 목록에서 주소가 맞는 첫 체인 하나를 고른다고 했습니다. 그래서 H2 콘솔 주소만 맡는 체인을 하나 더 만들고, 기존 체인보다 앞에 둡니다.</p>
+<p><strong>예제 9-5 — H2 콘솔 전용 체인 더하기</strong></p>
+<p><strong>이어서:</strong> 예제 9-4</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/core/security/SecurityConfig.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35</div><pre><code class="language-java" data-code="package com.newtenco.blog.core.security;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
+import org.springframework.core.annotation.Order;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.web.SecurityFilterChain;
+
+@Configuration
+public class SecurityConfig {
+
+    // H2 콘솔 전용 체인. dev 설정으로 실행할 때만 등록된다
+    @Bean
+    @Order(1)
+    @Profile(&quot;dev&quot;)
+    public SecurityFilterChain h2ConsoleFilterChain(HttpSecurity http) throws Exception {
+        http.securityMatcher(&quot;/h2-console/**&quot;);
+        http.csrf(csrf -&gt; csrf.disable());
+        http.headers(headers -&gt; headers.frameOptions(frame -&gt; frame.sameOrigin()));
+        http.authorizeHttpRequests(auth -&gt; auth.anyRequest().permitAll());
+        return http.build();
+    }
+
+    // 나머지 모든 요청을 맡는 체인
+    @Bean
+    @Order(2)
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        http.csrf(csrf -&gt; csrf.disable());
+        http.formLogin(form -&gt; form.disable());
+        http.httpBasic(basic -&gt; basic.disable());
+        http.authorizeHttpRequests(auth -&gt; auth.anyRequest().permitAll());
+        return http.build();
+    }
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.core.security</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.context.annotation.Bean</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.context.annotation.Configuration</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.context.annotation.Profile</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.core.annotation.Order</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.security.config.annotation.web.builders.HttpSecurity</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.security.web.SecurityFilterChain</span><span class="token punctuation">;</span>
+
+<span class="token annotation punctuation">@Configuration</span>
+<span class="token keyword">public</span> <span class="token keyword">class</span> <span class="token class-name">SecurityConfig</span> <span class="token punctuation">{</span>
+
+    <span class="token comment">// H2 콘솔 전용 체인. dev 설정으로 실행할 때만 등록된다</span>
+    <span class="token annotation punctuation">@Bean</span>
+    <span class="token annotation punctuation">@Order</span><span class="token punctuation">(</span><span class="token number">1</span><span class="token punctuation">)</span>
+    <span class="token annotation punctuation">@Profile</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">dev</span><span class="token string">"</span><span class="token punctuation">)</span>
+    <span class="token keyword">public</span> SecurityFilterChain <span class="token function">h2ConsoleFilterChain</span><span class="token punctuation">(</span>HttpSecurity http<span class="token punctuation">)</span> <span class="token keyword">throws</span> Exception <span class="token punctuation">{</span>
+        http<span class="token punctuation">.</span><span class="token property">securityMatcher</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/h2-console/**</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        http<span class="token punctuation">.</span><span class="token property">csrf</span><span class="token punctuation">(</span>csrf <span class="token operator">-</span><span class="token operator">&gt;</span> csrf<span class="token punctuation">.</span><span class="token property">disable</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        http<span class="token punctuation">.</span><span class="token property">headers</span><span class="token punctuation">(</span>headers <span class="token operator">-</span><span class="token operator">&gt;</span> headers<span class="token punctuation">.</span><span class="token property">frameOptions</span><span class="token punctuation">(</span>frame <span class="token operator">-</span><span class="token operator">&gt;</span> frame<span class="token punctuation">.</span><span class="token property">sameOrigin</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        http<span class="token punctuation">.</span><span class="token property">authorizeHttpRequests</span><span class="token punctuation">(</span>auth <span class="token operator">-</span><span class="token operator">&gt;</span> auth<span class="token punctuation">.</span><span class="token property">anyRequest</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">permitAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token keyword">return</span> http<span class="token punctuation">.</span><span class="token property">build</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 나머지 모든 요청을 맡는 체인</span>
+    <span class="token annotation punctuation">@Bean</span>
+    <span class="token annotation punctuation">@Order</span><span class="token punctuation">(</span><span class="token number">2</span><span class="token punctuation">)</span>
+    <span class="token keyword">public</span> SecurityFilterChain <span class="token function">filterChain</span><span class="token punctuation">(</span>HttpSecurity http<span class="token punctuation">)</span> <span class="token keyword">throws</span> Exception <span class="token punctuation">{</span>
+        http<span class="token punctuation">.</span><span class="token property">csrf</span><span class="token punctuation">(</span>csrf <span class="token operator">-</span><span class="token operator">&gt;</span> csrf<span class="token punctuation">.</span><span class="token property">disable</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        http<span class="token punctuation">.</span><span class="token property">formLogin</span><span class="token punctuation">(</span>form <span class="token operator">-</span><span class="token operator">&gt;</span> form<span class="token punctuation">.</span><span class="token property">disable</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        http<span class="token punctuation">.</span><span class="token property">httpBasic</span><span class="token punctuation">(</span>basic <span class="token operator">-</span><span class="token operator">&gt;</span> basic<span class="token punctuation">.</span><span class="token property">disable</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        http<span class="token punctuation">.</span><span class="token property">authorizeHttpRequests</span><span class="token punctuation">(</span>auth <span class="token operator">-</span><span class="token operator">&gt;</span> auth<span class="token punctuation">.</span><span class="token property">anyRequest</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">permitAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token keyword">return</span> http<span class="token punctuation">.</span><span class="token property">build</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<table>
+<thead>
+<tr>
+<th>코드</th>
+<th>뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>securityMatcher(&quot;/h2-console/**&quot;)</code></td>
+<td>이 체인은 <code>/h2-console</code> 아래 주소만 맡는다. 없으면 모든 요청을 맡는다</td>
+</tr>
+<tr>
+<td><code>frameOptions(frame -&gt; frame.sameOrigin())</code></td>
+<td>이 체인의 응답에는 <code>X-Frame-Options: SAMEORIGIN</code>을 붙인다</td>
+</tr>
+<tr>
+<td><code>csrf(csrf -&gt; csrf.disable())</code></td>
+<td>H2 콘솔의 연결 버튼은 CSRF 토큰 없이 <code>POST</code>를 보낸다. 체인마다 설정이 따로이므로 이 체인에서도 끈다</td>
+</tr>
+<tr>
+<td><code>@Order(1)</code>, <code>@Order(2)</code></td>
+<td>체인 목록에서의 순서. 숫자가 작을수록 앞이다</td>
+</tr>
+<tr>
+<td><code>@Profile(&quot;dev&quot;)</code></td>
+<td>dev 설정으로 실행할 때만 이 빈을 등록한다. 테스트도 dev로 실행된다(8장 2.2)</td>
+</tr>
+</tbody>
+</table>
+<p>순서가 중요합니다. 모든 요청을 맡는 <code>filterChain</code>이 앞에 있으면 H2 콘솔 요청도 그 체인이 가져가 버려, 뒤의 체인은 영영 실행되지 않습니다. Spring Security는 이런 배치를 서버 시작 때 잡아냅니다. <code>h2ConsoleFilterChain</code>의 <code>@Order(1)</code>을 <code>@Order(3)</code>으로 바꿔 보면 서버가 뜨지 않고, 원인 예외에 다음 메시지가 나옵니다(긴 체인 설명은 <code>...</code>로 줄였습니다).</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1</div><pre><code data-code="A filter chain that matches any request [DefaultSecurityFilterChain defined as &#x27;filterChain&#x27; ...] has already been configured, which means that this filter chain [DefaultSecurityFilterChain defined as &#x27;h2ConsoleFilterChain&#x27; ...] will never get invoked.">A filter chain that matches any request [DefaultSecurityFilterChain defined as 'filterChain' ...] has already been configured, which means that this filter chain [DefaultSecurityFilterChain defined as 'h2ConsoleFilterChain' ...] will never get invoked.</code></pre></div></div>
+<p>&quot;모든 요청을 맡는 체인이 이미 있으므로 이 체인은 절대 실행되지 않는다&quot;는 뜻입니다. 확인했으면 <code>@Order(1)</code>로 되돌립니다. 서버를 띄우면 로그에 체인 두 개가 순서대로 찍힙니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22</div><pre><code data-code="Will secure Or [PathPattern [/h2-console/**]] with filters:
+    DisableEncodeUrlFilter,
+    WebAsyncManagerIntegrationFilter,
+    SecurityContextHolderFilter,
+    HeaderWriterFilter,
+    LogoutFilter,
+    RequestCacheAwareFilter,
+    SecurityContextHolderAwareRequestFilter,
+    AnonymousAuthenticationFilter,
+    ExceptionTranslationFilter,
+    AuthorizationFilter
+Will secure any request with filters:
+    DisableEncodeUrlFilter,
+    WebAsyncManagerIntegrationFilter,
+    SecurityContextHolderFilter,
+    HeaderWriterFilter,
+    LogoutFilter,
+    RequestCacheAwareFilter,
+    SecurityContextHolderAwareRequestFilter,
+    AnonymousAuthenticationFilter,
+    ExceptionTranslationFilter,
+    AuthorizationFilter">Will secure Or [PathPattern [/h2-console/**]] with filters:
+    DisableEncodeUrlFilter,
+    WebAsyncManagerIntegrationFilter,
+    SecurityContextHolderFilter,
+    HeaderWriterFilter,
+    LogoutFilter,
+    RequestCacheAwareFilter,
+    SecurityContextHolderAwareRequestFilter,
+    AnonymousAuthenticationFilter,
+    ExceptionTranslationFilter,
+    AuthorizationFilter
+Will secure any request with filters:
+    DisableEncodeUrlFilter,
+    WebAsyncManagerIntegrationFilter,
+    SecurityContextHolderFilter,
+    HeaderWriterFilter,
+    LogoutFilter,
+    RequestCacheAwareFilter,
+    SecurityContextHolderAwareRequestFilter,
+    AnonymousAuthenticationFilter,
+    ExceptionTranslationFilter,
+    AuthorizationFilter</code></pre></div></div>
+<p>첫 체인은 <code>/h2-console/**</code>만, 둘째 체인은 그 밖의 모든 요청을 맡습니다. 이제 H2 콘솔 응답에는 <code>SAMEORIGIN</code>이, API 응답에는 그대로 <code>DENY</code>가 붙습니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3</div><pre><code class="language-http" data-code="GET /h2-console/ HTTP/1.1
+Host: localhost:8080
+Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8"><span class="token function">GET</span> <span class="token namespace">/h2-console/</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080
+<span class="token property">Accept</span><span class="token operator">:</span> text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code data-code="HTTP/1.1 200 
+X-Frame-Options: SAMEORIGIN">HTTP/1.1 200 
+X-Frame-Options: SAMEORIGIN</code></pre></div></div>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code class="language-http" data-code="GET /api/boards HTTP/1.1
+Host: localhost:8080"><span class="token function">GET</span> <span class="token namespace">/api/boards</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code data-code="HTTP/1.1 200 
+X-Frame-Options: DENY">HTTP/1.1 200 
+X-Frame-Options: DENY</code></pre></div></div>
+<p>브라우저로 H2 콘솔에 다시 연결하면 3장에서 본 콘솔 화면이 정상으로 나옵니다.</p>
+<h3>6. 테스트로 지키기</h3>
+<h4>6.1 보안 설정 테스트</h4>
+<p>이 장에서 정한 보안 설정도 테스트로 지킵니다. 8장의 관례대로 <code>@SpringBootTest</code>와 <code>@AutoConfigureMockMvc</code>만 붙이고, 보안 설정 클래스와 같은 <code>core.security</code> 패키지에 둡니다.</p>
+<p><strong>예제 9-6 — 보안 설정 통합 테스트</strong></p>
+<p><strong>이어서:</strong> 예제 9-5</p>
+<p><strong>파일명:</strong> <code>src/test/java/com/newtenco/blog/core/security/SecurityIntegrationTest.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44</div><pre><code class="language-java" data-code="package com.newtenco.blog.core.security;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class SecurityIntegrationTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Test
+    @DisplayName(&quot;기본 로그인 화면이 없어 /login은 404 API_NOT_FOUND이다&quot;)
+    void noLoginPage() throws Exception {
+        mockMvc.perform(get(&quot;/login&quot;))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath(&quot;$.body.code&quot;).value(&quot;API_NOT_FOUND&quot;));
+    }
+
+    @Test
+    @DisplayName(&quot;API 응답은 다른 화면의 프레임에 들어갈 수 없다&quot;)
+    void apiFrameOptionsDeny() throws Exception {
+        mockMvc.perform(get(&quot;/api/boards&quot;))
+                .andExpect(status().isOk())
+                .andExpect(header().string(&quot;X-Frame-Options&quot;, &quot;DENY&quot;));
+    }
+
+    @Test
+    @DisplayName(&quot;H2 콘솔 주소는 H2 콘솔 전용 체인이 맡아 같은 출처의 프레임을 허용한다&quot;)
+    void h2ConsoleFrameOptionsSameOrigin() throws Exception {
+        mockMvc.perform(get(&quot;/h2-console/&quot;))
+                .andExpect(header().string(&quot;X-Frame-Options&quot;, &quot;SAMEORIGIN&quot;));
+    }
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.core.security</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">org.junit.jupiter.api.DisplayName</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.junit.jupiter.api.Test</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.beans.factory.annotation.Autowired</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.boot.test.context.SpringBootTest</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.test.web.servlet.MockMvc</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import static</span> <span class="token namespace">org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get</span><span class="token punctuation">;</span>
+<span class="token keyword">import static</span> <span class="token namespace">org.springframework.test.web.servlet.result.MockMvcResultMatchers.header</span><span class="token punctuation">;</span>
+<span class="token keyword">import static</span> <span class="token namespace">org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath</span><span class="token punctuation">;</span>
+<span class="token keyword">import static</span> <span class="token namespace">org.springframework.test.web.servlet.result.MockMvcResultMatchers.status</span><span class="token punctuation">;</span>
+
+<span class="token annotation punctuation">@SpringBootTest</span>
+<span class="token annotation punctuation">@AutoConfigureMockMvc</span>
+<span class="token keyword">class</span> <span class="token class-name">SecurityIntegrationTest</span> <span class="token punctuation">{</span>
+
+    <span class="token annotation punctuation">@Autowired</span>
+    <span class="token keyword">private</span> MockMvc mockMvc<span class="token punctuation">;</span>
+
+    <span class="token annotation punctuation">@Test</span>
+    <span class="token annotation punctuation">@DisplayName</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">기본 로그인 화면이 없어 /login은 404 API_NOT_FOUND이다</span><span class="token string">"</span><span class="token punctuation">)</span>
+    <span class="token keyword">void</span> <span class="token function">noLoginPage</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token keyword">throws</span> Exception <span class="token punctuation">{</span>
+        mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>get<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/login</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>status<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isNotFound</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.code</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">API_NOT_FOUND</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token annotation punctuation">@Test</span>
+    <span class="token annotation punctuation">@DisplayName</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">API 응답은 다른 화면의 프레임에 들어갈 수 없다</span><span class="token string">"</span><span class="token punctuation">)</span>
+    <span class="token keyword">void</span> <span class="token function">apiFrameOptionsDeny</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token keyword">throws</span> Exception <span class="token punctuation">{</span>
+        mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>get<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/api/boards</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>status<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isOk</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>header<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">string</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">X-Frame-Options</span><span class="token string">"</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">DENY</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token annotation punctuation">@Test</span>
+    <span class="token annotation punctuation">@DisplayName</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">H2 콘솔 주소는 H2 콘솔 전용 체인이 맡아 같은 출처의 프레임을 허용한다</span><span class="token string">"</span><span class="token punctuation">)</span>
+    <span class="token keyword">void</span> <span class="token function">h2ConsoleFrameOptionsSameOrigin</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token keyword">throws</span> Exception <span class="token punctuation">{</span>
+        mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>get<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/h2-console/</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>header<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">string</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">X-Frame-Options</span><span class="token string">"</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">SAMEORIGIN</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p><code>noLoginPage()</code>는 기본 로그인 화면이 다시 생기지 않았는지 봅니다. <code>apiFrameOptionsDeny()</code>와 <code>h2ConsoleFrameOptionsSameOrigin()</code>은 같은 헤더가 주소에 따라 다르게 붙는지, 즉 <code>FilterChainProxy</code>가 주소에 맞는 체인을 고르는지 확인합니다. MockMvc는 필터를 거친 요청을 <code>DispatcherServlet</code>에만 넘기므로 H2 콘솔 자체는 실행되지 않습니다. 이 테스트는 보안 필터가 붙인 헤더만 보고 상태 코드는 검사하지 않습니다.</p>
+<p>8장 4.2처럼 일부러 틀려 봅니다. <code>h2ConsoleFilterChain</code>이 등록되지 않게 <code>@Profile(&quot;dev&quot;)</code>의 이름을 잠깐 바꾸고 이 클래스를 실행하면 <code>h2ConsoleFrameOptionsSameOrigin()</code>이 <code>expected:&lt;SAMEORIGIN&gt; but was:&lt;DENY&gt;</code>로 실패합니다. 확인했으면 되돌립니다.</p>
+<h4>6.2 전체 테스트</h4>
+<p>CSRF를 끈 것은 따로 테스트를 만들지 않았습니다. 8장의 <code>methodNotAllowed()</code>가 이미 <code>PUT /api/boards</code>를 보내고 405를 기대하므로, CSRF가 다시 켜지면 4.1처럼 이 테스트가 403으로 실패합니다. 글 API 테스트 11개는 &quot;로그인하지 않아도 글 목록과 상세를 볼 수 있다&quot;를 지킵니다. 1장 5절의 표대로 글 조회는 누구나 쓰는 API이므로, 13장에서 주소별 규칙을 걸 때도 이 테스트들은 그대로 통과해야 합니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="powershell"><div class="code-label"><span class="code-label__name">PowerShell</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1</div><pre><code class="language-powershell" data-code=".\gradlew.bat test"><span class="token punctuation">.</span><span class="token punctuation">\</span>gradlew<span class="token punctuation">.</span>bat test</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code data-code="BUILD SUCCESSFUL in 9s
+5 actionable tasks: 4 executed, 1 up-to-date">BUILD SUCCESSFUL in 9s
+5 actionable tasks: 4 executed, 1 up-to-date</code></pre></div></div>
+<p>테스트는 모두 17개(<code>BoardApiIntegrationTest</code> 11, <code>ErrorResponseIntegrationTest</code> 2, <code>SecurityIntegrationTest</code> 3, <code>BlogApplicationTests</code> 1)이고 모두 통과합니다. 8장의 테스트 코드는 한 줄도 고치지 않았습니다. 고친 것은 보안 설정이고, 테스트는 그 설정이 맞는지를 알려 주었습니다.</p>
+<p>이 장에서 만든 체인은 아직 아무것도 막지 않습니다. 10장에서 회원가입을, 12장에서 로그인과 토큰 발급을 만든 뒤, 13장에서 이 체인에 토큰을 확인하는 필터를 끼워 넣고 <code>/api</code> 아래 주소를 잠급니다.</p>
+<nav class="chapter-nav"><button type="button" class="text" data-prev="true" data-href="08.html">← 이전 장</button><span>9 / 25</span><button type="button" class="text" data-next="true" data-href="10.html">다음 장 →</button></nav></section></main></div><script src="../assets/book.js"></script></body></html>

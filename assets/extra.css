@@ -1,0 +1,93 @@
+/* 개정판에서 1판 book.css 위에 덧붙이는 스타일: 상자, SVG 그림, 어두운 화면 */
+
+.callout {
+  margin: 1.6em 0;
+  padding: 14px 18px;
+  border-left: var(--line-strong) solid var(--primary);
+  border-radius: var(--radius-sm);
+  background: var(--primary-soft);
+  color: var(--book-ink);
+}
+.callout--warn {
+  border-left-color: #c2410c;
+  background: rgba(194, 65, 12, .09);
+}
+.callout__title {
+  margin: 0 0 .35em;
+  font-weight: 700;
+  font-size: .92em;
+  color: var(--primary);
+}
+.callout--warn .callout__title { color: #c2410c; }
+.callout > :last-child { margin-bottom: 0; }
+
+/* 그림: SVG는 본문 너비에 맞추고 글자는 본문 글꼴을 따른다 */
+.book-figure svg {
+  display: block;
+  width: 100%;
+  max-width: 760px;
+  height: auto;
+  margin: 0 auto;
+  font-family: "Pretendard", system-ui, sans-serif;
+  color: var(--book-ink);
+}
+/* 그림에서 쓰는 색 변수: SVG 안에서 var(--fig-*)로 쓴다 */
+:root {
+  --fig-ink: var(--ink);
+  --fig-muted: var(--muted);
+  --fig-line: var(--line-color);
+  --fig-box: var(--surface);
+  --fig-accent: var(--primary);
+  --fig-accent-soft: var(--primary-soft);
+  --fig-warn: #c2410c;
+}
+
+/* 그림 요소 클래스(figures/*.svg에서 쓴다). 색을 여기서 정해 밝은·어두운 화면을 함께 맞춘다 */
+.book-figure svg .f-box { fill: var(--fig-box); stroke: var(--fig-line); stroke-width: 1.5; }
+.book-figure svg .f-box--accent { fill: var(--fig-accent-soft); stroke: var(--fig-accent); }
+.book-figure svg .f-card { fill: var(--paper); stroke: var(--fig-line); stroke-width: 1; stroke-dasharray: 4 3; }
+.book-figure svg .f-line { stroke: var(--fig-line); stroke-width: 2; fill: none; }
+.book-figure svg .f-line--accent { stroke: var(--fig-accent); }
+.book-figure svg .f-arrowhead { fill: var(--fig-line); }
+.book-figure svg .f-title { fill: var(--fig-ink); font-size: 16px; font-weight: 700; }
+.book-figure svg .f-sub { fill: var(--fig-muted); font-size: 13px; }
+.book-figure svg .f-label { fill: var(--fig-accent); font-size: 14px; font-weight: 600; }
+.book-figure svg .f-code { fill: var(--fig-ink); font-size: 13px; font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; }
+.book-figure svg .f-key { fill: var(--fig-accent); font-family: "Pretendard", system-ui, sans-serif; font-weight: 600; }
+.book-figure svg .f-muted { fill: var(--fig-muted); }
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #141416;
+    --surface: #1e1e22;
+    --ink: #ececf0;
+    --muted: #a3a3ab;
+    --faint: #3a3a40;
+    --line-color: #6b6b74;
+    --fill: #26262b;
+    --primary: #5aa9ff;
+    --primary-soft: rgba(90, 169, 255, .14);
+    --on-primary: #0b0b0d;
+    --code-kw: #79b8ff;
+    --code-str: #e7a1df;
+    --code-fn: #ececf0;
+    --fig-warn: #fb923c;
+  }
+  .callout--warn { border-left-color: #fb923c; background: rgba(251, 146, 60, .12); }
+  .callout--warn .callout__title { color: #fb923c; }
+  body { background: var(--paper); color: var(--ink); }
+}
+
+/* 글꼴: 본문은 화면에서 잘 읽히는 고딕체 Pretendard, 코드는 한글도 고정폭인 D2Coding (사용자 결정, 1판의 마루 부리 본문을 바꿈) */
+@font-face {
+  font-family: "D2Coding";
+  src: url("fonts/D2Coding-400.woff2") format("woff2");
+  font-weight: 400;
+  font-display: swap;
+}
+:root {
+  --font-book: 'Pretendard', 'Noto Sans KR', 'Malgun Gothic', sans-serif;
+  --font-book-code: 'D2Coding', 'Consolas', monospace;
+  --font-mono: 'D2Coding', 'Consolas', monospace;
+}
+.book-figure svg .f-code { font-family: 'D2Coding', 'Consolas', monospace; }

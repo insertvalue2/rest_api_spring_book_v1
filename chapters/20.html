@@ -1,0 +1,2356 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>20장. 보안 점검 · 스프링부트4로배우는 REST API</title><link rel="stylesheet" href="../assets/book.css"><link rel="stylesheet" href="../assets/extra.css"></head><body><div class="reader" data-toc="open"><header class="book-bar"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc">목차</button><span class="book-bar__title">스프링부트4로배우는 REST API</span></header><aside class="toc" id="toc"><p class="caption">목차 / CONTENTS</p><div class="toc-title">스프링부트4로배우는 REST API</div><a href="../index.html" data-chapter="0" title="표지" aria-current="false">표지</a><a href="01.html" data-chapter="1" title="1장. REST API와 프로젝트 준비" aria-current="false">1장. REST API와 프로젝트 준비</a><a href="02.html" data-chapter="2" title="2장. 스프링 핵심 복습" aria-current="false">2장. 스프링 핵심 복습</a><a href="03.html" data-chapter="3" title="3장. JPA 복습" aria-current="false">3장. JPA 복습</a><a href="04.html" data-chapter="4" title="4장. 계층 구조와 DTO" aria-current="false">4장. 계층 구조와 DTO</a><a href="05.html" data-chapter="5" title="5장. 공통 응답 설계" aria-current="false">5장. 공통 응답 설계</a><a href="06.html" data-chapter="6" title="6장. 예외 처리" aria-current="false">6장. 예외 처리</a><a href="07.html" data-chapter="7" title="7장. 페이징과 검색" aria-current="false">7장. 페이징과 검색</a><a href="08.html" data-chapter="8" title="8장. 첫 통합 테스트" aria-current="false">8장. 첫 통합 테스트</a><a href="09.html" data-chapter="9" title="9장. Spring Security 구조" aria-current="false">9장. Spring Security 구조</a><a href="10.html" data-chapter="10" title="10장. 회원가입과 비밀번호 암호화" aria-current="false">10장. 회원가입과 비밀번호 암호화</a><a href="11.html" data-chapter="11" title="11장. 입력값 검증" aria-current="false">11장. 입력값 검증</a><a href="12.html" data-chapter="12" title="12장. JWT 로그인" aria-current="false">12장. JWT 로그인</a><a href="13.html" data-chapter="13" title="13장. 인증 필터와 401·403 공통 응답" aria-current="false">13장. 인증 필터와 401·403 공통 응답</a><a href="14.html" data-chapter="14" title="14장. CORS" aria-current="false">14장. CORS</a><a href="15.html" data-chapter="15" title="15장. 인가" aria-current="false">15장. 인가</a><a href="16.html" data-chapter="16" title="16장. 양방향 연관관계와 댓글" aria-current="false">16장. 양방향 연관관계와 댓글</a><a href="17.html" data-chapter="17" title="17장. 내 글 표시와 내 정보 수정" aria-current="false">17장. 내 글 표시와 내 정보 수정</a><a href="18.html" data-chapter="18" title="18장. 역할 기반 접근 제어" aria-current="false">18장. 역할 기반 접근 제어</a><a href="19.html" data-chapter="19" title="19장. 리프레시 토큰" aria-current="false">19장. 리프레시 토큰</a><a href="20.html" data-chapter="20" title="20장. 보안 점검" aria-current="true">20장. 보안 점검</a><a href="21.html" data-chapter="21" title="21장. 환경 변수와 비밀값" aria-current="false">21장. 환경 변수와 비밀값</a><a href="22.html" data-chapter="22" title="22장. 파일 업로드" aria-current="false">22장. 파일 업로드</a><a href="23.html" data-chapter="23" title="23장. API 문서" aria-current="false">23장. API 문서</a><a href="24.html" data-chapter="24" title="24장. 단위 테스트" aria-current="false">24장. 단위 테스트</a><a href="25.html" data-chapter="25" title="25장. 슬라이스 테스트" aria-current="false">25장. 슬라이스 테스트</a></aside><main class="reading"><section class="chapter" id="chapter-20"><div class="eyebrow">스프링부트4로배우는 REST API / CHAPTER 20</div><span class="chapter-num" aria-hidden="true">20</span><h2>20장. 보안 점검</h2><p>9장에서 Spring Security를 넣은 뒤 장마다 보안 설정이 한두 줄씩 늘었습니다. 필터를 끄고(9장), 토큰을 확인하는 필터를 넣고(13장), CORS 처리기를 바꿔 끼우고(14장), 관리자 규칙을 더하고(18장), 기본 로그아웃을 껐습니다(19장). 이 장에서는 새 기능을 만들지 않습니다. 지금까지 쌓은 설정을 한 번에 펼쳐 놓고, 요청 하나가 어디를 지나 어디서 거절되는지 정리한 다음, 회원가입부터 로그아웃까지의 흐름과 접근 규칙 전체를 통합 테스트로 자동화합니다.</p>
+<h3>1. 최종 SecurityFilterChain</h3>
+<h4>1.1 SecurityConfig 한 파일로 보기</h4>
+<p>19장까지 고친 <code>SecurityConfig</code> 전체입니다. 이 장에서 바꾸는 줄은 없습니다. 자신의 파일과 한 줄씩 대조해 보고, 다른 곳이 있으면 이 파일에 맞춥니다.</p>
+<p><strong>예제 20-1 — 최종 보안 설정</strong></p>
+<p><strong>이어서:</strong> 예제 19-18</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/core/security/SecurityConfig.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81
+82
+83
+84
+85
+86
+87
+88
+89
+90
+91
+92
+93
+94
+95
+96
+97
+98
+99
+100
+101
+102</div><pre><code class="language-java" data-code="package com.newtenco.blog.core.security;
+
+import com.newtenco.blog.core.util.JwtUtil;
+import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
+import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import org.springframework.web.filter.CorsFilter;
+
+import java.util.List;
+
+@RequiredArgsConstructor
+@Configuration
+public class SecurityConfig {
+
+    private final JwtUtil jwtUtil;
+    private final SecurityErrorHandler securityErrorHandler;
+    private final RespCorsProcessor respCorsProcessor;
+
+    // 비밀번호 암호화 객체. 회원가입(10장)과 로그인(12장)에서 주입받아 쓴다
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+
+    // 다른 출처의 화면이 이 API를 부를 때 지킬 CORS 규칙
+    // 빈으로 등록하지 않는다. 이 타입의 빈이 있으면 Spring Security가 모든 체인에 기본 CorsFilter를 따로 넣는다
+    private CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration config = new CorsConfiguration();
+        // 응답을 읽어도 되는 출처. 스킴·호스트·포트까지 정확히, 끝에 / 없이 적는다
+        config.setAllowedOrigins(List.of(&quot;http://localhost:5173&quot;));
+        // 본 요청에 쓸 수 있는 메서드
+        config.setAllowedMethods(List.of(&quot;GET&quot;, &quot;POST&quot;, &quot;PUT&quot;, &quot;DELETE&quot;));
+        // 본 요청에 실을 수 있는 헤더
+        config.setAllowedHeaders(List.of(&quot;Authorization&quot;, &quot;Content-Type&quot;));
+        // 화면의 JavaScript가 읽어도 되는 응답 헤더. 로그인·재발급 응답의 두 토큰을 읽게 한다
+        config.setExposedHeaders(List.of(&quot;Authorization&quot;, &quot;Refresh-Token&quot;));
+
+        // 모든 주소에 같은 규칙을 쓴다
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration(&quot;/**&quot;, config);
+        return source;
+    }
+
+    // H2 콘솔 전용 체인. dev 설정으로 실행할 때만 등록된다
+    @Bean
+    @Order(1)
+    @Profile(&quot;dev&quot;)
+    public SecurityFilterChain h2ConsoleFilterChain(HttpSecurity http) throws Exception {
+        http.securityMatcher(&quot;/h2-console/**&quot;);
+        http.csrf(csrf -&gt; csrf.disable());
+        http.headers(headers -&gt; headers.frameOptions(frame -&gt; frame.sameOrigin()));
+        http.authorizeHttpRequests(auth -&gt; auth.anyRequest().permitAll());
+        return http.build();
+    }
+
+    // 나머지 모든 요청을 맡는 체인
+    @Bean
+    @Order(2)
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        // CORS 규칙을 적용하는 필터. 사전 요청은 인증 필터보다 먼저 여기서 답한다
+        // http.cors()가 만드는 것과 같은 필터를 직접 만들어, 거절 응답을 쓰는 처리기만 바꿔 끼운다
+        CorsFilter corsFilter = new CorsFilter(corsConfigurationSource());
+        corsFilter.setCorsProcessor(respCorsProcessor);
+        http.addFilter(corsFilter);
+        http.csrf(csrf -&gt; csrf.disable());
+        http.formLogin(form -&gt; form.disable());
+        http.httpBasic(basic -&gt; basic.disable());
+        // 기본 로그아웃 필터를 뺀다. 그래야 /logout 요청이 AuthController까지 온다
+        http.logout(logout -&gt; logout.disable());
+        // 세션을 만들지도, 세션에서 인증 정보를 읽지도 않는다
+        http.sessionManagement(session -&gt; session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
+        // 토큰을 확인하는 필터. 빈으로 등록하지 않고 여기서 만들어 이 체인에만 넣는다
+        http.addFilterBefore(new JwtAuthenticationFilter(jwtUtil), UsernamePasswordAuthenticationFilter.class);
+        // 필터 단계에서 막힌 요청도 Resp 모양으로 응답한다. 인증 정보가 없으면 401, 있으면 403
+        http.exceptionHandling(ex -&gt; ex
+                .authenticationEntryPoint(securityErrorHandler)
+                .accessDeniedHandler(securityErrorHandler));
+        // 주소 규칙. 위에서부터 비교해 처음 맞는 규칙 하나만 적용한다
+        http.authorizeHttpRequests(auth -&gt; auth
+                .requestMatchers(&quot;/join&quot;, &quot;/login&quot;, &quot;/check-username&quot;).permitAll()
+                // 액세스 토큰이 만료된 뒤에 부르는 주소. 누구인지는 본문의 리프레시 토큰으로 확인한다
+                .requestMatchers(HttpMethod.POST, &quot;/reissue&quot;, &quot;/logout&quot;).permitAll()
+                .requestMatchers(HttpMethod.GET, &quot;/api/boards/**&quot;).permitAll()
+                // 관리자 주소는 /api/** 보다 먼저 적는다. 아래에 두면 /api/**에 먼저 걸려 로그인만 하면 통과한다
+                .requestMatchers(&quot;/api/admin/**&quot;).hasRole(&quot;ADMIN&quot;)
+                .requestMatchers(&quot;/api/**&quot;).authenticated()
+                .anyRequest().denyAll());
+        return http.build();
+    }
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.core.security</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.util.JwtUtil</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">lombok.RequiredArgsConstructor</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.context.annotation.Bean</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.context.annotation.Configuration</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.context.annotation.Profile</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.core.annotation.Order</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.http.HttpMethod</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.security.config.annotation.web.builders.HttpSecurity</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.security.config.http.SessionCreationPolicy</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.security.crypto.password.PasswordEncoder</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.security.web.SecurityFilterChain</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.cors.CorsConfiguration</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.cors.CorsConfigurationSource</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.cors.UrlBasedCorsConfigurationSource</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.filter.CorsFilter</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">java.util.List</span><span class="token punctuation">;</span>
+
+<span class="token annotation punctuation">@RequiredArgsConstructor</span>
+<span class="token annotation punctuation">@Configuration</span>
+<span class="token keyword">public</span> <span class="token keyword">class</span> <span class="token class-name">SecurityConfig</span> <span class="token punctuation">{</span>
+
+    <span class="token keyword">private</span> <span class="token keyword">final</span> JwtUtil jwtUtil<span class="token punctuation">;</span>
+    <span class="token keyword">private</span> <span class="token keyword">final</span> SecurityErrorHandler securityErrorHandler<span class="token punctuation">;</span>
+    <span class="token keyword">private</span> <span class="token keyword">final</span> RespCorsProcessor respCorsProcessor<span class="token punctuation">;</span>
+
+    <span class="token comment">// 비밀번호 암호화 객체. 회원가입(10장)과 로그인(12장)에서 주입받아 쓴다</span>
+    <span class="token annotation punctuation">@Bean</span>
+    <span class="token keyword">public</span> PasswordEncoder <span class="token function">passwordEncoder</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token keyword">return</span> <span class="token keyword">new</span> BCryptPasswordEncoder<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 다른 출처의 화면이 이 API를 부를 때 지킬 CORS 규칙</span>
+    <span class="token comment">// 빈으로 등록하지 않는다. 이 타입의 빈이 있으면 Spring Security가 모든 체인에 기본 CorsFilter를 따로 넣는다</span>
+    <span class="token keyword">private</span> CorsConfigurationSource <span class="token function">corsConfigurationSource</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        CorsConfiguration config <span class="token operator">=</span> <span class="token keyword">new</span> CorsConfiguration<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token comment">// 응답을 읽어도 되는 출처. 스킴·호스트·포트까지 정확히, 끝에 / 없이 적는다</span>
+        config<span class="token punctuation">.</span><span class="token property">setAllowedOrigins</span><span class="token punctuation">(</span>List<span class="token punctuation">.</span><span class="token property">of</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">http://localhost:5173</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token comment">// 본 요청에 쓸 수 있는 메서드</span>
+        config<span class="token punctuation">.</span><span class="token property">setAllowedMethods</span><span class="token punctuation">(</span>List<span class="token punctuation">.</span><span class="token property">of</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">GET</span><span class="token string">"</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">POST</span><span class="token string">"</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">PUT</span><span class="token string">"</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">DELETE</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token comment">// 본 요청에 실을 수 있는 헤더</span>
+        config<span class="token punctuation">.</span><span class="token property">setAllowedHeaders</span><span class="token punctuation">(</span>List<span class="token punctuation">.</span><span class="token property">of</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">Authorization</span><span class="token string">"</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">Content-Type</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token comment">// 화면의 JavaScript가 읽어도 되는 응답 헤더. 로그인·재발급 응답의 두 토큰을 읽게 한다</span>
+        config<span class="token punctuation">.</span><span class="token property">setExposedHeaders</span><span class="token punctuation">(</span>List<span class="token punctuation">.</span><span class="token property">of</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">Authorization</span><span class="token string">"</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">Refresh-Token</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 모든 주소에 같은 규칙을 쓴다</span>
+        UrlBasedCorsConfigurationSource source <span class="token operator">=</span> <span class="token keyword">new</span> UrlBasedCorsConfigurationSource<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        source<span class="token punctuation">.</span><span class="token property">registerCorsConfiguration</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/**</span><span class="token string">"</span><span class="token punctuation">,</span> config<span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token keyword">return</span> source<span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// H2 콘솔 전용 체인. dev 설정으로 실행할 때만 등록된다</span>
+    <span class="token annotation punctuation">@Bean</span>
+    <span class="token annotation punctuation">@Order</span><span class="token punctuation">(</span><span class="token number">1</span><span class="token punctuation">)</span>
+    <span class="token annotation punctuation">@Profile</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">dev</span><span class="token string">"</span><span class="token punctuation">)</span>
+    <span class="token keyword">public</span> SecurityFilterChain <span class="token function">h2ConsoleFilterChain</span><span class="token punctuation">(</span>HttpSecurity http<span class="token punctuation">)</span> <span class="token keyword">throws</span> Exception <span class="token punctuation">{</span>
+        http<span class="token punctuation">.</span><span class="token property">securityMatcher</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/h2-console/**</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        http<span class="token punctuation">.</span><span class="token property">csrf</span><span class="token punctuation">(</span>csrf <span class="token operator">-</span><span class="token operator">&gt;</span> csrf<span class="token punctuation">.</span><span class="token property">disable</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        http<span class="token punctuation">.</span><span class="token property">headers</span><span class="token punctuation">(</span>headers <span class="token operator">-</span><span class="token operator">&gt;</span> headers<span class="token punctuation">.</span><span class="token property">frameOptions</span><span class="token punctuation">(</span>frame <span class="token operator">-</span><span class="token operator">&gt;</span> frame<span class="token punctuation">.</span><span class="token property">sameOrigin</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        http<span class="token punctuation">.</span><span class="token property">authorizeHttpRequests</span><span class="token punctuation">(</span>auth <span class="token operator">-</span><span class="token operator">&gt;</span> auth<span class="token punctuation">.</span><span class="token property">anyRequest</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">permitAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token keyword">return</span> http<span class="token punctuation">.</span><span class="token property">build</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 나머지 모든 요청을 맡는 체인</span>
+    <span class="token annotation punctuation">@Bean</span>
+    <span class="token annotation punctuation">@Order</span><span class="token punctuation">(</span><span class="token number">2</span><span class="token punctuation">)</span>
+    <span class="token keyword">public</span> SecurityFilterChain <span class="token function">filterChain</span><span class="token punctuation">(</span>HttpSecurity http<span class="token punctuation">)</span> <span class="token keyword">throws</span> Exception <span class="token punctuation">{</span>
+        <span class="token comment">// CORS 규칙을 적용하는 필터. 사전 요청은 인증 필터보다 먼저 여기서 답한다</span>
+        <span class="token comment">// http.cors()가 만드는 것과 같은 필터를 직접 만들어, 거절 응답을 쓰는 처리기만 바꿔 끼운다</span>
+        CorsFilter corsFilter <span class="token operator">=</span> <span class="token keyword">new</span> CorsFilter<span class="token punctuation">(</span>corsConfigurationSource<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        corsFilter<span class="token punctuation">.</span><span class="token property">setCorsProcessor</span><span class="token punctuation">(</span>respCorsProcessor<span class="token punctuation">)</span><span class="token punctuation">;</span>
+        http<span class="token punctuation">.</span><span class="token property">addFilter</span><span class="token punctuation">(</span>corsFilter<span class="token punctuation">)</span><span class="token punctuation">;</span>
+        http<span class="token punctuation">.</span><span class="token property">csrf</span><span class="token punctuation">(</span>csrf <span class="token operator">-</span><span class="token operator">&gt;</span> csrf<span class="token punctuation">.</span><span class="token property">disable</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        http<span class="token punctuation">.</span><span class="token property">formLogin</span><span class="token punctuation">(</span>form <span class="token operator">-</span><span class="token operator">&gt;</span> form<span class="token punctuation">.</span><span class="token property">disable</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        http<span class="token punctuation">.</span><span class="token property">httpBasic</span><span class="token punctuation">(</span>basic <span class="token operator">-</span><span class="token operator">&gt;</span> basic<span class="token punctuation">.</span><span class="token property">disable</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token comment">// 기본 로그아웃 필터를 뺀다. 그래야 /logout 요청이 AuthController까지 온다</span>
+        http<span class="token punctuation">.</span><span class="token property">logout</span><span class="token punctuation">(</span>logout <span class="token operator">-</span><span class="token operator">&gt;</span> logout<span class="token punctuation">.</span><span class="token property">disable</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token comment">// 세션을 만들지도, 세션에서 인증 정보를 읽지도 않는다</span>
+        http<span class="token punctuation">.</span><span class="token property">sessionManagement</span><span class="token punctuation">(</span>session <span class="token operator">-</span><span class="token operator">&gt;</span> session<span class="token punctuation">.</span><span class="token property">sessionCreationPolicy</span><span class="token punctuation">(</span>SessionCreationPolicy<span class="token punctuation">.</span><span class="token property">STATELESS</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token comment">// 토큰을 확인하는 필터. 빈으로 등록하지 않고 여기서 만들어 이 체인에만 넣는다</span>
+        http<span class="token punctuation">.</span><span class="token property">addFilterBefore</span><span class="token punctuation">(</span><span class="token keyword">new</span> JwtAuthenticationFilter<span class="token punctuation">(</span>jwtUtil<span class="token punctuation">)</span><span class="token punctuation">,</span> UsernamePasswordAuthenticationFilter<span class="token punctuation">.</span><span class="token property">class</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token comment">// 필터 단계에서 막힌 요청도 Resp 모양으로 응답한다. 인증 정보가 없으면 401, 있으면 403</span>
+        http<span class="token punctuation">.</span><span class="token property">exceptionHandling</span><span class="token punctuation">(</span>ex <span class="token operator">-</span><span class="token operator">&gt;</span> ex
+                <span class="token punctuation">.</span><span class="token property">authenticationEntryPoint</span><span class="token punctuation">(</span>securityErrorHandler<span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">accessDeniedHandler</span><span class="token punctuation">(</span>securityErrorHandler<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token comment">// 주소 규칙. 위에서부터 비교해 처음 맞는 규칙 하나만 적용한다</span>
+        http<span class="token punctuation">.</span><span class="token property">authorizeHttpRequests</span><span class="token punctuation">(</span>auth <span class="token operator">-</span><span class="token operator">&gt;</span> auth
+                <span class="token punctuation">.</span><span class="token property">requestMatchers</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/join</span><span class="token string">"</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">/login</span><span class="token string">"</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">/check-username</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">permitAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span>
+                <span class="token comment">// 액세스 토큰이 만료된 뒤에 부르는 주소. 누구인지는 본문의 리프레시 토큰으로 확인한다</span>
+                <span class="token punctuation">.</span><span class="token property">requestMatchers</span><span class="token punctuation">(</span>HttpMethod<span class="token punctuation">.</span><span class="token property">POST</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">/reissue</span><span class="token string">"</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">/logout</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">permitAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">requestMatchers</span><span class="token punctuation">(</span>HttpMethod<span class="token punctuation">.</span><span class="token property">GET</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">/api/boards/**</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">permitAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span>
+                <span class="token comment">// 관리자 주소는 /api/** 보다 먼저 적는다. 아래에 두면 /api/**에 먼저 걸려 로그인만 하면 통과한다</span>
+                <span class="token punctuation">.</span><span class="token property">requestMatchers</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/api/admin/**</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">hasRole</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">ADMIN</span><span class="token string">"</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">requestMatchers</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/api/**</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">authenticated</span><span class="token punctuation">(</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">anyRequest</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">denyAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token keyword">return</span> http<span class="token punctuation">.</span><span class="token property">build</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p>한 파일이지만 하는 일은 여러 갈래입니다. 처음 넣은 장과 함께 묶어 보면 다음과 같습니다.</p>
+<table>
+<thead>
+<tr>
+<th>묶음</th>
+<th>설정</th>
+<th>처음 넣은 장</th>
+<th>하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>비밀번호</td>
+<td><code>passwordEncoder()</code></td>
+<td>10장</td>
+<td>BCrypt로 해시하고 비교한다</td>
+</tr>
+<tr>
+<td>H2 콘솔</td>
+<td><code>h2ConsoleFilterChain</code>(<code>@Profile(&quot;dev&quot;)</code>)</td>
+<td>9장</td>
+<td>개발할 때만 콘솔 화면을 연다</td>
+</tr>
+<tr>
+<td>끄기</td>
+<td><code>csrf</code>·<code>formLogin</code>·<code>httpBasic</code>·<code>logout</code></td>
+<td>9장·19장</td>
+<td>세션과 로그인 화면을 전제로 한 기본 기능을 뺀다</td>
+</tr>
+<tr>
+<td>CORS</td>
+<td><code>CorsFilter</code> + <code>RespCorsProcessor</code></td>
+<td>14장·19장</td>
+<td>허용 출처만 응답을 읽게 하고, 거절도 <code>Resp</code> 모양으로</td>
+</tr>
+<tr>
+<td>상태 없는 인증</td>
+<td><code>STATELESS</code>, <code>JwtAuthenticationFilter</code></td>
+<td>13장</td>
+<td>세션 없이 요청마다 토큰으로 누구인지 정한다</td>
+</tr>
+<tr>
+<td>거절 응답</td>
+<td><code>exceptionHandling</code>(<code>SecurityErrorHandler</code>)</td>
+<td>13장·19장</td>
+<td>필터 단계의 401·403도 <code>Resp</code> 모양으로</td>
+</tr>
+<tr>
+<td>주소 규칙</td>
+<td><code>authorizeHttpRequests</code></td>
+<td>13장·18장·19장</td>
+<td>주소마다 누구에게 열지 정한다(1.3)</td>
+</tr>
+</tbody>
+</table>
+<h4>1.2 필터 12개</h4>
+<p>dev 설정으로 서버를 띄우면 기동 로그에 <code>filterChain</code>의 필터 목록이 찍힙니다(9장 3.2).</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1</div><pre><code data-code="Will secure any request with filters: DisableEncodeUrlFilter, WebAsyncManagerIntegrationFilter, SecurityContextHolderFilter, HeaderWriterFilter, CorsFilter, JwtAuthenticationFilter, RequestCacheAwareFilter, SecurityContextHolderAwareRequestFilter, AnonymousAuthenticationFilter, SessionManagementFilter, ExceptionTranslationFilter, AuthorizationFilter">Will secure any request with filters: DisableEncodeUrlFilter, WebAsyncManagerIntegrationFilter, SecurityContextHolderFilter, HeaderWriterFilter, CorsFilter, JwtAuthenticationFilter, RequestCacheAwareFilter, SecurityContextHolderAwareRequestFilter, AnonymousAuthenticationFilter, SessionManagementFilter, ExceptionTranslationFilter, AuthorizationFilter</code></pre></div></div>
+<p>19장 5.2에서 본 목록 그대로 12개입니다. 요청은 이 순서대로 필터를 지나고, 마지막 <code>AuthorizationFilter</code>까지 통과해야 <code>DispatcherServlet</code>과 Controller에 닿습니다.</p>
+<figure class="book-figure" id="fig-20-1"><div class="figure-scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 590" role="img" aria-label="최종 필터 체인 12개. 1 DisableEncodeUrlFilter부터 12 AuthorizationFilter까지 순서대로 지난다. 이 책이 직접 손댄 필터는 5번 CorsFilter(허용 출처 검사, 거절은 CORS_REJECTED), 6번 JwtAuthenticationFilter(토큰 확인), 10번 SessionManagementFilter(STATELESS), 11번 ExceptionTranslationFilter(거부를 401·403 Resp로), 12번 AuthorizationFilter(주소 규칙)다. CSRF, 폼 로그인, HTTP Basic, 로그아웃 필터는 껐다">
+  <defs>
+    <marker id="fig-20-1-arrow20a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" class="f-arrowhead"/>
+    </marker>
+  </defs>
+  <text x="10" y="24" class="f-title">최종 필터 체인: 12개를 차례로 지난다</text>
+  <rect x="20" y="48" width="330" height="30" rx="5" class="f-box"/>
+  <text x="34" y="68" class="f-code">1  DisableEncodeUrlFilter</text>
+  <line x1="185" y1="78" x2="185" y2="85" class="f-line"/>
+  <rect x="20" y="86" width="330" height="30" rx="5" class="f-box"/>
+  <text x="34" y="106" class="f-code">2  WebAsyncManagerIntegrationFilter</text>
+  <line x1="185" y1="116" x2="185" y2="123" class="f-line"/>
+  <rect x="20" y="124" width="330" height="30" rx="5" class="f-box"/>
+  <text x="34" y="144" class="f-code">3  SecurityContextHolderFilter</text>
+  <line x1="185" y1="154" x2="185" y2="161" class="f-line"/>
+  <rect x="20" y="162" width="330" height="30" rx="5" class="f-box"/>
+  <text x="34" y="182" class="f-code">4  HeaderWriterFilter</text>
+  <line x1="185" y1="192" x2="185" y2="199" class="f-line"/>
+  <rect x="20" y="200" width="330" height="30" rx="5" class="f-box f-box--accent"/>
+  <text x="34" y="220" class="f-code">5  CorsFilter</text>
+  <line x1="185" y1="230" x2="185" y2="237" class="f-line"/>
+  <line x1="352" y1="215" x2="388" y2="215" class="f-line f-line--accent"/>
+  <text x="396" y="220" class="f-label">허용 출처 검사, 거절은 403 CORS_REJECTED(14장)</text>
+  <rect x="20" y="238" width="330" height="30" rx="5" class="f-box f-box--accent"/>
+  <text x="34" y="258" class="f-code">6  JwtAuthenticationFilter</text>
+  <line x1="185" y1="268" x2="185" y2="275" class="f-line"/>
+  <line x1="352" y1="253" x2="388" y2="253" class="f-line f-line--accent"/>
+  <text x="396" y="258" class="f-label">토큰 확인, 만료면 요청에 표시(13·18·19장)</text>
+  <rect x="20" y="276" width="330" height="30" rx="5" class="f-box"/>
+  <text x="34" y="296" class="f-code">7  RequestCacheAwareFilter</text>
+  <line x1="185" y1="306" x2="185" y2="313" class="f-line"/>
+  <rect x="20" y="314" width="330" height="30" rx="5" class="f-box"/>
+  <text x="34" y="334" class="f-code">8  SecurityContextHolderAwareRequestFilter</text>
+  <line x1="185" y1="344" x2="185" y2="351" class="f-line"/>
+  <rect x="20" y="352" width="330" height="30" rx="5" class="f-box"/>
+  <text x="34" y="372" class="f-code">9  AnonymousAuthenticationFilter</text>
+  <line x1="185" y1="382" x2="185" y2="389" class="f-line"/>
+  <line x1="352" y1="367" x2="388" y2="367" class="f-line"/>
+  <text x="396" y="372" class="f-sub">아직 비어 있으면 익명 사용자로 채운다</text>
+  <rect x="20" y="390" width="330" height="30" rx="5" class="f-box"/>
+  <text x="34" y="410" class="f-code">10  SessionManagementFilter</text>
+  <line x1="185" y1="420" x2="185" y2="427" class="f-line"/>
+  <line x1="352" y1="405" x2="388" y2="405" class="f-line"/>
+  <text x="396" y="410" class="f-sub">STATELESS: 세션을 만들지 않는다(13장)</text>
+  <rect x="20" y="428" width="330" height="30" rx="5" class="f-box f-box--accent"/>
+  <text x="34" y="448" class="f-code">11  ExceptionTranslationFilter</text>
+  <line x1="185" y1="458" x2="185" y2="465" class="f-line"/>
+  <line x1="352" y1="443" x2="388" y2="443" class="f-line f-line--accent"/>
+  <text x="396" y="448" class="f-label">거부를 401·403 Resp 응답으로(13·19장)</text>
+  <rect x="20" y="466" width="330" height="30" rx="5" class="f-box f-box--accent"/>
+  <text x="34" y="486" class="f-code">12  AuthorizationFilter</text>
+  <line x1="352" y1="481" x2="388" y2="481" class="f-line f-line--accent"/>
+  <text x="396" y="486" class="f-label">주소 규칙 6줄로 통과 여부를 정한다(1.3)</text>
+  <line x1="185" y1="502" x2="185" y2="520" class="f-line" marker-end="url(#fig-20-1-arrow20a)"/>
+  <rect x="20" y="524" width="330" height="36" rx="6" class="f-card"/>
+  <text x="185" y="547" text-anchor="middle" class="f-code">DispatcherServlet → Controller</text>
+  <text x="396" y="536" class="f-sub f-muted">체인에 없는 것: CsrfFilter·폼 로그인·HTTP Basic(9장),</text>
+  <text x="396" y="556" class="f-sub f-muted">LogoutFilter(19장). 모두 세션·화면을 전제로 한 기능이다.</text>
+</svg></div><figcaption>최종 필터 체인</figcaption></figure>
+<p>12개 가운데 이 책이 직접 손댄 것은 다섯입니다. <code>CorsFilter</code>는 직접 만들어 넣었고(14장), <code>JwtAuthenticationFilter</code>는 직접 만든 필터입니다(13장). <code>SessionManagementFilter</code>는 STATELESS를 정하면서 들어왔고(13장), <code>ExceptionTranslationFilter</code>에는 거절 응답을 쓰는 처리기를, <code>AuthorizationFilter</code>에는 주소 규칙을 건넸습니다. 나머지 일곱은 Spring Security가 기본으로 넣는 필터로, 이 책의 API에서 특별히 하는 일은 없습니다.</p>
+<h4>1.3 주소 규칙의 순서</h4>
+<p><code>AuthorizationFilter</code>는 주소 규칙을 위에서부터 비교해 처음 맞는 규칙 하나만 적용합니다(13장 4.1). 그래서 같은 규칙이라도 순서가 바뀌면 결과가 달라집니다.</p>
+<table>
+<thead>
+<tr>
+<th>순서</th>
+<th>규칙</th>
+<th>이 자리에 있는 이유</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>/join</code>·<code>/login</code>·<code>/check-username</code> 누구나</td>
+<td>로그인하기 전에 부르는 주소다</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>POST /reissue</code>·<code>/logout</code> 누구나</td>
+<td>액세스 토큰이 만료된 뒤에 부른다. <code>POST</code>만 연다</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>GET /api/boards/**</code> 누구나</td>
+<td>글 목록·상세는 로그인 없이 본다. <code>GET</code>만 열어 글쓰기·수정·삭제는 이 줄에 맞지 않는다</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>/api/admin/**</code> ADMIN</td>
+<td>5번보다 위에 있어야 일반 회원이 5번으로 통과하지 못한다(18장 5.4)</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>/api/**</code> 로그인</td>
+<td>위에서 걸리지 않은 나머지 API</td>
+</tr>
+<tr>
+<td>6</td>
+<td>그 밖의 모든 요청 거부</td>
+<td>규칙을 깜빡한 주소가 열린 채 남지 않게 한다</td>
+</tr>
+</tbody>
+</table>
+<figure class="book-figure" id="fig-20-2"><div class="figure-scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 430" role="img" aria-label="주소 규칙 여섯 줄을 위에서부터 비교해 처음 맞는 하나만 적용한다. GET /api/boards/1은 3번, DELETE /api/boards/1은 3번이 GET만 열었으므로 5번, GET /api/admin/hello는 4번, GET /reissue는 2번이 POST만 열었으므로 6번, GET /hello는 6번에 걸린다. authenticated나 denyAll에 막히면 토큰이 없을 때 401, 있을 때 403이다">
+  <defs>
+    <marker id="fig-20-2-arrow20b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" class="f-arrowhead"/>
+    </marker>
+  </defs>
+  <text x="10" y="24" class="f-title">주소 규칙: 위에서부터 비교해 처음 맞는 하나만</text>
+  <rect x="20" y="48" width="420" height="42" rx="6" class="f-box"/>
+  <text x="34" y="74" class="f-key">1</text>
+  <text x="58" y="74" class="f-code">/join · /login · /check-username</text>
+  <text x="426" y="74" text-anchor="end" class="f-code">permitAll()</text>
+  <line x1="230" y1="90" x2="230" y2="99" class="f-line"/>
+  <rect x="20" y="100" width="420" height="42" rx="6" class="f-box"/>
+  <text x="34" y="126" class="f-key">2</text>
+  <text x="58" y="126" class="f-code">POST /reissue · /logout</text>
+  <text x="426" y="126" text-anchor="end" class="f-code">permitAll()</text>
+  <line x1="230" y1="142" x2="230" y2="151" class="f-line"/>
+  <rect x="20" y="152" width="420" height="42" rx="6" class="f-box"/>
+  <text x="34" y="178" class="f-key">3</text>
+  <text x="58" y="178" class="f-code">GET /api/boards/**</text>
+  <text x="426" y="178" text-anchor="end" class="f-code">permitAll()</text>
+  <line x1="230" y1="194" x2="230" y2="203" class="f-line"/>
+  <rect x="20" y="204" width="420" height="42" rx="6" class="f-box"/>
+  <text x="34" y="230" class="f-key">4</text>
+  <text x="58" y="230" class="f-code">/api/admin/**</text>
+  <text x="426" y="230" text-anchor="end" class="f-code">hasRole("ADMIN")</text>
+  <line x1="230" y1="246" x2="230" y2="255" class="f-line"/>
+  <rect x="20" y="256" width="420" height="42" rx="6" class="f-box"/>
+  <text x="34" y="282" class="f-key">5</text>
+  <text x="58" y="282" class="f-code">/api/**</text>
+  <text x="426" y="282" text-anchor="end" class="f-code">authenticated()</text>
+  <line x1="230" y1="298" x2="230" y2="307" class="f-line"/>
+  <rect x="20" y="308" width="420" height="42" rx="6" class="f-box"/>
+  <text x="34" y="334" class="f-key">6</text>
+  <text x="58" y="334" class="f-sub">그 밖의 모든 요청</text>
+  <text x="426" y="334" text-anchor="end" class="f-code">denyAll()</text>
+  <rect x="560" y="56" width="250" height="40" rx="6" class="f-card"/>
+  <text x="572" y="74" class="f-code">GET /api/boards/1</text>
+  <text x="572" y="90" class="f-sub">→ 3번 규칙</text>
+  <line x1="558" y1="76" x2="444" y2="173" class="f-line" marker-end="url(#fig-20-2-arrow20b)"/>
+  <rect x="560" y="112" width="250" height="40" rx="6" class="f-card"/>
+  <text x="572" y="130" class="f-code">DELETE /api/boards/1</text>
+  <text x="572" y="146" class="f-sub">→ 5번(3번은 GET만 연다)</text>
+  <line x1="558" y1="132" x2="444" y2="277" class="f-line" marker-end="url(#fig-20-2-arrow20b)"/>
+  <rect x="560" y="168" width="250" height="40" rx="6" class="f-card"/>
+  <text x="572" y="186" class="f-code">GET /api/admin/hello</text>
+  <text x="572" y="202" class="f-sub">→ 4번 규칙</text>
+  <line x1="558" y1="188" x2="444" y2="225" class="f-line" marker-end="url(#fig-20-2-arrow20b)"/>
+  <rect x="560" y="224" width="250" height="40" rx="6" class="f-card"/>
+  <text x="572" y="242" class="f-code">GET /reissue</text>
+  <text x="572" y="258" class="f-sub">→ 6번(2번은 POST만 연다)</text>
+  <line x1="558" y1="244" x2="444" y2="329" class="f-line" marker-end="url(#fig-20-2-arrow20b)"/>
+  <rect x="560" y="280" width="250" height="40" rx="6" class="f-card"/>
+  <text x="572" y="298" class="f-code">GET /hello</text>
+  <text x="572" y="314" class="f-sub">→ 6번 규칙</text>
+  <line x1="558" y1="300" x2="444" y2="329" class="f-line" marker-end="url(#fig-20-2-arrow20b)"/>
+  <rect x="20" y="372" width="790" height="48" rx="8" class="f-card"/>
+  <text x="34" y="392" class="f-sub">4·5·6번에 막히면 토큰이 없을 때 401 LOGIN_REQUIRED, 토큰이 있을 때 403 ACCESS_DENIED.</text>
+  <text x="34" y="411" class="f-sub">좁은 규칙(4번 /api/admin/**)을 넓은 규칙(5번 /api/**)보다 위에 둔다(18장).</text>
+</svg></div><figcaption>주소 규칙은 위에서부터, 처음 맞는 하나만</figcaption></figure>
+<p>메서드를 좁힌 2번과 3번이 특히 중요합니다. 3번에서 <code>HttpMethod.GET</code>을 빠뜨리면 토큰 없는 글쓰기 요청도 3번에 맞아 Controller까지 들어갑니다. 5.3에서 이 실수를 테스트로 잡아 봅니다.</p>
+<h3>2. 요청 하나가 지나가는 길</h3>
+<h4>2.1 남의 글을 고치는 요청</h4>
+<p>관리자 cos가 ssar의 1번 글을 고치려고 합니다. 로그인해서 받은 cos의 토큰을 실어 보냅니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6</div><pre><code class="language-http" data-code="PUT /api/boards/1 HTTP/1.1
+Host: localhost:8080
+Authorization: Bearer eyJhbGciOiJIUzUxMiIs...(cos의 토큰)
+Content-Type: application/json
+
+{&quot;title&quot;:&quot;남의 글&quot;,&quot;content&quot;:&quot;고치기&quot;}"><span class="token function">PUT</span> <span class="token namespace">/api/boards/1</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080
+<span class="token property">Authorization</span><span class="token operator">:</span> Bearer eyJhbGciOiJIUzUxMiIs...(cos의 토큰)
+<span class="token property">Content-Type</span><span class="token operator">:</span> application/json
+
+<span class="token punctuation">{</span><span class="token property">"title"</span><span class="token punctuation">:</span><span class="token string">"남의 글"</span><span class="token punctuation">,</span><span class="token property">"content"</span><span class="token punctuation">:</span><span class="token string">"고치기"</span><span class="token punctuation">}</span></code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code data-code="HTTP/1.1 403 
+Content-Type: application/json
+
+{&quot;status&quot;:403,&quot;msg&quot;:&quot;게시글 작성자만 수정하거나 삭제할 수 있습니다&quot;,&quot;body&quot;:{&quot;code&quot;:&quot;BOARD_FORBIDDEN&quot;,&quot;errors&quot;:[]}}">HTTP/1.1 403 
+Content-Type: application/json
+
+{"status":403,"msg":"게시글 작성자만 수정하거나 삭제할 수 있습니다","body":{"code":"BOARD_FORBIDDEN","errors":[]}}</code></pre></div></div>
+<p>이 요청은 필터 체인을 모두 통과하고 서비스까지 내려간 뒤 403으로 돌아왔습니다. 지나간 길을 따라가 봅니다.</p>
+<figure class="book-figure" id="fig-20-3"><div class="figure-scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 600" role="img" aria-label="cos가 ssar의 1번 글을 고치는 PUT /api/boards/1 요청의 길. CorsFilter는 Origin이 없어 통과, JwtAuthenticationFilter가 cos의 토큰을 확인, AuthorizationFilter는 5번 규칙 authenticated로 통과, BoardController에서 @Valid 통과, BoardService.글수정이 작성자 번호가 달라 ApiException(BOARD_FORBIDDEN)을 던지고, GlobalExceptionHandler가 403 응답을 만든다. 오른쪽은 각 단계에서 멈추는 다른 경우다">
+  <defs>
+    <marker id="fig-20-3-arrow20c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" class="f-arrowhead"/>
+    </marker>
+  </defs>
+  <text x="10" y="24" class="f-title">PUT /api/boards/1 (cos의 토큰, ssar의 글)이 지나가는 길</text>
+  <text x="20" y="52" class="f-label">필터 체인</text>
+  <text x="560" y="52" class="f-sub f-muted">여기서 멈추는 다른 요청</text>
+  <rect x="20" y="62" width="510" height="56" rx="8" class="f-box"/>
+  <text x="34" y="85" class="f-code">CorsFilter</text>
+  <text x="34" y="107" class="f-sub">Origin 헤더가 없다(Postman) → 그대로 통과</text>
+  <line x1="532" y1="90" x2="552" y2="90" class="f-line" stroke-dasharray="4 4"/>
+  <text x="560" y="95" class="f-sub">다른 출처 → 403 CORS_REJECTED</text>
+  <line x1="275" y1="118" x2="275" y2="136" class="f-line" marker-end="url(#fig-20-3-arrow20c)"/>
+  <rect x="20" y="138" width="510" height="56" rx="8" class="f-box"/>
+  <text x="34" y="161" class="f-code">JwtAuthenticationFilter</text>
+  <text x="34" y="183" class="f-sub">cos의 토큰 확인 → LoginUser(2, cos, [USER, ADMIN])</text>
+  <line x1="532" y1="166" x2="552" y2="166" class="f-line" stroke-dasharray="4 4"/>
+  <text x="560" y="171" class="f-sub">토큰 확인 실패 → 인증 정보 없이 넘긴다</text>
+  <line x1="275" y1="194" x2="275" y2="212" class="f-line" marker-end="url(#fig-20-3-arrow20c)"/>
+  <rect x="20" y="214" width="510" height="56" rx="8" class="f-box"/>
+  <text x="34" y="237" class="f-code">AuthorizationFilter</text>
+  <text x="34" y="259" class="f-sub">PUT /api/boards/1 → 5번 규칙 authenticated() 통과</text>
+  <line x1="532" y1="242" x2="552" y2="242" class="f-line" stroke-dasharray="4 4"/>
+  <text x="560" y="247" class="f-sub">인증 정보 없음 → 401 LOGIN_REQUIRED</text>
+  <line x1="275" y1="270" x2="275" y2="316" class="f-line" marker-end="url(#fig-20-3-arrow20c)"/>
+  <text x="20" y="302" class="f-label">DispatcherServlet 안</text>
+  <rect x="20" y="318" width="510" height="56" rx="8" class="f-box"/>
+  <text x="34" y="341" class="f-code">BoardController.update()</text>
+  <text x="34" y="363" class="f-sub">@Valid UpdateDTO 검사 통과, loginUser.id() = 2</text>
+  <line x1="532" y1="346" x2="552" y2="346" class="f-line" stroke-dasharray="4 4"/>
+  <text x="560" y="351" class="f-sub">빈 제목 → 400 INVALID_INPUT</text>
+  <line x1="275" y1="374" x2="275" y2="392" class="f-line f-line--accent" marker-end="url(#fig-20-3-arrow20c)"/>
+  <rect x="20" y="394" width="510" height="56" rx="8" class="f-box f-box--accent"/>
+  <text x="34" y="417" class="f-code">BoardService.글수정()</text>
+  <text x="34" y="439" class="f-sub">1번 글 작성자 1 ≠ 로그인 회원 2</text>
+  <line x1="532" y1="422" x2="552" y2="422" class="f-line" stroke-dasharray="4 4"/>
+  <text x="560" y="427" class="f-sub">없는 글 → 404 BOARD_NOT_FOUND</text>
+  <line x1="275" y1="450" x2="275" y2="468" class="f-line f-line--accent" marker-end="url(#fig-20-3-arrow20c)"/>
+  <rect x="20" y="470" width="510" height="56" rx="8" class="f-box f-box--accent"/>
+  <text x="34" y="493" class="f-code">GlobalExceptionHandler.exApi()</text>
+  <text x="34" y="515" class="f-sub">ApiException(BOARD_FORBIDDEN) → 403 Resp</text>
+  <line x1="275" y1="526" x2="275" y2="546" class="f-line f-line--accent" marker-end="url(#fig-20-3-arrow20c)"/>
+  <rect x="20" y="548" width="510" height="40" rx="8" class="f-card"/>
+  <text x="34" y="573" class="f-code">403 {"code":"BOARD_FORBIDDEN"} — 관리자여도 남의 글은 못 고친다</text>
+</svg></div><figcaption>PUT /api/boards/1이 지나가는 길</figcaption></figure>
+<ol>
+<li><code>CorsFilter</code>: Postman 요청에는 브라우저가 붙이는 <code>Origin</code> 헤더가 없으므로 CORS 검사 대상이 아닙니다. 그대로 통과합니다(14장).</li>
+<li><code>JwtAuthenticationFilter</code>: <code>Authorization</code> 헤더의 토큰을 확인하고, 토큰에 담긴 번호·유저네임·역할로 <code>LoginUser</code>를 만들어 <code>SecurityContextHolder</code>에 넣습니다(13장, 18장). STATELESS이므로 이 정보는 요청이 끝나면 사라집니다.</li>
+<li><code>AuthorizationFilter</code>: <code>PUT /api/boards/1</code>은 3번 규칙(<code>GET</code>만)에 맞지 않고 5번 <code>/api/**</code>에 처음 맞습니다. 인증 정보가 있으므로 통과합니다.</li>
+<li><code>BoardController.update()</code>: <code>@Valid</code>가 본문을 검사하고, <code>@AuthenticationPrincipal</code>로 2단계의 <code>LoginUser</code>를 받아 번호 2를 서비스에 넘깁니다(15장).</li>
+<li><code>BoardService.글수정()</code>: 1번 글을 읽어 작성자 번호 1과 로그인 회원 번호 2를 비교합니다. 다르므로 <code>ApiException(ErrorCode.BOARD_FORBIDDEN)</code>을 던집니다.</li>
+<li><code>GlobalExceptionHandler.exApi()</code>: 예외의 <code>ErrorCode</code>로 403 응답을 만듭니다(6장).</li>
+</ol>
+<p>cos는 관리자지만 결과는 403입니다. 주소 규칙(필터)은 역할을 보고, 작성자 검사(서비스)는 글의 주인을 봅니다. 관리자가 남의 글을 지울 때 별도의 주소 <code>/api/admin/boards/{id}</code>를 쓰는 것도 이 때문입니다(18장).</p>
+<p>같은 요청이라도 조건이 다르면 다른 곳에서 멈춥니다. 토큰을 빼면 3단계에서 막혀 Controller에 가지 못합니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code data-code="HTTP/1.1 401 
+Content-Type: application/json;charset=UTF-8
+
+{&quot;status&quot;:401,&quot;msg&quot;:&quot;로그인이 필요합니다&quot;,&quot;body&quot;:{&quot;code&quot;:&quot;LOGIN_REQUIRED&quot;,&quot;errors&quot;:[]}}">HTTP/1.1 401 
+Content-Type: application/json;charset=UTF-8
+
+{"status":401,"msg":"로그인이 필요합니다","body":{"code":"LOGIN_REQUIRED","errors":[]}}</code></pre></div></div>
+<p>ssar의 토큰으로 제목을 비워 보내면 3단계는 통과하지만 4단계의 <code>@Valid</code>에서 막힙니다. 작성자 검사까지 가지 않습니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code data-code="HTTP/1.1 400 
+Content-Type: application/json
+
+{&quot;status&quot;:400,&quot;msg&quot;:&quot;입력값을 확인해주세요&quot;,&quot;body&quot;:{&quot;code&quot;:&quot;INVALID_INPUT&quot;,&quot;errors&quot;:[{&quot;field&quot;:&quot;title&quot;,&quot;message&quot;:&quot;제목을 입력해주세요&quot;}]}}">HTTP/1.1 400 
+Content-Type: application/json
+
+{"status":400,"msg":"입력값을 확인해주세요","body":{"code":"INVALID_INPUT","errors":[{"field":"title","message":"제목을 입력해주세요"}]}}</code></pre></div></div>
+<h4>2.2 실패 응답을 만드는 곳</h4>
+<p>실패 응답을 만드는 곳은 크게 두 무리입니다. 필터 단계에서 거절되면 <code>DispatcherServlet</code>에 닿지 않으므로 <code>@RestControllerAdvice</code>가 받을 수 없습니다(13장 6.1). 그래서 필터 단계의 처리기가 응답을 직접 씁니다. 필터를 모두 통과한 뒤의 실패는 6장의 <code>GlobalExceptionHandler</code> 한 곳이 받습니다.</p>
+<figure class="book-figure" id="fig-20-4"><div class="figure-scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 470" role="img" aria-label="실패 응답을 만드는 곳은 두 무리다. 필터 단계에서는 RespCorsProcessor가 403 CORS_REJECTED, SecurityErrorHandler.commence가 401 LOGIN_REQUIRED 또는 ACCESS_TOKEN_EXPIRED, SecurityErrorHandler.handle이 403 ACCESS_DENIED를 응답에 직접 쓰고 Content-Type에 charset=UTF-8이 붙는다. DispatcherServlet 안에서는 GlobalExceptionHandler가 검증 오류 400, 서비스의 ApiException, 스프링 기본 오류 404·405·415, 예상하지 못한 500을 ResponseEntity로 돌려주고 Content-Type은 application/json이다. 모두 같은 Resp 모양이다">
+  <text x="10" y="24" class="f-title">실패 응답을 만드는 곳</text>
+
+  <rect x="10" y="40" width="395" height="350" rx="10" class="f-card"/>
+  <text x="24" y="64" class="f-label">필터 단계: 처리기가 응답을 직접 쓴다</text>
+  <text x="24" y="84" class="f-code">application/json;charset=UTF-8</text>
+  <rect x="24" y="100" width="367" height="70" rx="6" class="f-box"/>
+  <text x="36" y="122" class="f-code">CorsFilter → RespCorsProcessor</text>
+  <text x="36" y="144" class="f-sub">허용하지 않은 출처</text>
+  <text x="36" y="162" class="f-code">403 CORS_REJECTED</text>
+  <rect x="24" y="180" width="367" height="90" rx="6" class="f-box f-box--accent"/>
+  <text x="36" y="202" class="f-code">SecurityErrorHandler.commence()</text>
+  <text x="36" y="224" class="f-sub">막힌 주소에 인증 정보 없음</text>
+  <text x="36" y="244" class="f-code">401 LOGIN_REQUIRED</text>
+  <text x="36" y="262" class="f-code">401 ACCESS_TOKEN_EXPIRED(만료 표시)</text>
+  <rect x="24" y="280" width="367" height="70" rx="6" class="f-box f-box--accent"/>
+  <text x="36" y="302" class="f-code">SecurityErrorHandler.handle()</text>
+  <text x="36" y="324" class="f-sub">로그인했지만 주소가 허락되지 않음</text>
+  <text x="36" y="342" class="f-code">403 ACCESS_DENIED</text>
+  <text x="24" y="376" class="f-sub f-muted">Controller까지 가지 않는다(13·14·19장)</text>
+
+  <rect x="415" y="40" width="395" height="350" rx="10" class="f-card"/>
+  <text x="429" y="64" class="f-label">DispatcherServlet 안: GlobalExceptionHandler</text>
+  <text x="429" y="84" class="f-code">application/json</text>
+  <rect x="429" y="100" width="367" height="56" rx="6" class="f-box"/>
+  <text x="441" y="122" class="f-code">exValidation · exNotReadable · exTypeMismatch</text>
+  <text x="441" y="144" class="f-code">400 INVALID_INPUT</text>
+  <rect x="429" y="166" width="367" height="110" rx="6" class="f-box f-box--accent"/>
+  <text x="441" y="188" class="f-code">exApi() ← 서비스의 ApiException</text>
+  <text x="441" y="210" class="f-code">400 USERNAME_DUPLICATE</text>
+  <text x="441" y="228" class="f-code">401 LOGIN_FAILED · REFRESH_TOKEN_INVALID</text>
+  <text x="441" y="246" class="f-code">403 BOARD_FORBIDDEN · REPLY_FORBIDDEN</text>
+  <text x="441" y="264" class="f-code">404 BOARD_ · REPLY_ · USER_NOT_FOUND</text>
+  <rect x="429" y="286" width="367" height="64" rx="6" class="f-box"/>
+  <text x="441" y="308" class="f-code">exUnknown()</text>
+  <text x="441" y="328" class="f-code">404 · 405 · 415 스프링 기본 오류</text>
+  <text x="441" y="344" class="f-code">500 INTERNAL_ERROR(원인은 로그에만)</text>
+  <text x="429" y="376" class="f-sub f-muted">필터를 모두 통과한 요청만 온다(6·11·15·16·19장)</text>
+
+  <rect x="10" y="404" width="800" height="56" rx="8" class="f-box"/>
+  <text x="24" y="428" class="f-sub">어디서 만들든 본문은 같은 모양이다</text>
+  <text x="24" y="448" class="f-code">{"status":403,"msg":"...","body":{"code":"ACCESS_DENIED","errors":[]}}</text>
+</svg></div><figcaption>실패 응답을 만드는 곳</figcaption></figure>
+<table>
+<thead>
+<tr>
+<th>거절하는 곳</th>
+<th>상황</th>
+<th>코드</th>
+<th>Content-Type</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>RespCorsProcessor</code></td>
+<td>허용하지 않은 출처</td>
+<td>403 <code>CORS_REJECTED</code></td>
+<td><code>application/json;charset=UTF-8</code></td>
+</tr>
+<tr>
+<td><code>SecurityErrorHandler.commence()</code></td>
+<td>막힌 주소에 인증 정보 없음</td>
+<td>401 <code>LOGIN_REQUIRED</code>·<code>ACCESS_TOKEN_EXPIRED</code></td>
+<td><code>application/json;charset=UTF-8</code></td>
+</tr>
+<tr>
+<td><code>SecurityErrorHandler.handle()</code></td>
+<td>로그인했지만 허락되지 않은 주소</td>
+<td>403 <code>ACCESS_DENIED</code></td>
+<td><code>application/json;charset=UTF-8</code></td>
+</tr>
+<tr>
+<td><code>GlobalExceptionHandler</code></td>
+<td>검증 실패, 서비스의 <code>ApiException</code>, 없는 주소·메서드, 예상하지 못한 예외</td>
+<td>400·401·403·404·405·415·500</td>
+<td><code>application/json</code></td>
+</tr>
+</tbody>
+</table>
+<p><code>Content-Type</code> 끝의 <code>charset</code> 차이는 13장 6.6에서 본 그대로입니다. 본문 모양은 어디서 만들든 같으므로 클라이언트는 <code>body.code</code>만 보면 됩니다. 같은 403이라도 <code>ACCESS_DENIED</code>는 필터가 주소를 막은 것이고 <code>BOARD_FORBIDDEN</code>은 서비스가 남의 글을 막은 것입니다(15장 2.2).</p>
+<h3>3. 접근 규칙 손으로 점검하기</h3>
+<h4>3.1 토큰이 있을 때와 없을 때</h4>
+<p>규칙이 의도대로 걸렸는지는 &quot;누가 무엇을 보냈을 때&quot;를 바꿔 가며 보내 봐야 압니다. 규칙에 없는 주소 <code>/hello</code>를 토큰 없이, 그리고 ssar의 토큰으로 보냅니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code data-code="HTTP/1.1 401 
+Content-Type: application/json;charset=UTF-8
+
+{&quot;status&quot;:401,&quot;msg&quot;:&quot;로그인이 필요합니다&quot;,&quot;body&quot;:{&quot;code&quot;:&quot;LOGIN_REQUIRED&quot;,&quot;errors&quot;:[]}}">HTTP/1.1 401 
+Content-Type: application/json;charset=UTF-8
+
+{"status":401,"msg":"로그인이 필요합니다","body":{"code":"LOGIN_REQUIRED","errors":[]}}</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code data-code="HTTP/1.1 403 
+Content-Type: application/json;charset=UTF-8
+
+{&quot;status&quot;:403,&quot;msg&quot;:&quot;접근 권한이 없습니다&quot;,&quot;body&quot;:{&quot;code&quot;:&quot;ACCESS_DENIED&quot;,&quot;errors&quot;:[]}}">HTTP/1.1 403 
+Content-Type: application/json;charset=UTF-8
+
+{"status":403,"msg":"접근 권한이 없습니다","body":{"code":"ACCESS_DENIED","errors":[]}}</code></pre></div></div>
+<p>둘 다 6번 <code>denyAll()</code>에 걸렸지만 결과가 갈립니다. Spring Security는 거부된 요청이 익명이면 &quot;먼저 로그인하라&quot;는 뜻으로 진입점(<code>commence()</code>)을 부르고, 로그인한 요청이면 <code>handle()</code>을 부릅니다(13장 6.5).</p>
+<p>13장 6.6에서는 토큰 없이 <code>/api</code> 아래의 없는 주소나 없는 메서드를 부르면 404·405가 아니라 401이 된다고 했습니다. 지금 설정에서도 그런지 확인합니다.</p>
+<table>
+<thead>
+<tr>
+<th>요청</th>
+<th>토큰 없음</th>
+<th>ssar의 토큰</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /api/hello</code>(없는 주소)</td>
+<td>401 <code>LOGIN_REQUIRED</code></td>
+<td>404 <code>API_NOT_FOUND</code></td>
+</tr>
+<tr>
+<td><code>PUT /api/boards</code>(없는 메서드)</td>
+<td>401 <code>LOGIN_REQUIRED</code></td>
+<td>405 <code>METHOD_NOT_ALLOWED</code></td>
+</tr>
+<tr>
+<td><code>GET /reissue</code>(<code>POST</code>만 열림)</td>
+<td>401 <code>LOGIN_REQUIRED</code></td>
+<td>403 <code>ACCESS_DENIED</code></td>
+</tr>
+<tr>
+<td><code>GET /api/admin/hello</code></td>
+<td>401 <code>LOGIN_REQUIRED</code></td>
+<td>403 <code>ACCESS_DENIED</code></td>
+</tr>
+</tbody>
+</table>
+<p>토큰이 있을 때 <code>PUT /api/boards</code>의 응답입니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5</div><pre><code data-code="HTTP/1.1 405 
+Allow: GET, POST
+Content-Type: application/json
+
+{&quot;status&quot;:405,&quot;msg&quot;:&quot;지원하지 않는 요청 방식입니다&quot;,&quot;body&quot;:{&quot;code&quot;:&quot;METHOD_NOT_ALLOWED&quot;,&quot;errors&quot;:[]}}">HTTP/1.1 405 
+Allow: GET, POST
+Content-Type: application/json
+
+{"status":405,"msg":"지원하지 않는 요청 방식입니다","body":{"code":"METHOD_NOT_ALLOWED","errors":[]}}</code></pre></div></div>
+<p>없는 주소와 메서드는 주소 규칙을 통과한 다음 <code>DispatcherServlet</code>이 판단하므로, 로그인한 요청에만 404·405가 나옵니다. 로그인하지 않은 사람에게는 주소가 있는지 없는지도 알려 주지 않는 셈입니다. <code>GET /reissue</code>는 2번 규칙이 <code>POST</code>만 열었으므로 6번 <code>denyAll()</code>까지 내려갔습니다. 토큰이 있어도 403입니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code data-code="HTTP/1.1 403 
+Content-Type: application/json;charset=UTF-8
+
+{&quot;status&quot;:403,&quot;msg&quot;:&quot;접근 권한이 없습니다&quot;,&quot;body&quot;:{&quot;code&quot;:&quot;ACCESS_DENIED&quot;,&quot;errors&quot;:[]}}">HTTP/1.1 403 
+Content-Type: application/json;charset=UTF-8
+
+{"status":403,"msg":"접근 권한이 없습니다","body":{"code":"ACCESS_DENIED","errors":[]}}</code></pre></div></div>
+<h4>3.2 역할과 작성자, 토큰과 출처</h4>
+<p>관리자 cos는 관리자 주소를 부를 수 있습니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code data-code="HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{&quot;status&quot;:200,&quot;msg&quot;:&quot;성공&quot;,&quot;body&quot;:&quot;관리자 cos님 환영합니다&quot;}">HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{"status":200,"msg":"성공","body":"관리자 cos님 환영합니다"}</code></pre></div></div>
+<p>하지만 같은 cos의 토큰으로 ssar의 1번 글을 지우려 하면 2.1과 같이 서비스에서 막힙니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code data-code="HTTP/1.1 403 
+Content-Type: application/json
+
+{&quot;status&quot;:403,&quot;msg&quot;:&quot;게시글 작성자만 수정하거나 삭제할 수 있습니다&quot;,&quot;body&quot;:{&quot;code&quot;:&quot;BOARD_FORBIDDEN&quot;,&quot;errors&quot;:[]}}">HTTP/1.1 403 
+Content-Type: application/json
+
+{"status":403,"msg":"게시글 작성자만 수정하거나 삭제할 수 있습니다","body":{"code":"BOARD_FORBIDDEN","errors":[]}}</code></pre></div></div>
+<p>확인에 실패한 토큰은 토큰이 없는 것과 같은 401입니다. 인증 필터는 토큰이 틀려도 응답을 쓰지 않고 익명으로 넘기기 때문입니다(13장 2.3).</p>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3</div><pre><code class="language-http" data-code="GET /api/users/me HTTP/1.1
+Host: localhost:8080
+Authorization: Bearer abc"><span class="token function">GET</span> <span class="token namespace">/api/users/me</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080
+<span class="token property">Authorization</span><span class="token operator">:</span> Bearer abc</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code data-code="HTTP/1.1 401 
+Content-Type: application/json;charset=UTF-8
+
+{&quot;status&quot;:401,&quot;msg&quot;:&quot;로그인이 필요합니다&quot;,&quot;body&quot;:{&quot;code&quot;:&quot;LOGIN_REQUIRED&quot;,&quot;errors&quot;:[]}}">HTTP/1.1 401 
+Content-Type: application/json;charset=UTF-8
+
+{"status":401,"msg":"로그인이 필요합니다","body":{"code":"LOGIN_REQUIRED","errors":[]}}</code></pre></div></div>
+<p>허용하지 않은 출처에서 온 요청은 토큰과 상관없이 <code>CorsFilter</code>에서 거절됩니다. 누구나 보는 글 목록이라도 마찬가지입니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3</div><pre><code class="language-http" data-code="GET /api/boards HTTP/1.1
+Host: localhost:8080
+Origin: http://evil.example"><span class="token function">GET</span> <span class="token namespace">/api/boards</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080
+<span class="token property">Origin</span><span class="token operator">:</span> http://evil.example</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code data-code="HTTP/1.1 403 
+Content-Type: application/json;charset=UTF-8
+
+{&quot;status&quot;:403,&quot;msg&quot;:&quot;허용되지 않은 출처의 요청입니다&quot;,&quot;body&quot;:{&quot;code&quot;:&quot;CORS_REJECTED&quot;,&quot;errors&quot;:[]}}">HTTP/1.1 403 
+Content-Type: application/json;charset=UTF-8
+
+{"status":403,"msg":"허용되지 않은 출처의 요청입니다","body":{"code":"CORS_REJECTED","errors":[]}}</code></pre></div></div>
+<h3>4. 회원가입부터 로그아웃까지</h3>
+<h4>4.1 시나리오</h4>
+<p>새 회원 한 명이 가입해서 글과 댓글을 쓰고, 토큰을 재발급받고, 로그아웃하기까지를 서버를 새로 띄운 상태에서 차례로 보냅니다. 회원 이름은 <code>scenario</code>로 합니다.</p>
+<table>
+<thead>
+<tr>
+<th>단계</th>
+<th>요청</th>
+<th>넣는 값</th>
+<th>확인할 것</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>GET /check-username?username=scenario</code></td>
+<td></td>
+<td><code>available</code>이 <code>true</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>POST /join</code></td>
+<td></td>
+<td>회원 번호</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>POST /login</code></td>
+<td></td>
+<td>응답 헤더의 두 토큰(a1, r1)</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>GET /api/users/me</code></td>
+<td>a1</td>
+<td>2단계의 회원</td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>POST /api/boards</code></td>
+<td>a1</td>
+<td>글 번호</td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>POST /api/replies</code></td>
+<td>a1, 5단계 글 번호</td>
+<td>댓글 번호</td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>GET /api/boards/{글 번호}</code></td>
+<td>a1</td>
+<td><code>owner</code>가 <code>true</code>, 댓글 1개</td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>PUT /api/boards/{글 번호}</code></td>
+<td>a1</td>
+<td>바뀐 제목</td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>GET /api/boards?keyword=고친</code></td>
+<td></td>
+<td>이 글 하나</td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>POST /reissue</code></td>
+<td>r1</td>
+<td>새 토큰 두 개(a2, r2), r1은 다시 못 씀</td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>DELETE /api/boards/{글 번호}</code></td>
+<td>a2</td>
+<td>글과 댓글이 함께 지워짐</td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>POST /logout</code></td>
+<td>r2</td>
+<td>성공</td>
+</tr>
+<tr>
+<td>13</td>
+<td><code>POST /reissue</code></td>
+<td>r2</td>
+<td>401</td>
+</tr>
+<tr>
+<td>14</td>
+<td><code>GET /api/users/me</code></td>
+<td>a2</td>
+<td>로그아웃 뒤에도 200</td>
+</tr>
+</tbody>
+</table>
+<p>&quot;넣는 값&quot; 칸이 이 시나리오의 핵심입니다. 회원·글·댓글 번호와 두 토큰은 모두 앞 단계의 응답에서 꺼내 다음 요청에 넣습니다.</p>
+<figure class="book-figure" id="fig-20-5"><div class="figure-scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 420" role="img" aria-label="회원가입부터 로그아웃까지 14단계의 시나리오에서 값이 사는 구간. 액세스 토큰 a1은 3단계 로그인에서 받아 10단계 재발급까지 쓰고, a2는 10단계에서 받아 로그아웃 뒤 14단계에서도 쓸 수 있다. 리프레시 토큰 r1은 3단계에서 받아 10단계 재발급 때 지워지고, r2는 10단계에서 받아 12단계 로그아웃 때 지워져 13단계 재발급은 401이다. 회원 번호는 2단계, 글 번호는 5단계, 댓글 번호는 6단계 응답에서 꺼내고, 글과 댓글은 11단계에서 함께 지워진다">
+  <text x="10" y="24" class="f-title">시나리오 14단계와 값이 사는 구간</text>
+  <text x="170" y="56" text-anchor="middle" class="f-key">1</text>
+  <text x="170" y="76" text-anchor="middle" class="f-sub">중복확인</text>
+  <line x1="170" y1="86" x2="170" y2="352" class="f-line" stroke-dasharray="2 6"/>
+  <text x="217" y="56" text-anchor="middle" class="f-key">2</text>
+  <text x="217" y="76" text-anchor="middle" class="f-sub">가입</text>
+  <line x1="217" y1="86" x2="217" y2="352" class="f-line" stroke-dasharray="2 6"/>
+  <text x="264" y="56" text-anchor="middle" class="f-key">3</text>
+  <text x="264" y="76" text-anchor="middle" class="f-sub">로그인</text>
+  <line x1="264" y1="86" x2="264" y2="352" class="f-line" stroke-dasharray="2 6"/>
+  <text x="311" y="56" text-anchor="middle" class="f-key">4</text>
+  <text x="311" y="76" text-anchor="middle" class="f-sub">내정보</text>
+  <line x1="311" y1="86" x2="311" y2="352" class="f-line" stroke-dasharray="2 6"/>
+  <text x="358" y="56" text-anchor="middle" class="f-key">5</text>
+  <text x="358" y="76" text-anchor="middle" class="f-sub">글쓰기</text>
+  <line x1="358" y1="86" x2="358" y2="352" class="f-line" stroke-dasharray="2 6"/>
+  <text x="405" y="56" text-anchor="middle" class="f-key">6</text>
+  <text x="405" y="76" text-anchor="middle" class="f-sub">댓글</text>
+  <line x1="405" y1="86" x2="405" y2="352" class="f-line" stroke-dasharray="2 6"/>
+  <text x="452" y="56" text-anchor="middle" class="f-key">7</text>
+  <text x="452" y="76" text-anchor="middle" class="f-sub">상세</text>
+  <line x1="452" y1="86" x2="452" y2="352" class="f-line" stroke-dasharray="2 6"/>
+  <text x="499" y="56" text-anchor="middle" class="f-key">8</text>
+  <text x="499" y="76" text-anchor="middle" class="f-sub">수정</text>
+  <line x1="499" y1="86" x2="499" y2="352" class="f-line" stroke-dasharray="2 6"/>
+  <text x="546" y="56" text-anchor="middle" class="f-key">9</text>
+  <text x="546" y="76" text-anchor="middle" class="f-sub">검색</text>
+  <line x1="546" y1="86" x2="546" y2="352" class="f-line" stroke-dasharray="2 6"/>
+  <text x="593" y="56" text-anchor="middle" class="f-key">10</text>
+  <text x="593" y="76" text-anchor="middle" class="f-sub">재발급</text>
+  <line x1="593" y1="86" x2="593" y2="352" class="f-line" stroke-dasharray="2 6"/>
+  <text x="640" y="56" text-anchor="middle" class="f-key">11</text>
+  <text x="640" y="76" text-anchor="middle" class="f-sub">삭제</text>
+  <line x1="640" y1="86" x2="640" y2="352" class="f-line" stroke-dasharray="2 6"/>
+  <text x="687" y="56" text-anchor="middle" class="f-key">12</text>
+  <text x="687" y="76" text-anchor="middle" class="f-sub">로그아웃</text>
+  <line x1="687" y1="86" x2="687" y2="352" class="f-line" stroke-dasharray="2 6"/>
+  <text x="734" y="56" text-anchor="middle" class="f-key">13</text>
+  <text x="734" y="76" text-anchor="middle" class="f-sub">재발급</text>
+  <line x1="734" y1="86" x2="734" y2="352" class="f-line" stroke-dasharray="2 6"/>
+  <text x="781" y="56" text-anchor="middle" class="f-key">14</text>
+  <text x="781" y="76" text-anchor="middle" class="f-sub">내정보</text>
+  <line x1="781" y1="86" x2="781" y2="352" class="f-line" stroke-dasharray="2 6"/>
+  <text x="10" y="129" class="f-label">액세스 토큰</text>
+  <rect x="264" y="118" width="325" height="14" rx="4" class="f-box"/>
+  <text x="268" y="113" class="f-code">a1</text>
+  <rect x="593" y="118" width="213" height="14" rx="4" class="f-box f-box--accent"/>
+  <text x="597" y="113" class="f-code">a2</text>
+  <text x="10" y="189" class="f-label">리프레시 토큰</text>
+  <rect x="264" y="178" width="319" height="14" rx="4" class="f-box"/>
+  <text x="268" y="173" class="f-code">r1</text>
+  <text x="589" y="189" text-anchor="middle" class="f-key">×</text>
+  <rect x="593" y="178" width="84" height="14" rx="4" class="f-box f-box--accent"/>
+  <text x="597" y="173" class="f-code">r2</text>
+  <text x="683" y="189" text-anchor="middle" class="f-key">×</text>
+  <text x="734" y="208" text-anchor="middle" class="f-code">401</text>
+  <text x="10" y="249" class="f-label">회원 번호</text>
+  <rect x="217" y="238" width="589" height="14" rx="4" class="f-box"/>
+  <text x="221" y="233" class="f-code">userId</text>
+  <text x="10" y="299" class="f-label">글 번호</text>
+  <rect x="358" y="288" width="272" height="14" rx="4" class="f-box"/>
+  <text x="362" y="283" class="f-code">boardId</text>
+  <text x="636" y="299" text-anchor="middle" class="f-key">×</text>
+  <text x="10" y="349" class="f-label">댓글 번호</text>
+  <rect x="405" y="338" width="225" height="14" rx="4" class="f-box"/>
+  <text x="409" y="333" class="f-code">replyId</text>
+  <text x="636" y="349" text-anchor="middle" class="f-key">×</text>
+  <rect x="10" y="366" width="800" height="48" rx="8" class="f-card"/>
+  <text x="24" y="386" class="f-sub">× 지워지는 곳. 번호와 토큰은 모두 앞 응답에서 꺼내 다음 요청에 넣는다(고정 번호를 쓰지 않는다).</text>
+  <text x="24" y="405" class="f-sub">a2는 로그아웃(12) 뒤에도 만료(30분)까지 쓸 수 있다. 회원은 지우는 API가 없어 남는다.</text>
+</svg></div><figcaption>시나리오 14단계와 값이 사는 구간</figcaption></figure>
+<h4>4.2 가입하고 쓰기(1~9단계)</h4>
+<p>1단계 중복 확인과 2단계 회원가입입니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code data-code="HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{&quot;status&quot;:200,&quot;msg&quot;:&quot;성공&quot;,&quot;body&quot;:{&quot;available&quot;:true}}">HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{"status":200,"msg":"성공","body":{"available":true}}</code></pre></div></div>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5</div><pre><code class="language-http" data-code="POST /join HTTP/1.1
+Host: localhost:8080
+Content-Type: application/json
+
+{&quot;username&quot;:&quot;scenario&quot;,&quot;password&quot;:&quot;1234&quot;,&quot;email&quot;:&quot;scenario@metacoding.com&quot;}"><span class="token function">POST</span> <span class="token namespace">/join</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080
+<span class="token property">Content-Type</span><span class="token operator">:</span> application/json
+
+<span class="token punctuation">{</span><span class="token property">"username"</span><span class="token punctuation">:</span><span class="token string">"scenario"</span><span class="token punctuation">,</span><span class="token property">"password"</span><span class="token punctuation">:</span><span class="token string">"1234"</span><span class="token punctuation">,</span><span class="token property">"email"</span><span class="token punctuation">:</span><span class="token string">"scenario@metacoding.com"</span><span class="token punctuation">}</span></code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code data-code="HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{&quot;status&quot;:200,&quot;msg&quot;:&quot;성공&quot;,&quot;body&quot;:{&quot;id&quot;:3,&quot;username&quot;:&quot;scenario&quot;,&quot;email&quot;:&quot;scenario@metacoding.com&quot;}}">HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{"status":200,"msg":"성공","body":{"id":3,"username":"scenario","email":"scenario@metacoding.com"}}</code></pre></div></div>
+<p>서버를 막 띄웠으므로 <code>data.sql</code>의 회원 두 명 다음인 3번입니다. 3단계 로그인 응답의 두 헤더 값을 적어 둡니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6</div><pre><code data-code="HTTP/1.1 200 
+Authorization: Bearer eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJzY2VuYXJpbyIsImlkIjozLCJ1c2VybmFtZSI6InNjZW5hcmlvIiwicm9sZXMiOlsiVVNFUiJdLCJpYXQiOjE3OTU3OTA5NzksImV4cCI6MTc5NTc5Mjc3OX0.RJYEPbHg7ENrdZKcM2V01edfcg0hRaY_AWUhXst3ul2sKuU2D1xe7ucrPpYdh6tZzYVlKH8TBgmrIuhDThknow
+Refresh-Token: 0ca4a18d-ac38-4215-972f-843c2786d573
+Content-Type: application/json;charset=UTF-8
+
+{&quot;status&quot;:200,&quot;msg&quot;:&quot;성공&quot;,&quot;body&quot;:{&quot;id&quot;:3,&quot;username&quot;:&quot;scenario&quot;,&quot;email&quot;:&quot;scenario@metacoding.com&quot;}}">HTTP/1.1 200 
+Authorization: Bearer eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJzY2VuYXJpbyIsImlkIjozLCJ1c2VybmFtZSI6InNjZW5hcmlvIiwicm9sZXMiOlsiVVNFUiJdLCJpYXQiOjE3OTU3OTA5NzksImV4cCI6MTc5NTc5Mjc3OX0.RJYEPbHg7ENrdZKcM2V01edfcg0hRaY_AWUhXst3ul2sKuU2D1xe7ucrPpYdh6tZzYVlKH8TBgmrIuhDThknow
+Refresh-Token: 0ca4a18d-ac38-4215-972f-843c2786d573
+Content-Type: application/json;charset=UTF-8
+
+{"status":200,"msg":"성공","body":{"id":3,"username":"scenario","email":"scenario@metacoding.com"}}</code></pre></div></div>
+<p>4단계 내 정보는 2단계와 같은 회원입니다. 5단계 글쓰기와 6단계 댓글 쓰기입니다. 댓글 본문의 <code>boardId</code>에는 5단계 응답의 <code>id</code>를 넣습니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16</div><pre><code data-code="HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{
+  &quot;status&quot;: 200,
+  &quot;msg&quot;: &quot;성공&quot;,
+  &quot;body&quot;: {
+    &quot;id&quot;: 6,
+    &quot;title&quot;: &quot;첫 글&quot;,
+    &quot;content&quot;: &quot;회원가입부터 로그아웃까지&quot;,
+    &quot;userId&quot;: 3,
+    &quot;username&quot;: &quot;scenario&quot;,
+    &quot;owner&quot;: true,
+    &quot;replies&quot;: []
+  }
+}">HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{
+  "status": 200,
+  "msg": "성공",
+  "body": {
+    "id": 6,
+    "title": "첫 글",
+    "content": "회원가입부터 로그아웃까지",
+    "userId": 3,
+    "username": "scenario",
+    "owner": true,
+    "replies": []
+  }
+}</code></pre></div></div>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6</div><pre><code class="language-http" data-code="POST /api/replies HTTP/1.1
+Host: localhost:8080
+Authorization: Bearer eyJhbGciOiJIUzUxMiIs...(3단계의 a1)
+Content-Type: application/json
+
+{&quot;comment&quot;:&quot;첫 댓글&quot;,&quot;boardId&quot;:6}"><span class="token function">POST</span> <span class="token namespace">/api/replies</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080
+<span class="token property">Authorization</span><span class="token operator">:</span> Bearer eyJhbGciOiJIUzUxMiIs...(3단계의 a1)
+<span class="token property">Content-Type</span><span class="token operator">:</span> application/json
+
+<span class="token punctuation">{</span><span class="token property">"comment"</span><span class="token punctuation">:</span><span class="token string">"첫 댓글"</span><span class="token punctuation">,</span><span class="token property">"boardId"</span><span class="token punctuation">:</span><span class="token number">6</span><span class="token punctuation">}</span></code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code data-code="HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{&quot;status&quot;:200,&quot;msg&quot;:&quot;성공&quot;,&quot;body&quot;:{&quot;id&quot;:6,&quot;comment&quot;:&quot;첫 댓글&quot;,&quot;boardId&quot;:6,&quot;userId&quot;:3,&quot;username&quot;:&quot;scenario&quot;}}">HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{"status":200,"msg":"성공","body":{"id":6,"comment":"첫 댓글","boardId":6,"userId":3,"username":"scenario"}}</code></pre></div></div>
+<p>7단계 글 상세는 글쓴이의 토큰으로 보냈으므로 글과 댓글 모두 <code>owner</code>가 <code>true</code>입니다(17장).</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24</div><pre><code data-code="HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{
+  &quot;status&quot;: 200,
+  &quot;msg&quot;: &quot;성공&quot;,
+  &quot;body&quot;: {
+    &quot;id&quot;: 6,
+    &quot;title&quot;: &quot;첫 글&quot;,
+    &quot;content&quot;: &quot;회원가입부터 로그아웃까지&quot;,
+    &quot;userId&quot;: 3,
+    &quot;username&quot;: &quot;scenario&quot;,
+    &quot;owner&quot;: true,
+    &quot;replies&quot;: [
+      {
+        &quot;id&quot;: 6,
+        &quot;comment&quot;: &quot;첫 댓글&quot;,
+        &quot;userId&quot;: 3,
+        &quot;username&quot;: &quot;scenario&quot;,
+        &quot;owner&quot;: true
+      }
+    ]
+  }
+}">HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{
+  "status": 200,
+  "msg": "성공",
+  "body": {
+    "id": 6,
+    "title": "첫 글",
+    "content": "회원가입부터 로그아웃까지",
+    "userId": 3,
+    "username": "scenario",
+    "owner": true,
+    "replies": [
+      {
+        "id": 6,
+        "comment": "첫 댓글",
+        "userId": 3,
+        "username": "scenario",
+        "owner": true
+      }
+    ]
+  }
+}</code></pre></div></div>
+<p>같은 요청을 토큰 없이 보내면 응답은 200 그대로이고 두 <code>owner</code>만 <code>false</code>로 바뀝니다. 8단계에서 제목을 &quot;고친 제목&quot;으로 고치고, 9단계에서 &quot;고친&quot;으로 검색하면 이 글 하나만 나옵니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22</div><pre><code data-code="HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{
+  &quot;status&quot;: 200,
+  &quot;msg&quot;: &quot;성공&quot;,
+  &quot;body&quot;: {
+    &quot;boards&quot;: [
+      {
+        &quot;id&quot;: 6,
+        &quot;title&quot;: &quot;고친 제목&quot;,
+        &quot;content&quot;: &quot;고친 내용&quot;,
+        &quot;username&quot;: &quot;scenario&quot;,
+        &quot;createdAt&quot;: &quot;2026-11-27T14:49:39.720Z&quot;
+      }
+    ],
+    &quot;number&quot;: 0,
+    &quot;totalPage&quot;: 1,
+    &quot;isFirst&quot;: true,
+    &quot;isLast&quot;: true
+  }
+}">HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{
+  "status": 200,
+  "msg": "성공",
+  "body": {
+    "boards": [
+      {
+        "id": 6,
+        "title": "고친 제목",
+        "content": "고친 내용",
+        "username": "scenario",
+        "createdAt": "2026-11-27T14:49:39.720Z"
+      }
+    ],
+    "number": 0,
+    "totalPage": 1,
+    "isFirst": true,
+    "isLast": true
+  }
+}</code></pre></div></div>
+<h4>4.3 재발급하고 지우고 로그아웃하기(10~14단계)</h4>
+<p>10단계에서 3단계의 리프레시 토큰으로 재발급을 받습니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5</div><pre><code class="language-http" data-code="POST /reissue HTTP/1.1
+Host: localhost:8080
+Content-Type: application/json
+
+{&quot;refreshToken&quot;:&quot;0ca4a18d-ac38-4215-972f-843c2786d573&quot;}"><span class="token function">POST</span> <span class="token namespace">/reissue</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080
+<span class="token property">Content-Type</span><span class="token operator">:</span> application/json
+
+<span class="token punctuation">{</span><span class="token property">"refreshToken"</span><span class="token punctuation">:</span><span class="token string">"0ca4a18d-ac38-4215-972f-843c2786d573"</span><span class="token punctuation">}</span></code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6</div><pre><code data-code="HTTP/1.1 200 
+Authorization: Bearer eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJzY2VuYXJpbyIsImlkIjozLCJ1c2VybmFtZSI6InNjZW5hcmlvIiwicm9sZXMiOlsiVVNFUiJdLCJpYXQiOjE3OTU3OTA5ODAsImV4cCI6MTc5NTc5Mjc4MH0.bO-zAcI1fj6QvwUG2A3i5LAb12O7etv5QFmwMdeP_cTS8_gNpDHQe7SaD8hQ8uKU1YSZQdvm5Z0C_pVlBC83SA
+Refresh-Token: 28f868de-d8bc-4053-be74-29133ce5e61f
+Content-Type: application/json;charset=UTF-8
+
+{&quot;status&quot;:200,&quot;msg&quot;:&quot;성공&quot;,&quot;body&quot;:null}">HTTP/1.1 200 
+Authorization: Bearer eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJzY2VuYXJpbyIsImlkIjozLCJ1c2VybmFtZSI6InNjZW5hcmlvIiwicm9sZXMiOlsiVVNFUiJdLCJpYXQiOjE3OTU3OTA5ODAsImV4cCI6MTc5NTc5Mjc4MH0.bO-zAcI1fj6QvwUG2A3i5LAb12O7etv5QFmwMdeP_cTS8_gNpDHQe7SaD8hQ8uKU1YSZQdvm5Z0C_pVlBC83SA
+Refresh-Token: 28f868de-d8bc-4053-be74-29133ce5e61f
+Content-Type: application/json;charset=UTF-8
+
+{"status":200,"msg":"성공","body":null}</code></pre></div></div>
+<p>이번에는 로그인과 재발급 사이에 1초가 지나 새 액세스 토큰이 로그인 때와 다릅니다. 19장 4.3에서 본 것처럼 같은 초에 만들면 같은 문자열이 되므로, 액세스 토큰이 바뀌었는지는 점검 항목으로 삼지 않습니다. 대신 쓴 리프레시 토큰을 다시 보내 교체가 되었는지 확인합니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code data-code="HTTP/1.1 401 
+Content-Type: application/json
+
+{&quot;status&quot;:401,&quot;msg&quot;:&quot;다시 로그인해주세요&quot;,&quot;body&quot;:{&quot;code&quot;:&quot;REFRESH_TOKEN_INVALID&quot;,&quot;errors&quot;:[]}}">HTTP/1.1 401 
+Content-Type: application/json
+
+{"status":401,"msg":"다시 로그인해주세요","body":{"code":"REFRESH_TOKEN_INVALID","errors":[]}}</code></pre></div></div>
+<p>11단계에서 새 액세스 토큰(a2)으로 글을 지운 뒤, 그 글과 6단계의 댓글을 다시 찾습니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code data-code="HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{&quot;status&quot;:200,&quot;msg&quot;:&quot;성공&quot;,&quot;body&quot;:null}">HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{"status":200,"msg":"성공","body":null}</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code data-code="HTTP/1.1 404 
+Content-Type: application/json
+
+{&quot;status&quot;:404,&quot;msg&quot;:&quot;게시글을 찾을 수 없습니다&quot;,&quot;body&quot;:{&quot;code&quot;:&quot;BOARD_NOT_FOUND&quot;,&quot;errors&quot;:[]}}">HTTP/1.1 404 
+Content-Type: application/json
+
+{"status":404,"msg":"게시글을 찾을 수 없습니다","body":{"code":"BOARD_NOT_FOUND","errors":[]}}</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code data-code="HTTP/1.1 404 
+Content-Type: application/json
+
+{&quot;status&quot;:404,&quot;msg&quot;:&quot;댓글을 찾을 수 없습니다&quot;,&quot;body&quot;:{&quot;code&quot;:&quot;REPLY_NOT_FOUND&quot;,&quot;errors&quot;:[]}}">HTTP/1.1 404 
+Content-Type: application/json
+
+{"status":404,"msg":"댓글을 찾을 수 없습니다","body":{"code":"REPLY_NOT_FOUND","errors":[]}}</code></pre></div></div>
+<p>글을 지우자 댓글도 함께 지워졌습니다(16장의 <code>cascade = CascadeType.REMOVE</code>). 12단계 로그아웃에는 10단계에서 받은 리프레시 토큰(r2)을 보냅니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code data-code="HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{&quot;status&quot;:200,&quot;msg&quot;:&quot;성공&quot;,&quot;body&quot;:null}">HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{"status":200,"msg":"성공","body":null}</code></pre></div></div>
+<p>13단계에서 같은 r2로 다시 재발급을 요청합니다. 로그아웃한 리프레시 토큰으로는 재발급을 받을 수 없습니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code data-code="HTTP/1.1 401 
+Content-Type: application/json
+
+{&quot;status&quot;:401,&quot;msg&quot;:&quot;다시 로그인해주세요&quot;,&quot;body&quot;:{&quot;code&quot;:&quot;REFRESH_TOKEN_INVALID&quot;,&quot;errors&quot;:[]}}">HTTP/1.1 401 
+Content-Type: application/json
+
+{"status":401,"msg":"다시 로그인해주세요","body":{"code":"REFRESH_TOKEN_INVALID","errors":[]}}</code></pre></div></div>
+<p>마지막으로 14단계에서 로그아웃 전에 받은 액세스 토큰(a2)으로 내 정보를 부릅니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code data-code="HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{&quot;status&quot;:200,&quot;msg&quot;:&quot;성공&quot;,&quot;body&quot;:{&quot;id&quot;:3,&quot;username&quot;:&quot;scenario&quot;,&quot;email&quot;:&quot;scenario@metacoding.com&quot;}}">HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{"status":200,"msg":"성공","body":{"id":3,"username":"scenario","email":"scenario@metacoding.com"}}</code></pre></div></div>
+<p>19장 5.4에서 본 대로 액세스 토큰은 로그아웃 뒤에도 만료(30분)까지 쓸 수 있습니다. 실패가 아니라 이 책이 고른 동작이므로, 점검 목록에는 &quot;401이 나와야 한다&quot;가 아니라 &quot;200이 나온다&quot;로 적습니다. 클라이언트는 로그아웃할 때 두 토큰을 모두 버립니다.</p>
+<h3>5. 시나리오를 통합 테스트로</h3>
+<p>4절의 점검을 기능을 고칠 때마다 손으로 할 수는 없습니다. 같은 흐름을 통합 테스트로 옮깁니다.</p>
+<h4>5.1 번호를 고정한 시나리오</h4>
+<p>4절에서 회원은 3번, 글과 댓글은 6번이었습니다. 그 번호를 그대로 적어 테스트를 만들어 봅니다. 시나리오 테스트는 새 <code>scenario</code> 패키지에 둡니다.</p>
+<p><strong>예제 20-2 — 번호를 고정한 시나리오(일부)</strong></p>
+<p><strong>이어서:</strong> 예제 19-22</p>
+<p><strong>파일명:</strong> <code>src/test/java/com/newtenco/blog/scenario/BlogScenarioIntegrationTest.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45</div><pre><code class="language-java" data-code="@SpringBootTest
+@AutoConfigureMockMvc
+class BlogScenarioIntegrationTest {
+
+    // ...
+        // 2. 회원가입. data.sql의 회원 2명 다음이므로 3번
+        mockMvc.perform(post(&quot;/join&quot;)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(&quot;&quot;&quot;
+                                {&quot;username&quot;:&quot;scenario&quot;,&quot;password&quot;:&quot;1234&quot;,&quot;email&quot;:&quot;scenario@metacoding.com&quot;}
+                                &quot;&quot;&quot;))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(&quot;$.body.id&quot;).value(3));
+
+        // ...
+        // 5. 글쓰기. data.sql의 글 5개 다음이므로 6번
+        mockMvc.perform(post(&quot;/api/boards&quot;)
+                        .header(JwtUtil.HEADER, accessToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(&quot;&quot;&quot;
+                                {&quot;title&quot;:&quot;첫 글&quot;,&quot;content&quot;:&quot;회원가입부터 로그아웃까지&quot;}
+                                &quot;&quot;&quot;))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(&quot;$.body.id&quot;).value(6));
+
+        // 6. 댓글 쓰기. data.sql의 댓글 5개 다음이므로 6번
+        mockMvc.perform(post(&quot;/api/replies&quot;)
+                        .header(JwtUtil.HEADER, accessToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(&quot;&quot;&quot;
+                                {&quot;comment&quot;:&quot;첫 댓글&quot;,&quot;boardId&quot;:6}
+                                &quot;&quot;&quot;))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(&quot;$.body.id&quot;).value(6));
+
+        // 7. 글 상세. 내 토큰이면 글과 댓글 모두 owner가 true다
+        mockMvc.perform(get(&quot;/api/boards/6&quot;).header(JwtUtil.HEADER, accessToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(&quot;$.body.owner&quot;).value(true))
+                .andExpect(jsonPath(&quot;$.body.replies&quot;, hasSize(1)))
+                .andExpect(jsonPath(&quot;$.body.replies[0].id&quot;).value(6))
+                .andExpect(jsonPath(&quot;$.body.replies[0].owner&quot;).value(true));
+        // ...
+    }
+}"><span class="token annotation punctuation">@SpringBootTest</span>
+<span class="token annotation punctuation">@AutoConfigureMockMvc</span>
+<span class="token keyword">class</span> <span class="token class-name">BlogScenarioIntegrationTest</span> <span class="token punctuation">{</span>
+
+    <span class="token comment">// ...</span>
+        <span class="token comment">// 2. 회원가입. data.sql의 회원 2명 다음이므로 3번</span>
+        mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>post<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/join</span><span class="token string">"</span><span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">contentType</span><span class="token punctuation">(</span>MediaType<span class="token punctuation">.</span><span class="token property">APPLICATION_JSON</span><span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">content</span><span class="token punctuation">(</span><span class="token string">"""
+</span><span class="token string">                                {</span><span class="token string">"</span><span class="token string">username</span><span class="token string">"</span><span class="token string">:</span><span class="token string">"</span><span class="token string">scenario</span><span class="token string">"</span><span class="token string">,</span><span class="token string">"</span><span class="token string">password</span><span class="token string">"</span><span class="token string">:</span><span class="token string">"</span><span class="token string">1234</span><span class="token string">"</span><span class="token string">,</span><span class="token string">"</span><span class="token string">email</span><span class="token string">"</span><span class="token string">:</span><span class="token string">"</span><span class="token string">scenario@metacoding.com</span><span class="token string">"</span><span class="token string">}
+                                </span><span class="token string">"""</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>status<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isOk</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.id</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token number">3</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// ...</span>
+        <span class="token comment">// 5. 글쓰기. data.sql의 글 5개 다음이므로 6번</span>
+        mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>post<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/api/boards</span><span class="token string">"</span><span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">header</span><span class="token punctuation">(</span>JwtUtil<span class="token punctuation">.</span><span class="token property">HEADER</span><span class="token punctuation">,</span> accessToken<span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">contentType</span><span class="token punctuation">(</span>MediaType<span class="token punctuation">.</span><span class="token property">APPLICATION_JSON</span><span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">content</span><span class="token punctuation">(</span><span class="token string">"""
+</span><span class="token string">                                {</span><span class="token string">"</span><span class="token string">title</span><span class="token string">"</span><span class="token string">:</span><span class="token string">"</span><span class="token string">첫 글</span><span class="token string">"</span><span class="token string">,</span><span class="token string">"</span><span class="token string">content</span><span class="token string">"</span><span class="token string">:</span><span class="token string">"</span><span class="token string">회원가입부터 로그아웃까지</span><span class="token string">"</span><span class="token string">}
+                                </span><span class="token string">"""</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>status<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isOk</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.id</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token number">6</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 6. 댓글 쓰기. data.sql의 댓글 5개 다음이므로 6번</span>
+        mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>post<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/api/replies</span><span class="token string">"</span><span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">header</span><span class="token punctuation">(</span>JwtUtil<span class="token punctuation">.</span><span class="token property">HEADER</span><span class="token punctuation">,</span> accessToken<span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">contentType</span><span class="token punctuation">(</span>MediaType<span class="token punctuation">.</span><span class="token property">APPLICATION_JSON</span><span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">content</span><span class="token punctuation">(</span><span class="token string">"""
+</span><span class="token string">                                {</span><span class="token string">"</span><span class="token string">comment</span><span class="token string">"</span><span class="token string">:</span><span class="token string">"</span><span class="token string">첫 댓글</span><span class="token string">"</span><span class="token string">,</span><span class="token string">"</span><span class="token string">boardId</span><span class="token string">"</span><span class="token string">:6}
+                                </span><span class="token string">"""</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>status<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isOk</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.id</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token number">6</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 7. 글 상세. 내 토큰이면 글과 댓글 모두 owner가 true다</span>
+        mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>get<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/api/boards/6</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">header</span><span class="token punctuation">(</span>JwtUtil<span class="token punctuation">.</span><span class="token property">HEADER</span><span class="token punctuation">,</span> accessToken<span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>status<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isOk</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.owner</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token keyword">true</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.replies</span><span class="token string">"</span><span class="token punctuation">,</span> hasSize<span class="token punctuation">(</span><span class="token number">1</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.replies[0].id</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token number">6</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.replies[0].owner</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token keyword">true</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token comment">// ...</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p>이 클래스만 실행하면 통과합니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="powershell"><div class="code-label"><span class="code-label__name">PowerShell</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1</div><pre><code class="language-powershell" data-code=".\gradlew.bat cleanTest test --tests com.newtenco.blog.scenario.BlogScenarioIntegrationTest"><span class="token punctuation">.</span><span class="token punctuation">\</span>gradlew<span class="token punctuation">.</span>bat cleanTest test <span class="token punctuation">-</span>-tests com<span class="token punctuation">.</span>newtenco<span class="token punctuation">.</span>blog<span class="token punctuation">.</span>scenario<span class="token punctuation">.</span>BlogScenarioIntegrationTest</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code data-code="BUILD SUCCESSFUL in 8s
+5 actionable tasks: 2 executed, 3 up-to-date">BUILD SUCCESSFUL in 8s
+5 actionable tasks: 2 executed, 3 up-to-date</code></pre></div></div>
+<p>전체 테스트와 함께 실행하면 실패합니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="powershell"><div class="code-label"><span class="code-label__name">PowerShell</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1</div><pre><code class="language-powershell" data-code=".\gradlew.bat cleanTest test"><span class="token punctuation">.</span><span class="token punctuation">\</span>gradlew<span class="token punctuation">.</span>bat cleanTest test</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code data-code="BlogScenarioIntegrationTest &gt; 회원가입부터 로그아웃까지 한 사람이 쓰는 순서대로 API를 부른다 FAILED
+    java.lang.AssertionError at BlogScenarioIntegrationTest.java:46
+...
+98 tests completed, 1 failed">BlogScenarioIntegrationTest &gt; 회원가입부터 로그아웃까지 한 사람이 쓰는 순서대로 API를 부른다 FAILED
+    java.lang.AssertionError at BlogScenarioIntegrationTest.java:46
+...
+98 tests completed, 1 failed</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1</div><pre><code data-code="java.lang.AssertionError: JSON path &quot;$.body.id&quot; expected:&lt;3&gt; but was:&lt;4&gt;">java.lang.AssertionError: JSON path "$.body.id" expected:&lt;3&gt; but was:&lt;4&gt;</code></pre></div></div>
+<p>회원 번호가 3이 아니라 4였습니다. 이 클래스보다 먼저 실행된 다른 테스트가 회원을 가입시켰다가 롤백했기 때문입니다. 10장 6.2에서 본 것처럼 롤백해도 IDENTITY 번호는 되돌아가지 않습니다. 같은 컨테이너를 쓰는 테스트가 몇 개, 어떤 순서로 먼저 실행되었는지에 따라 번호가 달라지므로, 고정 번호는 혼자 돌릴 때만 맞습니다. 글과 댓글 번호도 마찬가지입니다.</p>
+<h4>5.2 응답에서 번호 꺼내기</h4>
+<p>4절에서 손으로 한 것처럼 번호는 앞 응답에서 꺼냅니다. 15장에서 쓴 <code>JsonPath.read()</code>로 응답 본문의 <code>$.body.id</code>를 읽고, 주소에는 <code>{id}</code> 자리에 넣습니다.</p>
+<p><strong>예제 20-3 — 회원가입부터 로그아웃까지 시나리오 테스트</strong></p>
+<p><strong>이어서:</strong> 예제 20-2</p>
+<p><strong>파일명:</strong> <code>src/test/java/com/newtenco/blog/scenario/BlogScenarioIntegrationTest.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81
+82
+83
+84
+85
+86
+87
+88
+89
+90
+91
+92
+93
+94
+95
+96
+97
+98
+99
+100
+101
+102
+103
+104
+105
+106
+107
+108
+109
+110
+111
+112
+113
+114
+115
+116
+117
+118
+119
+120
+121
+122
+123
+124
+125
+126
+127
+128
+129
+130
+131
+132
+133
+134
+135
+136
+137
+138
+139
+140
+141
+142
+143
+144
+145
+146
+147
+148
+149
+150
+151
+152
+153
+154
+155
+156
+157
+158
+159
+160
+161
+162
+163
+164
+165</div><pre><code class="language-java" data-code="package com.newtenco.blog.scenario;
+
+import com.jayway.jsonpath.JsonPath;
+import com.newtenco.blog.auth.RefreshTokenService;
+import com.newtenco.blog.core.util.JwtUtil;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpServletResponse;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.hamcrest.Matchers.hasSize;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class BlogScenarioIntegrationTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    // 요청마다 커밋되는 실제 서버처럼 돌리려고 @Transactional을 붙이지 않는다
+    // 만든 글과 댓글은 시나리오 안에서 지우고, 리프레시 토큰은 교체와 로그아웃으로 지워진다. 회원 scenario만 남는다
+    @Test
+    @DisplayName(&quot;회원가입부터 로그아웃까지 한 사람이 쓰는 순서대로 API를 부른다&quot;)
+    void joinToLogout() throws Exception {
+        // 1. 유저네임 중복 확인
+        mockMvc.perform(get(&quot;/check-username&quot;).param(&quot;username&quot;, &quot;scenario&quot;))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(&quot;$.body.available&quot;).value(true));
+
+        // 2. 회원가입. 회원 번호는 응답에서 꺼낸다
+        String joined = mockMvc.perform(post(&quot;/join&quot;)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(&quot;&quot;&quot;
+                                {&quot;username&quot;:&quot;scenario&quot;,&quot;password&quot;:&quot;1234&quot;,&quot;email&quot;:&quot;scenario@metacoding.com&quot;}
+                                &quot;&quot;&quot;))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        Integer userId = JsonPath.read(joined, &quot;$.body.id&quot;);
+
+        // 3. 로그인. 두 토큰은 응답 헤더에 있다
+        MockHttpServletResponse login = mockMvc.perform(post(&quot;/login&quot;)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(&quot;&quot;&quot;
+                                {&quot;username&quot;:&quot;scenario&quot;,&quot;password&quot;:&quot;1234&quot;}
+                                &quot;&quot;&quot;))
+                .andExpect(status().isOk())
+                .andReturn().getResponse();
+        String accessToken = login.getHeader(JwtUtil.HEADER);
+        String refreshToken = login.getHeader(RefreshTokenService.HEADER);
+
+        // 4. 내 정보
+        mockMvc.perform(get(&quot;/api/users/me&quot;).header(JwtUtil.HEADER, accessToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(&quot;$.body.id&quot;).value(userId))
+                .andExpect(jsonPath(&quot;$.body.username&quot;).value(&quot;scenario&quot;));
+
+        // 5. 글쓰기. 글 번호는 응답에서 꺼낸다
+        String written = mockMvc.perform(post(&quot;/api/boards&quot;)
+                        .header(JwtUtil.HEADER, accessToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(&quot;&quot;&quot;
+                                {&quot;title&quot;:&quot;첫 글&quot;,&quot;content&quot;:&quot;회원가입부터 로그아웃까지&quot;}
+                                &quot;&quot;&quot;))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(&quot;$.body.userId&quot;).value(userId))
+                .andReturn().getResponse().getContentAsString();
+        Integer boardId = JsonPath.read(written, &quot;$.body.id&quot;);
+
+        // 6. 댓글 쓰기. 본문의 글 번호도, 돌려받은 댓글 번호도 응답에서 온 값이다
+        String replied = mockMvc.perform(post(&quot;/api/replies&quot;)
+                        .header(JwtUtil.HEADER, accessToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(&quot;&quot;&quot;
+                                {&quot;comment&quot;:&quot;첫 댓글&quot;,&quot;boardId&quot;:%d}
+                                &quot;&quot;&quot;.formatted(boardId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(&quot;$.body.boardId&quot;).value(boardId))
+                .andReturn().getResponse().getContentAsString();
+        Integer replyId = JsonPath.read(replied, &quot;$.body.id&quot;);
+
+        // 7. 글 상세. 내 토큰이면 글과 댓글 모두 owner가 true다
+        mockMvc.perform(get(&quot;/api/boards/{id}&quot;, boardId).header(JwtUtil.HEADER, accessToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(&quot;$.body.owner&quot;).value(true))
+                .andExpect(jsonPath(&quot;$.body.replies&quot;, hasSize(1)))
+                .andExpect(jsonPath(&quot;$.body.replies[0].id&quot;).value(replyId))
+                .andExpect(jsonPath(&quot;$.body.replies[0].owner&quot;).value(true));
+
+        // 8. 글 수정
+        mockMvc.perform(put(&quot;/api/boards/{id}&quot;, boardId)
+                        .header(JwtUtil.HEADER, accessToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(&quot;&quot;&quot;
+                                {&quot;title&quot;:&quot;고친 제목&quot;,&quot;content&quot;:&quot;고친 내용&quot;}
+                                &quot;&quot;&quot;))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(&quot;$.body.title&quot;).value(&quot;고친 제목&quot;));
+
+        // 9. 제목 검색. 고친 제목으로 이 글 하나만 찾는다
+        mockMvc.perform(get(&quot;/api/boards&quot;).param(&quot;keyword&quot;, &quot;고친&quot;))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(&quot;$.body.boards&quot;, hasSize(1)))
+                .andExpect(jsonPath(&quot;$.body.boards[0].id&quot;).value(boardId));
+
+        // 10. 재발급. 새 토큰 두 개를 받고, 쓴 리프레시 토큰은 다시 쓸 수 없다(교체)
+        // 같은 초에 만든 액세스 토큰은 문자열이 같을 수 있으므로 이전 값과 다른지는 검사하지 않는다
+        MockHttpServletResponse reissued = mockMvc.perform(post(&quot;/reissue&quot;)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(&quot;&quot;&quot;
+                                {&quot;refreshToken&quot;:&quot;%s&quot;}
+                                &quot;&quot;&quot;.formatted(refreshToken)))
+                .andExpect(status().isOk())
+                .andReturn().getResponse();
+        String newAccessToken = reissued.getHeader(JwtUtil.HEADER);
+        String newRefreshToken = reissued.getHeader(RefreshTokenService.HEADER);
+        mockMvc.perform(post(&quot;/reissue&quot;)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(&quot;&quot;&quot;
+                                {&quot;refreshToken&quot;:&quot;%s&quot;}
+                                &quot;&quot;&quot;.formatted(refreshToken)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath(&quot;$.body.code&quot;).value(&quot;REFRESH_TOKEN_INVALID&quot;));
+
+        // 11. 글 삭제. 댓글도 함께 지워진다(16장 cascade)
+        mockMvc.perform(delete(&quot;/api/boards/{id}&quot;, boardId).header(JwtUtil.HEADER, newAccessToken))
+                .andExpect(status().isOk());
+        mockMvc.perform(get(&quot;/api/boards/{id}&quot;, boardId))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath(&quot;$.body.code&quot;).value(&quot;BOARD_NOT_FOUND&quot;));
+        mockMvc.perform(delete(&quot;/api/replies/{id}&quot;, replyId).header(JwtUtil.HEADER, newAccessToken))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath(&quot;$.body.code&quot;).value(&quot;REPLY_NOT_FOUND&quot;));
+
+        // 12. 로그아웃
+        mockMvc.perform(post(&quot;/logout&quot;)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(&quot;&quot;&quot;
+                                {&quot;refreshToken&quot;:&quot;%s&quot;}
+                                &quot;&quot;&quot;.formatted(newRefreshToken)))
+                .andExpect(status().isOk());
+
+        // 13. 로그아웃한 리프레시 토큰으로는 재발급할 수 없다
+        mockMvc.perform(post(&quot;/reissue&quot;)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(&quot;&quot;&quot;
+                                {&quot;refreshToken&quot;:&quot;%s&quot;}
+                                &quot;&quot;&quot;.formatted(newRefreshToken)))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath(&quot;$.body.code&quot;).value(&quot;REFRESH_TOKEN_INVALID&quot;));
+
+        // 14. 액세스 토큰은 로그아웃 뒤에도 만료(30분)까지 쓸 수 있다(19장 5.4). 이 동작이 바뀌면 여기서 알 수 있다
+        mockMvc.perform(get(&quot;/api/users/me&quot;).header(JwtUtil.HEADER, newAccessToken))
+                .andExpect(status().isOk());
+    }
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.scenario</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">com.jayway.jsonpath.JsonPath</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.auth.RefreshTokenService</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.util.JwtUtil</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.junit.jupiter.api.DisplayName</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.junit.jupiter.api.Test</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.beans.factory.annotation.Autowired</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.boot.test.context.SpringBootTest</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.http.MediaType</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.mock.web.MockHttpServletResponse</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.test.web.servlet.MockMvc</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import static</span> <span class="token namespace">org.hamcrest.Matchers.hasSize</span><span class="token punctuation">;</span>
+<span class="token keyword">import static</span> <span class="token namespace">org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete</span><span class="token punctuation">;</span>
+<span class="token keyword">import static</span> <span class="token namespace">org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get</span><span class="token punctuation">;</span>
+<span class="token keyword">import static</span> <span class="token namespace">org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post</span><span class="token punctuation">;</span>
+<span class="token keyword">import static</span> <span class="token namespace">org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put</span><span class="token punctuation">;</span>
+<span class="token keyword">import static</span> <span class="token namespace">org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath</span><span class="token punctuation">;</span>
+<span class="token keyword">import static</span> <span class="token namespace">org.springframework.test.web.servlet.result.MockMvcResultMatchers.status</span><span class="token punctuation">;</span>
+
+<span class="token annotation punctuation">@SpringBootTest</span>
+<span class="token annotation punctuation">@AutoConfigureMockMvc</span>
+<span class="token keyword">class</span> <span class="token class-name">BlogScenarioIntegrationTest</span> <span class="token punctuation">{</span>
+
+    <span class="token annotation punctuation">@Autowired</span>
+    <span class="token keyword">private</span> MockMvc mockMvc<span class="token punctuation">;</span>
+
+    <span class="token comment">// 요청마다 커밋되는 실제 서버처럼 돌리려고 @Transactional을 붙이지 않는다</span>
+    <span class="token comment">// 만든 글과 댓글은 시나리오 안에서 지우고, 리프레시 토큰은 교체와 로그아웃으로 지워진다. 회원 scenario만 남는다</span>
+    <span class="token annotation punctuation">@Test</span>
+    <span class="token annotation punctuation">@DisplayName</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">회원가입부터 로그아웃까지 한 사람이 쓰는 순서대로 API를 부른다</span><span class="token string">"</span><span class="token punctuation">)</span>
+    <span class="token keyword">void</span> <span class="token function">joinToLogout</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token keyword">throws</span> Exception <span class="token punctuation">{</span>
+        <span class="token comment">// 1. 유저네임 중복 확인</span>
+        mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>get<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/check-username</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">param</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">username</span><span class="token string">"</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">scenario</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>status<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isOk</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.available</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token keyword">true</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 2. 회원가입. 회원 번호는 응답에서 꺼낸다</span>
+        String joined <span class="token operator">=</span> mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>post<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/join</span><span class="token string">"</span><span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">contentType</span><span class="token punctuation">(</span>MediaType<span class="token punctuation">.</span><span class="token property">APPLICATION_JSON</span><span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">content</span><span class="token punctuation">(</span><span class="token string">"""
+</span><span class="token string">                                {</span><span class="token string">"</span><span class="token string">username</span><span class="token string">"</span><span class="token string">:</span><span class="token string">"</span><span class="token string">scenario</span><span class="token string">"</span><span class="token string">,</span><span class="token string">"</span><span class="token string">password</span><span class="token string">"</span><span class="token string">:</span><span class="token string">"</span><span class="token string">1234</span><span class="token string">"</span><span class="token string">,</span><span class="token string">"</span><span class="token string">email</span><span class="token string">"</span><span class="token string">:</span><span class="token string">"</span><span class="token string">scenario@metacoding.com</span><span class="token string">"</span><span class="token string">}
+                                </span><span class="token string">"""</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>status<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isOk</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andReturn</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">getResponse</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">getContentAsString</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        Integer userId <span class="token operator">=</span> JsonPath<span class="token punctuation">.</span><span class="token property">read</span><span class="token punctuation">(</span>joined<span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">$.body.id</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 3. 로그인. 두 토큰은 응답 헤더에 있다</span>
+        MockHttpServletResponse login <span class="token operator">=</span> mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>post<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/login</span><span class="token string">"</span><span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">contentType</span><span class="token punctuation">(</span>MediaType<span class="token punctuation">.</span><span class="token property">APPLICATION_JSON</span><span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">content</span><span class="token punctuation">(</span><span class="token string">"""
+</span><span class="token string">                                {</span><span class="token string">"</span><span class="token string">username</span><span class="token string">"</span><span class="token string">:</span><span class="token string">"</span><span class="token string">scenario</span><span class="token string">"</span><span class="token string">,</span><span class="token string">"</span><span class="token string">password</span><span class="token string">"</span><span class="token string">:</span><span class="token string">"</span><span class="token string">1234</span><span class="token string">"</span><span class="token string">}
+                                </span><span class="token string">"""</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>status<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isOk</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andReturn</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">getResponse</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        String accessToken <span class="token operator">=</span> login<span class="token punctuation">.</span><span class="token property">getHeader</span><span class="token punctuation">(</span>JwtUtil<span class="token punctuation">.</span><span class="token property">HEADER</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        String refreshToken <span class="token operator">=</span> login<span class="token punctuation">.</span><span class="token property">getHeader</span><span class="token punctuation">(</span>RefreshTokenService<span class="token punctuation">.</span><span class="token property">HEADER</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 4. 내 정보</span>
+        mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>get<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/api/users/me</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">header</span><span class="token punctuation">(</span>JwtUtil<span class="token punctuation">.</span><span class="token property">HEADER</span><span class="token punctuation">,</span> accessToken<span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>status<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isOk</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.id</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span>userId<span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.username</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">scenario</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 5. 글쓰기. 글 번호는 응답에서 꺼낸다</span>
+        String written <span class="token operator">=</span> mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>post<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/api/boards</span><span class="token string">"</span><span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">header</span><span class="token punctuation">(</span>JwtUtil<span class="token punctuation">.</span><span class="token property">HEADER</span><span class="token punctuation">,</span> accessToken<span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">contentType</span><span class="token punctuation">(</span>MediaType<span class="token punctuation">.</span><span class="token property">APPLICATION_JSON</span><span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">content</span><span class="token punctuation">(</span><span class="token string">"""
+</span><span class="token string">                                {</span><span class="token string">"</span><span class="token string">title</span><span class="token string">"</span><span class="token string">:</span><span class="token string">"</span><span class="token string">첫 글</span><span class="token string">"</span><span class="token string">,</span><span class="token string">"</span><span class="token string">content</span><span class="token string">"</span><span class="token string">:</span><span class="token string">"</span><span class="token string">회원가입부터 로그아웃까지</span><span class="token string">"</span><span class="token string">}
+                                </span><span class="token string">"""</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>status<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isOk</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.userId</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span>userId<span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andReturn</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">getResponse</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">getContentAsString</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        Integer boardId <span class="token operator">=</span> JsonPath<span class="token punctuation">.</span><span class="token property">read</span><span class="token punctuation">(</span>written<span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">$.body.id</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 6. 댓글 쓰기. 본문의 글 번호도, 돌려받은 댓글 번호도 응답에서 온 값이다</span>
+        String replied <span class="token operator">=</span> mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>post<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/api/replies</span><span class="token string">"</span><span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">header</span><span class="token punctuation">(</span>JwtUtil<span class="token punctuation">.</span><span class="token property">HEADER</span><span class="token punctuation">,</span> accessToken<span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">contentType</span><span class="token punctuation">(</span>MediaType<span class="token punctuation">.</span><span class="token property">APPLICATION_JSON</span><span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">content</span><span class="token punctuation">(</span><span class="token string">"""
+</span><span class="token string">                                {</span><span class="token string">"</span><span class="token string">comment</span><span class="token string">"</span><span class="token string">:</span><span class="token string">"</span><span class="token string">첫 댓글</span><span class="token string">"</span><span class="token string">,</span><span class="token string">"</span><span class="token string">boardId</span><span class="token string">"</span><span class="token string">:%d}
+                                </span><span class="token string">"""</span><span class="token punctuation">.</span><span class="token property">formatted</span><span class="token punctuation">(</span>boardId<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>status<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isOk</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.boardId</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span>boardId<span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andReturn</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">getResponse</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">getContentAsString</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        Integer replyId <span class="token operator">=</span> JsonPath<span class="token punctuation">.</span><span class="token property">read</span><span class="token punctuation">(</span>replied<span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">$.body.id</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 7. 글 상세. 내 토큰이면 글과 댓글 모두 owner가 true다</span>
+        mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>get<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/api/boards/{id}</span><span class="token string">"</span><span class="token punctuation">,</span> boardId<span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">header</span><span class="token punctuation">(</span>JwtUtil<span class="token punctuation">.</span><span class="token property">HEADER</span><span class="token punctuation">,</span> accessToken<span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>status<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isOk</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.owner</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token keyword">true</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.replies</span><span class="token string">"</span><span class="token punctuation">,</span> hasSize<span class="token punctuation">(</span><span class="token number">1</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.replies[0].id</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span>replyId<span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.replies[0].owner</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token keyword">true</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 8. 글 수정</span>
+        mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>put<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/api/boards/{id}</span><span class="token string">"</span><span class="token punctuation">,</span> boardId<span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">header</span><span class="token punctuation">(</span>JwtUtil<span class="token punctuation">.</span><span class="token property">HEADER</span><span class="token punctuation">,</span> accessToken<span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">contentType</span><span class="token punctuation">(</span>MediaType<span class="token punctuation">.</span><span class="token property">APPLICATION_JSON</span><span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">content</span><span class="token punctuation">(</span><span class="token string">"""
+</span><span class="token string">                                {</span><span class="token string">"</span><span class="token string">title</span><span class="token string">"</span><span class="token string">:</span><span class="token string">"</span><span class="token string">고친 제목</span><span class="token string">"</span><span class="token string">,</span><span class="token string">"</span><span class="token string">content</span><span class="token string">"</span><span class="token string">:</span><span class="token string">"</span><span class="token string">고친 내용</span><span class="token string">"</span><span class="token string">}
+                                </span><span class="token string">"""</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>status<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isOk</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.title</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">고친 제목</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 9. 제목 검색. 고친 제목으로 이 글 하나만 찾는다</span>
+        mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>get<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/api/boards</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">param</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">keyword</span><span class="token string">"</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">고친</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>status<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isOk</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.boards</span><span class="token string">"</span><span class="token punctuation">,</span> hasSize<span class="token punctuation">(</span><span class="token number">1</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.boards[0].id</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span>boardId<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 10. 재발급. 새 토큰 두 개를 받고, 쓴 리프레시 토큰은 다시 쓸 수 없다(교체)</span>
+        <span class="token comment">// 같은 초에 만든 액세스 토큰은 문자열이 같을 수 있으므로 이전 값과 다른지는 검사하지 않는다</span>
+        MockHttpServletResponse reissued <span class="token operator">=</span> mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>post<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/reissue</span><span class="token string">"</span><span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">contentType</span><span class="token punctuation">(</span>MediaType<span class="token punctuation">.</span><span class="token property">APPLICATION_JSON</span><span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">content</span><span class="token punctuation">(</span><span class="token string">"""
+</span><span class="token string">                                {</span><span class="token string">"</span><span class="token string">refreshToken</span><span class="token string">"</span><span class="token string">:</span><span class="token string">"</span><span class="token string">%s</span><span class="token string">"</span><span class="token string">}
+                                </span><span class="token string">"""</span><span class="token punctuation">.</span><span class="token property">formatted</span><span class="token punctuation">(</span>refreshToken<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>status<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isOk</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andReturn</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">getResponse</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        String newAccessToken <span class="token operator">=</span> reissued<span class="token punctuation">.</span><span class="token property">getHeader</span><span class="token punctuation">(</span>JwtUtil<span class="token punctuation">.</span><span class="token property">HEADER</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        String newRefreshToken <span class="token operator">=</span> reissued<span class="token punctuation">.</span><span class="token property">getHeader</span><span class="token punctuation">(</span>RefreshTokenService<span class="token punctuation">.</span><span class="token property">HEADER</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>post<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/reissue</span><span class="token string">"</span><span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">contentType</span><span class="token punctuation">(</span>MediaType<span class="token punctuation">.</span><span class="token property">APPLICATION_JSON</span><span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">content</span><span class="token punctuation">(</span><span class="token string">"""
+</span><span class="token string">                                {</span><span class="token string">"</span><span class="token string">refreshToken</span><span class="token string">"</span><span class="token string">:</span><span class="token string">"</span><span class="token string">%s</span><span class="token string">"</span><span class="token string">}
+                                </span><span class="token string">"""</span><span class="token punctuation">.</span><span class="token property">formatted</span><span class="token punctuation">(</span>refreshToken<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>status<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isUnauthorized</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.code</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">REFRESH_TOKEN_INVALID</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 11. 글 삭제. 댓글도 함께 지워진다(16장 cascade)</span>
+        mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>delete<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/api/boards/{id}</span><span class="token string">"</span><span class="token punctuation">,</span> boardId<span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">header</span><span class="token punctuation">(</span>JwtUtil<span class="token punctuation">.</span><span class="token property">HEADER</span><span class="token punctuation">,</span> newAccessToken<span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>status<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isOk</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>get<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/api/boards/{id}</span><span class="token string">"</span><span class="token punctuation">,</span> boardId<span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>status<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isNotFound</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.code</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">BOARD_NOT_FOUND</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>delete<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/api/replies/{id}</span><span class="token string">"</span><span class="token punctuation">,</span> replyId<span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">header</span><span class="token punctuation">(</span>JwtUtil<span class="token punctuation">.</span><span class="token property">HEADER</span><span class="token punctuation">,</span> newAccessToken<span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>status<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isNotFound</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.code</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">REPLY_NOT_FOUND</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 12. 로그아웃</span>
+        mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>post<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/logout</span><span class="token string">"</span><span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">contentType</span><span class="token punctuation">(</span>MediaType<span class="token punctuation">.</span><span class="token property">APPLICATION_JSON</span><span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">content</span><span class="token punctuation">(</span><span class="token string">"""
+</span><span class="token string">                                {</span><span class="token string">"</span><span class="token string">refreshToken</span><span class="token string">"</span><span class="token string">:</span><span class="token string">"</span><span class="token string">%s</span><span class="token string">"</span><span class="token string">}
+                                </span><span class="token string">"""</span><span class="token punctuation">.</span><span class="token property">formatted</span><span class="token punctuation">(</span>newRefreshToken<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>status<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isOk</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 13. 로그아웃한 리프레시 토큰으로는 재발급할 수 없다</span>
+        mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>post<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/reissue</span><span class="token string">"</span><span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">contentType</span><span class="token punctuation">(</span>MediaType<span class="token punctuation">.</span><span class="token property">APPLICATION_JSON</span><span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">content</span><span class="token punctuation">(</span><span class="token string">"""
+</span><span class="token string">                                {</span><span class="token string">"</span><span class="token string">refreshToken</span><span class="token string">"</span><span class="token string">:</span><span class="token string">"</span><span class="token string">%s</span><span class="token string">"</span><span class="token string">}
+                                </span><span class="token string">"""</span><span class="token punctuation">.</span><span class="token property">formatted</span><span class="token punctuation">(</span>newRefreshToken<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>status<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isUnauthorized</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.code</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">REFRESH_TOKEN_INVALID</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        <span class="token comment">// 14. 액세스 토큰은 로그아웃 뒤에도 만료(30분)까지 쓸 수 있다(19장 5.4). 이 동작이 바뀌면 여기서 알 수 있다</span>
+        mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>get<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/api/users/me</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">header</span><span class="token punctuation">(</span>JwtUtil<span class="token punctuation">.</span><span class="token property">HEADER</span><span class="token punctuation">,</span> newAccessToken<span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>status<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isOk</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p><code>get(&quot;/api/boards/{id}&quot;, boardId)</code>처럼 주소 템플릿에 값을 넘기면 MockMvc가 <code>{id}</code>를 채웁니다. 숫자를 기대하는 곳도 모두 앞에서 꺼낸 변수(<code>userId</code>, <code>boardId</code>, <code>replyId</code>)와 비교합니다. 이제 다른 테스트가 번호를 얼마나 썼든 상관없습니다.</p>
+<p>검사하지 않기로 한 것도 주석으로 남겼습니다. 10단계에서 새 액세스 토큰이 이전과 다른지는 보지 않습니다. MockMvc 요청은 빨라서 로그인과 재발급이 같은 초에 끝나기 쉽고, 그러면 두 토큰이 같습니다(19장 4.3). 14단계는 로그아웃 뒤에도 액세스 토큰이 통과하는 것을 그대로 확인합니다. 나중에 차단 목록(19장 5.4)을 넣는다면 이 줄이 실패해서 동작이 바뀌었음을 알려 줄 것입니다.</p>
+<p>이 테스트에는 <code>@Transactional</code>을 붙이지 않았습니다. 15장 5.4처럼 요청마다 실제 서버와 같이 커밋되게 하려는 것이고, 그 대가로 만든 데이터를 시나리오가 스스로 지웁니다. 글과 댓글은 11단계에서, 리프레시 토큰은 10단계의 교체와 12단계의 로그아웃에서 지워집니다. 회원을 지우는 API는 없으므로 회원 <code>scenario</code>만 그 실행의 데이터베이스에 남습니다.</p>
+<aside class="callout callout--warn"><p class="callout__title">주의</p>
+<p>남는 회원의 유저네임은 다른 테스트가 쓰지 않는 이름이어야 합니다. 예를 들어 유저네임을 <code>AdminApiIntegrationTest</code>의 회원가입 테스트와 같은 <code>newbie</code>로 하고 이 테스트가 먼저 실행되면, 남은 <code>newbie</code> 때문에 그 회원가입 테스트가 400(이미 사용 중인 유저네임)으로 실패합니다. 시나리오가 실패해 중간에 멈추면 지우지 못한 글이 남아 글 목록 개수를 세는 테스트가 함께 실패할 수도 있습니다. 시나리오 테스트가 실패하면 그 실패부터 고칩니다.</p>
+</aside>
+<aside class="callout callout--note"><p class="callout__title">참고</p>
+<p><code>@Transactional</code>을 붙이면 남는 데이터 걱정은 없어지지만 이 시나리오는 실패합니다. 메서드에 붙이고 이 클래스만 실행하면 7단계에서 다음 메시지가 나옵니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3</div><pre><code data-code="java.lang.AssertionError: JSON path &quot;$.body.replies&quot;
+Expected: a collection with size &lt;1&gt;
+     but: collection size was &lt;0&gt;">java.lang.AssertionError: JSON path "$.body.replies"
+Expected: a collection with size &lt;1&gt;
+     but: collection size was &lt;0&gt;</code></pre></div></div>
+<p>테스트의 트랜잭션 하나에 모든 요청이 합류하면 영속성 컨텍스트도 하나를 함께 씁니다. 5단계에서 저장한 <code>Board</code> 객체가 그대로 남아 있고 그 <code>replies</code>는 빈 목록인데, 6단계는 연관관계의 주인인 <code>Reply</code> 쪽만 저장하므로(16장) 그 목록에 댓글이 더해지지 않습니다. 7단계의 상세 조회가 댓글을 <code>join fetch</code>로 읽어도 이미 컨텍스트에 있는 <code>Board</code>가 돌아와 빈 목록이 보입니다. 요청마다 트랜잭션이 따로인 실제 서버에서는 생기지 않는 일입니다. 여러 요청을 잇는 시나리오는 실제 서버처럼 요청마다 커밋되게 두는 편이 맞습니다.</p>
+</aside>
+<h4>5.3 접근 규칙 표를 테스트로</h4>
+<p>3절에서 손으로 확인한 &quot;누가, 무엇을 보내면, 무엇이 오는가&quot;도 테스트로 만듭니다. 요청마다 테스트 메서드를 하나씩 쓰면 같은 모양의 코드가 스무 번 넘게 반복되므로, JUnit의 <code>@ParameterizedTest</code>로 표 한 줄을 테스트 한 번으로 돌립니다. <code>@CsvSource</code>의 <code>textBlock</code>에 표를 적고, 각 칸이 메서드 매개변수로 들어옵니다. 빈 칸은 <code>null</code>입니다.</p>
+<p><strong>예제 20-4 — 접근 규칙 통합 테스트</strong></p>
+<p><strong>이어서:</strong> 예제 20-3</p>
+<p><strong>파일명:</strong> <code>src/test/java/com/newtenco/blog/core/security/AccessRuleIntegrationTest.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69</div><pre><code class="language-java" data-code="package com.newtenco.blog.core.security;
+
+import com.newtenco.blog.core.util.JwtUtil;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpMethod;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class AccessRuleIntegrationTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    // 누가(none: 토큰 없음, ssar: USER, cos: USER·ADMIN) 어떤 요청을 보내면 어떤 상태와 코드가 오는가
+    // 데이터를 바꾸지 않는 요청만 골랐다. 본문을 받는 POST·PUT에는 빈 객체 {}를 보낸다
+    @ParameterizedTest(name = &quot;{2} {0} {1} → {3}&quot;)
+    @CsvSource(delimiter = &#x27;|&#x27;, textBlock = &quot;&quot;&quot;
+            GET    | /api/boards                    | none | 200 |
+            GET    | /api/boards/1                  | none | 200 |
+            GET    | /check-username?username=ssar  | none | 200 |
+            POST   | /reissue                       | none | 400 | INVALID_INPUT
+            POST   | /api/boards                    | none | 401 | LOGIN_REQUIRED
+            GET    | /api/users/me                  | none | 401 | LOGIN_REQUIRED
+            GET    | /api/admin/hello               | none | 401 | LOGIN_REQUIRED
+            GET    | /api/hello                     | none | 401 | LOGIN_REQUIRED
+            PUT    | /api/boards                    | none | 401 | LOGIN_REQUIRED
+            GET    | /reissue                       | none | 401 | LOGIN_REQUIRED
+            GET    | /hello                         | none | 401 | LOGIN_REQUIRED
+            GET    | /api/users/me                  | ssar | 200 |
+            POST   | /api/boards                    | ssar | 400 | INVALID_INPUT
+            GET    | /api/hello                     | ssar | 404 | API_NOT_FOUND
+            PUT    | /api/boards                    | ssar | 405 | METHOD_NOT_ALLOWED
+            GET    | /api/admin/hello               | ssar | 403 | ACCESS_DENIED
+            GET    | /reissue                       | ssar | 403 | ACCESS_DENIED
+            GET    | /hello                         | ssar | 403 | ACCESS_DENIED
+            DELETE | /api/replies/1                 | ssar | 403 | REPLY_FORBIDDEN
+            GET    | /api/admin/hello               | cos  | 200 |
+            DELETE | /api/boards/1                  | cos  | 403 | BOARD_FORBIDDEN
+            DELETE | /api/admin/boards/100          | cos  | 404 | BOARD_NOT_FOUND
+            &quot;&quot;&quot;)
+    void accessRule(String method, String path, String who, int expectedStatus, String expectedCode) throws Exception {
+        MockHttpServletRequestBuilder request = request(HttpMethod.valueOf(method), path);
+        if (!who.equals(&quot;none&quot;)) {
+            request.header(JwtUtil.HEADER, TestTokens.login(mockMvc, who));
+        }
+        if (method.equals(&quot;POST&quot;) || method.equals(&quot;PUT&quot;)) {
+            request.contentType(MediaType.APPLICATION_JSON).content(&quot;{}&quot;);
+        }
+
+        ResultActions result = mockMvc.perform(request)
+                .andExpect(status().is(expectedStatus));
+        // 실패 응답이면 코드까지 확인한다. 같은 403이라도 어디서 막혔는지 코드가 다르다
+        if (expectedCode != null) {
+            result.andExpect(jsonPath(&quot;$.body.code&quot;).value(expectedCode));
+        }
+    }
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.core.security</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.util.JwtUtil</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.junit.jupiter.params.ParameterizedTest</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.junit.jupiter.params.provider.CsvSource</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.beans.factory.annotation.Autowired</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.boot.test.context.SpringBootTest</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.http.HttpMethod</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.http.MediaType</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.test.web.servlet.MockMvc</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.test.web.servlet.ResultActions</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import static</span> <span class="token namespace">org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request</span><span class="token punctuation">;</span>
+<span class="token keyword">import static</span> <span class="token namespace">org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath</span><span class="token punctuation">;</span>
+<span class="token keyword">import static</span> <span class="token namespace">org.springframework.test.web.servlet.result.MockMvcResultMatchers.status</span><span class="token punctuation">;</span>
+
+<span class="token annotation punctuation">@SpringBootTest</span>
+<span class="token annotation punctuation">@AutoConfigureMockMvc</span>
+<span class="token keyword">class</span> <span class="token class-name">AccessRuleIntegrationTest</span> <span class="token punctuation">{</span>
+
+    <span class="token annotation punctuation">@Autowired</span>
+    <span class="token keyword">private</span> MockMvc mockMvc<span class="token punctuation">;</span>
+
+    <span class="token comment">// 누가(none: 토큰 없음, ssar: USER, cos: USER·ADMIN) 어떤 요청을 보내면 어떤 상태와 코드가 오는가</span>
+    <span class="token comment">// 데이터를 바꾸지 않는 요청만 골랐다. 본문을 받는 POST·PUT에는 빈 객체 {}를 보낸다</span>
+    <span class="token annotation punctuation">@ParameterizedTest</span><span class="token punctuation">(</span>name <span class="token operator">=</span> <span class="token string">"</span><span class="token string">{2} {0} {1} → {3}</span><span class="token string">"</span><span class="token punctuation">)</span>
+    <span class="token annotation punctuation">@CsvSource</span><span class="token punctuation">(</span>delimiter <span class="token operator">=</span> <span class="token string">'|'</span><span class="token punctuation">,</span> textBlock <span class="token operator">=</span> <span class="token string">"""
+</span><span class="token string">            GET    | /api/boards                    | none | 200 |
+            GET    | /api/boards/1                  | none | 200 |
+            GET    | /check-username?username=ssar  | none | 200 |
+            POST   | /reissue                       | none | 400 | INVALID_INPUT
+            POST   | /api/boards                    | none | 401 | LOGIN_REQUIRED
+            GET    | /api/users/me                  | none | 401 | LOGIN_REQUIRED
+            GET    | /api/admin/hello               | none | 401 | LOGIN_REQUIRED
+            GET    | /api/hello                     | none | 401 | LOGIN_REQUIRED
+            PUT    | /api/boards                    | none | 401 | LOGIN_REQUIRED
+            GET    | /reissue                       | none | 401 | LOGIN_REQUIRED
+            GET    | /hello                         | none | 401 | LOGIN_REQUIRED
+            GET    | /api/users/me                  | ssar | 200 |
+            POST   | /api/boards                    | ssar | 400 | INVALID_INPUT
+            GET    | /api/hello                     | ssar | 404 | API_NOT_FOUND
+            PUT    | /api/boards                    | ssar | 405 | METHOD_NOT_ALLOWED
+            GET    | /api/admin/hello               | ssar | 403 | ACCESS_DENIED
+            GET    | /reissue                       | ssar | 403 | ACCESS_DENIED
+            GET    | /hello                         | ssar | 403 | ACCESS_DENIED
+            DELETE | /api/replies/1                 | ssar | 403 | REPLY_FORBIDDEN
+            GET    | /api/admin/hello               | cos  | 200 |
+            DELETE | /api/boards/1                  | cos  | 403 | BOARD_FORBIDDEN
+            DELETE | /api/admin/boards/100          | cos  | 404 | BOARD_NOT_FOUND
+            </span><span class="token string">"""</span><span class="token punctuation">)</span>
+    <span class="token keyword">void</span> <span class="token function">accessRule</span><span class="token punctuation">(</span>String method<span class="token punctuation">,</span> String path<span class="token punctuation">,</span> String who<span class="token punctuation">,</span> <span class="token keyword">int</span> expectedStatus<span class="token punctuation">,</span> String expectedCode<span class="token punctuation">)</span> <span class="token keyword">throws</span> Exception <span class="token punctuation">{</span>
+        MockHttpServletRequestBuilder request <span class="token operator">=</span> request<span class="token punctuation">(</span>HttpMethod<span class="token punctuation">.</span><span class="token property">valueOf</span><span class="token punctuation">(</span>method<span class="token punctuation">)</span><span class="token punctuation">,</span> path<span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token keyword">if</span> <span class="token punctuation">(</span><span class="token operator">!</span>who<span class="token punctuation">.</span><span class="token property">equals</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">none</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+            request<span class="token punctuation">.</span><span class="token property">header</span><span class="token punctuation">(</span>JwtUtil<span class="token punctuation">.</span><span class="token property">HEADER</span><span class="token punctuation">,</span> TestTokens<span class="token punctuation">.</span><span class="token property">login</span><span class="token punctuation">(</span>mockMvc<span class="token punctuation">,</span> who<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+        <span class="token keyword">if</span> <span class="token punctuation">(</span>method<span class="token punctuation">.</span><span class="token property">equals</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">POST</span><span class="token string">"</span><span class="token punctuation">)</span> <span class="token operator">|</span><span class="token operator">|</span> method<span class="token punctuation">.</span><span class="token property">equals</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">PUT</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+            request<span class="token punctuation">.</span><span class="token property">contentType</span><span class="token punctuation">(</span>MediaType<span class="token punctuation">.</span><span class="token property">APPLICATION_JSON</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">content</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">{}</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+
+        ResultActions result <span class="token operator">=</span> mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>request<span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>status<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">is</span><span class="token punctuation">(</span>expectedStatus<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token comment">// 실패 응답이면 코드까지 확인한다. 같은 403이라도 어디서 막혔는지 코드가 다르다</span>
+        <span class="token keyword">if</span> <span class="token punctuation">(</span>expectedCode <span class="token operator">!</span><span class="token operator">=</span> <span class="token keyword">null</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+            result<span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.code</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span>expectedCode<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p>표의 요청은 데이터를 바꾸지 않는 것으로 골랐습니다. 로그인한 회원의 <code>POST /api/boards</code>는 빈 본문 <code>{}</code>이라 검증에서 400으로 끝나고, cos의 <code>DELETE /api/boards/1</code>은 작성자 검사에서, <code>DELETE /api/admin/boards/100</code>은 없는 글이라 멈춥니다. 세 요청 모두 필터를 통과해 Controller까지 갔지만 데이터를 바꾸기 전에 멈춥니다. 같은 403이라도 코드가 <code>ACCESS_DENIED</code>가 아니라 <code>BOARD_FORBIDDEN</code>이면 서비스까지 갔다는 뜻입니다. 그래서 <code>@Transactional</code> 없이도 남는 데이터가 없습니다(로그인할 때 생기는 리프레시 토큰 행은 19장 7.2처럼 남습니다).</p>
+<p>1.3에서 말한 실수를 일부러 해 봅니다. <code>SecurityConfig</code>의 3번 규칙에서 <code>HttpMethod.GET,</code>을 지우고 이 클래스만 실행합니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6</div><pre><code data-code="AccessRuleIntegrationTest &gt; accessRule(String, String, String, int, String) &gt; &quot;none&quot; &quot;POST&quot; &quot;/api/boards&quot; → &quot;401&quot; FAILED
+    java.lang.AssertionError at AccessRuleIntegrationTest.java:63
+AccessRuleIntegrationTest &gt; accessRule(String, String, String, int, String) &gt; &quot;none&quot; &quot;PUT&quot; &quot;/api/boards&quot; → &quot;401&quot; FAILED
+    java.lang.AssertionError at AccessRuleIntegrationTest.java:63
+...
+22 tests completed, 2 failed">AccessRuleIntegrationTest &gt; accessRule(String, String, String, int, String) &gt; "none" "POST" "/api/boards" → "401" FAILED
+    java.lang.AssertionError at AccessRuleIntegrationTest.java:63
+AccessRuleIntegrationTest &gt; accessRule(String, String, String, int, String) &gt; "none" "PUT" "/api/boards" → "401" FAILED
+    java.lang.AssertionError at AccessRuleIntegrationTest.java:63
+...
+22 tests completed, 2 failed</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code data-code="java.lang.AssertionError: Response status expected:&lt;401&gt; but was:&lt;400&gt;
+java.lang.AssertionError: Response status expected:&lt;401&gt; but was:&lt;405&gt;">java.lang.AssertionError: Response status expected:&lt;401&gt; but was:&lt;400&gt;
+java.lang.AssertionError: Response status expected:&lt;401&gt; but was:&lt;405&gt;</code></pre></div></div>
+<p>토큰 없는 <code>POST /api/boards</code>가 401이 아니라 400이 되었습니다. 주소 규칙을 그냥 통과해 Controller의 검증까지 간 것입니다. 본문을 제대로 채워 보냈다면 로그인하지 않은 요청이 글쓰기 서비스까지 내려갔을 것입니다. <code>@ParameterizedTest</code>의 <code>name</code>에 적은 형식 덕분에 실패한 줄이 표의 어느 행인지 바로 보입니다. 확인했으면 예제 20-1대로 되돌립니다.</p>
+<h4>5.4 전체 실행</h4>
+<div class="code-wrap" data-kind="code" data-lang="powershell"><div class="code-label"><span class="code-label__name">PowerShell</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1</div><pre><code class="language-powershell" data-code=".\gradlew.bat cleanTest test"><span class="token punctuation">.</span><span class="token punctuation">\</span>gradlew<span class="token punctuation">.</span>bat cleanTest test</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code data-code="BUILD SUCCESSFUL in 14s
+5 actionable tasks: 2 executed, 3 up-to-date">BUILD SUCCESSFUL in 14s
+5 actionable tasks: 2 executed, 3 up-to-date</code></pre></div></div>
+<p>테스트는 모두 120개(<code>BoardApiIntegrationTest</code> 11, <code>BoardWriteApiIntegrationTest</code> 7, <code>BoardOwnerIntegrationTest</code> 5, <code>ReplyApiIntegrationTest</code> 9, <code>ErrorResponseIntegrationTest</code> 5, <code>SecurityIntegrationTest</code> 3, <code>AccessRuleIntegrationTest</code> 22, <code>UserApiIntegrationTest</code> 7, <code>UserUpdateApiIntegrationTest</code> 7, <code>LoginApiIntegrationTest</code> 5, <code>AuthenticationIntegrationTest</code> 8, <code>CorsIntegrationTest</code> 5, <code>AdminApiIntegrationTest</code> 12, <code>RefreshTokenApiIntegrationTest</code> 12, <code>BlogScenarioIntegrationTest</code> 1, <code>BlogApplicationTests</code> 1)이고 모두 통과합니다. <code>@ParameterizedTest</code>는 표의 줄마다 한 번씩 세어 <code>AccessRuleIntegrationTest</code>가 22개입니다. 19장까지의 97개는 고치지 않았습니다.</p>
+<p>9장부터 이 장까지 3부에서 만든 보안 설정은 <code>SecurityConfig</code> 한 파일과 필터 12개로 정리되고, 그 동작은 기능별 테스트와 시나리오, 접근 규칙 표가 지킵니다. 설정을 고치다 규칙 순서나 메서드 하나를 잘못 건드려도 <code>.\gradlew.bat test</code>가 알려 줍니다. 남은 문제는 <code>application-dev.yml</code>에 그대로 적혀 있는 JWT 키입니다. 21장에서는 키와 데이터베이스 접속 정보 같은 비밀값을 코드 밖의 환경 변수로 옮깁니다.</p>
+<nav class="chapter-nav"><button type="button" class="text" data-prev="true" data-href="19.html">← 이전 장</button><span>20 / 25</span><button type="button" class="text" data-next="true" data-href="21.html">다음 장 →</button></nav></section></main></div><script src="../assets/book.js"></script></body></html>

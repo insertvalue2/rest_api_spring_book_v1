@@ -1,0 +1,1520 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>6장. 예외 처리 · 스프링부트4로배우는 REST API</title><link rel="stylesheet" href="../assets/book.css"><link rel="stylesheet" href="../assets/extra.css"></head><body><div class="reader" data-toc="open"><header class="book-bar"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc">목차</button><span class="book-bar__title">스프링부트4로배우는 REST API</span></header><aside class="toc" id="toc"><p class="caption">목차 / CONTENTS</p><div class="toc-title">스프링부트4로배우는 REST API</div><a href="../index.html" data-chapter="0" title="표지" aria-current="false">표지</a><a href="01.html" data-chapter="1" title="1장. REST API와 프로젝트 준비" aria-current="false">1장. REST API와 프로젝트 준비</a><a href="02.html" data-chapter="2" title="2장. 스프링 핵심 복습" aria-current="false">2장. 스프링 핵심 복습</a><a href="03.html" data-chapter="3" title="3장. JPA 복습" aria-current="false">3장. JPA 복습</a><a href="04.html" data-chapter="4" title="4장. 계층 구조와 DTO" aria-current="false">4장. 계층 구조와 DTO</a><a href="05.html" data-chapter="5" title="5장. 공통 응답 설계" aria-current="false">5장. 공통 응답 설계</a><a href="06.html" data-chapter="6" title="6장. 예외 처리" aria-current="true">6장. 예외 처리</a><a href="07.html" data-chapter="7" title="7장. 페이징과 검색" aria-current="false">7장. 페이징과 검색</a><a href="08.html" data-chapter="8" title="8장. 첫 통합 테스트" aria-current="false">8장. 첫 통합 테스트</a><a href="09.html" data-chapter="9" title="9장. Spring Security 구조" aria-current="false">9장. Spring Security 구조</a><a href="10.html" data-chapter="10" title="10장. 회원가입과 비밀번호 암호화" aria-current="false">10장. 회원가입과 비밀번호 암호화</a><a href="11.html" data-chapter="11" title="11장. 입력값 검증" aria-current="false">11장. 입력값 검증</a><a href="12.html" data-chapter="12" title="12장. JWT 로그인" aria-current="false">12장. JWT 로그인</a><a href="13.html" data-chapter="13" title="13장. 인증 필터와 401·403 공통 응답" aria-current="false">13장. 인증 필터와 401·403 공통 응답</a><a href="14.html" data-chapter="14" title="14장. CORS" aria-current="false">14장. CORS</a><a href="15.html" data-chapter="15" title="15장. 인가" aria-current="false">15장. 인가</a><a href="16.html" data-chapter="16" title="16장. 양방향 연관관계와 댓글" aria-current="false">16장. 양방향 연관관계와 댓글</a><a href="17.html" data-chapter="17" title="17장. 내 글 표시와 내 정보 수정" aria-current="false">17장. 내 글 표시와 내 정보 수정</a><a href="18.html" data-chapter="18" title="18장. 역할 기반 접근 제어" aria-current="false">18장. 역할 기반 접근 제어</a><a href="19.html" data-chapter="19" title="19장. 리프레시 토큰" aria-current="false">19장. 리프레시 토큰</a><a href="20.html" data-chapter="20" title="20장. 보안 점검" aria-current="false">20장. 보안 점검</a><a href="21.html" data-chapter="21" title="21장. 환경 변수와 비밀값" aria-current="false">21장. 환경 변수와 비밀값</a><a href="22.html" data-chapter="22" title="22장. 파일 업로드" aria-current="false">22장. 파일 업로드</a><a href="23.html" data-chapter="23" title="23장. API 문서" aria-current="false">23장. API 문서</a><a href="24.html" data-chapter="24" title="24장. 단위 테스트" aria-current="false">24장. 단위 테스트</a><a href="25.html" data-chapter="25" title="25장. 슬라이스 테스트" aria-current="false">25장. 슬라이스 테스트</a></aside><main class="reading"><section class="chapter" id="chapter-6"><div class="eyebrow">스프링부트4로배우는 REST API / CHAPTER 06</div><span class="chapter-num" aria-hidden="true">06</span><h2>6장. 예외 처리</h2><p>5장에서 응답 모양을 정했지만, 지금 그 모양으로 나가는 응답은 글 목록의 성공 응답 하나뿐입니다. 없는 주소, 지원하지 않는 메서드처럼 실패하면 여전히 Spring Boot의 기본 오류 응답이 나갑니다. 이 장에서는 글 한 개를 보여 주는 글 상세 API를 만들면서 실패를 예외로 던지고, 그 예외를 한 곳에서 받아 <code>Resp.fail()</code>로 바꿉니다.</p>
+<p>이 장이 끝나면 Controller와 Service에는 실패 응답을 만드는 코드가 한 줄도 없습니다. 실패하면 예외를 던지기만 하고, 응답은 예외 처리 클래스 하나가 만듭니다. 예상하지 못한 오류는 원인을 숨기고 서버 로그에 남기며, 없는 주소나 지원하지 않는 메서드처럼 Spring이 알아서 내던 오류도 원래의 상태 코드를 지킨 채 같은 모양으로 바꿉니다.</p>
+<h3>1. 글 상세 API</h3>
+<h4>1.1 @PathVariable</h4>
+<p>글 한 개도 자원이므로 <code>/api/boards/1</code>처럼 주소 끝에 글 번호를 붙여 가리킵니다(1장 1.2). 번호는 요청마다 다르므로 주소에서 바뀌는 자리의 값을 꺼낼 방법이 필요합니다.</p>
+<p><code>@PathVariable</code>은 주소의 일부를 메서드 매개변수로 받는 애너테이션입니다. 매핑 주소에서 바뀌는 자리를 <code>{이름}</code>으로 표시하고, 매개변수에 <code>@PathVariable(&quot;이름&quot;)</code>을 붙이면 그 자리에 들어온 값이 매개변수에 담깁니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code class="language-java" data-code="@GetMapping(&quot;/주소/{이름}&quot;)
+public ResponseEntity&lt;Resp&lt;응답타입&gt;&gt; 메서드명(@PathVariable(&quot;이름&quot;) 타입 매개변수명) {
+    return Resp.ok(...);
+}"><span class="token annotation punctuation">@GetMapping</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/주소/{이름}</span><span class="token string">"</span><span class="token punctuation">)</span>
+<span class="token keyword">public</span> ResponseEntity<span class="token operator">&lt;</span>Resp<span class="token operator">&lt;</span>응답타입<span class="token operator">&gt;</span><span class="token operator">&gt;</span> <span class="token function">메서드명</span><span class="token punctuation">(</span><span class="token annotation punctuation">@PathVariable</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">이름</span><span class="token string">"</span><span class="token punctuation">)</span> 타입 매개변수명<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+    <span class="token keyword">return</span> Resp<span class="token punctuation">.</span><span class="token property">ok</span><span class="token punctuation">(</span><span class="token punctuation">.</span><span class="token punctuation">.</span><span class="token punctuation">.</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p>주소는 문자열이지만 매개변수 타입을 <code>Integer</code>로 선언하면 Spring이 <code>&quot;1&quot;</code>을 숫자 1로 바꿔 넣어 줍니다. 숫자로 바꿀 수 없는 값, 예를 들어 <code>/api/boards/abc</code>가 오면 어떻게 되는지는 4절에서 봅니다. 예제 6-4의 <code>@PathVariable(&quot;id&quot;)</code>처럼 괄호 안에는 주소의 <code>{id}</code>와 짝을 맞추는 이름을 적습니다. 이 책은 어느 자리의 값을 받는지 선언에 드러나도록 이름을 늘 적습니다.</p>
+<h4>1.2 Optional과 orElseThrow</h4>
+<p>글 번호로 조회하면 그 번호의 글이 없을 수도 있습니다. 조회 메서드가 이때 <code>null</code>을 돌려주면 받는 쪽에서 <code>null</code> 검사를 빠뜨리기 쉽고, 빠뜨린 자리에서 <code>NullPointerException</code>이 납니다. 그래서 Repository 메서드의 반환 타입을 <code>Optional&lt;엔티티&gt;</code>로 선언합니다. <code>Optional</code>은 값이 있을 수도 없을 수도 있다는 사실을 타입으로 드러내는 자바 표준 클래스이고, Spring Data JPA는 결과가 없으면 <code>null</code> 대신 빈 <code>Optional</code>을 돌려줍니다.</p>
+<p><code>Optional</code>에서 값을 꺼낼 때는 <code>orElseThrow()</code>를 씁니다.</p>
+<table>
+<thead>
+<tr>
+<th>호출</th>
+<th>값이 있을 때</th>
+<th>값이 없을 때</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>orElseThrow()</code></td>
+<td>값을 꺼냄</td>
+<td><code>NoSuchElementException</code>을 던짐</td>
+</tr>
+<tr>
+<td><code>orElseThrow(() -&gt; new 예외())</code></td>
+<td>값을 꺼냄</td>
+<td>람다가 만든 예외를 던짐</td>
+</tr>
+</tbody>
+</table>
+<p>글 상세도 4장의 글 목록처럼 <code>join fetch</code>로 작성자까지 한 번에 가져옵니다. <code>open-in-view: false</code>라서 Service의 트랜잭션이 끝난 뒤에는 작성자를 지연 로딩할 수 없기 때문입니다(4장 3.2). JPQL 안의 <code>:id</code>는 이름 있는 파라미터이고, 메서드 매개변수에 <code>@Param(&quot;id&quot;)</code>를 붙여 값을 연결합니다.</p>
+<p><strong>예제 6-1 — 번호로 글 하나 조회하기</strong></p>
+<p><strong>이어서:</strong> 예제 4-7</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/board/BoardRepository.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17</div><pre><code class="language-java" data-code="package com.newtenco.blog.board;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.List;
+import java.util.Optional;
+
+public interface BoardRepository extends JpaRepository&lt;Board, Integer&gt; {
+
+    @Query(&quot;select b from Board b join fetch b.user order by b.id desc&quot;)
+    List&lt;Board&gt; findAllJoinUser();
+
+    @Query(&quot;select b from Board b join fetch b.user where b.id = :id&quot;)
+    Optional&lt;Board&gt; findByIdJoinUser(@Param(&quot;id&quot;) Integer id);
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.board</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.jpa.repository.JpaRepository</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.jpa.repository.Query</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.repository.query.Param</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">java.util.List</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">java.util.Optional</span><span class="token punctuation">;</span>
+
+<span class="token keyword">public</span> <span class="token keyword">interface</span> <span class="token class-name">BoardRepository</span> <span class="token keyword">extends</span> JpaRepository<span class="token operator">&lt;</span>Board<span class="token punctuation">,</span> Integer<span class="token operator">&gt;</span> <span class="token punctuation">{</span>
+
+    <span class="token annotation punctuation">@Query</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">select b from Board b join fetch b.user order by b.id desc</span><span class="token string">"</span><span class="token punctuation">)</span>
+    List<span class="token operator">&lt;</span>Board<span class="token operator">&gt;</span> <span class="token function">findAllJoinUser</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token annotation punctuation">@Query</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">select b from Board b join fetch b.user where b.id = :id</span><span class="token string">"</span><span class="token punctuation">)</span>
+    Optional<span class="token operator">&lt;</span>Board<span class="token operator">&gt;</span> <span class="token function">findByIdJoinUser</span><span class="token punctuation">(</span><span class="token annotation punctuation">@Param</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">id</span><span class="token string">"</span><span class="token punctuation">)</span> Integer id<span class="token punctuation">)</span><span class="token punctuation">;</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p>응답 DTO는 4장 4.2에서 예고한 대로 <code>BoardResponse</code> 안에 record를 하나 더 둡니다. 상세 화면에는 목록에 없던 작성자 번호 <code>userId</code>를 넣습니다. 화면이 글쓴이를 구분할 때 쓰고, 15장에서 요청한 사람이 작성자인지 확인할 때도 이 값을 씁니다.</p>
+<p><strong>예제 6-2 — 글 상세 응답 DTO</strong></p>
+<p><strong>이어서:</strong> 예제 4-4</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/board/BoardResponse.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20</div><pre><code class="language-java" data-code="package com.newtenco.blog.board;
+
+import java.sql.Timestamp;
+
+public class BoardResponse {
+
+    public record ListDTO(Integer id, String title, String content, String username, Timestamp createdAt) {
+
+        public ListDTO(Board board) {
+            this(board.getId(), board.getTitle(), board.getContent(), board.getUser().getUsername(), board.getCreatedAt());
+        }
+    }
+
+    public record DetailDTO(Integer id, String title, String content, Integer userId, String username) {
+
+        public DetailDTO(Board board) {
+            this(board.getId(), board.getTitle(), board.getContent(), board.getUser().getId(), board.getUser().getUsername());
+        }
+    }
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.board</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">java.sql.Timestamp</span><span class="token punctuation">;</span>
+
+<span class="token keyword">public</span> <span class="token keyword">class</span> <span class="token class-name">BoardResponse</span> <span class="token punctuation">{</span>
+
+    <span class="token keyword">public</span> <span class="token keyword">record</span> <span class="token class-name">ListDTO</span><span class="token punctuation">(</span>Integer id<span class="token punctuation">,</span> String title<span class="token punctuation">,</span> String content<span class="token punctuation">,</span> String username<span class="token punctuation">,</span> Timestamp createdAt<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+
+        <span class="token keyword">public</span> <span class="token function">ListDTO</span><span class="token punctuation">(</span>Board board<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+            <span class="token keyword">this</span><span class="token punctuation">(</span>board<span class="token punctuation">.</span><span class="token property">getId</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">,</span> board<span class="token punctuation">.</span><span class="token property">getTitle</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">,</span> board<span class="token punctuation">.</span><span class="token property">getContent</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">,</span> board<span class="token punctuation">.</span><span class="token property">getUser</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">getUsername</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">,</span> board<span class="token punctuation">.</span><span class="token property">getCreatedAt</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token keyword">public</span> <span class="token keyword">record</span> <span class="token class-name">DetailDTO</span><span class="token punctuation">(</span>Integer id<span class="token punctuation">,</span> String title<span class="token punctuation">,</span> String content<span class="token punctuation">,</span> Integer userId<span class="token punctuation">,</span> String username<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+
+        <span class="token keyword">public</span> <span class="token function">DetailDTO</span><span class="token punctuation">(</span>Board board<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+            <span class="token keyword">this</span><span class="token punctuation">(</span>board<span class="token punctuation">.</span><span class="token property">getId</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">,</span> board<span class="token punctuation">.</span><span class="token property">getTitle</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">,</span> board<span class="token punctuation">.</span><span class="token property">getContent</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">,</span> board<span class="token punctuation">.</span><span class="token property">getUser</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">getId</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">,</span> board<span class="token punctuation">.</span><span class="token property">getUser</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">getUsername</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p>Service는 먼저 인자 없는 <code>orElseThrow()</code>로 씁니다. 글이 없을 때 무슨 일이 일어나는지 보기 위해서입니다.</p>
+<p><strong>예제 6-3 — 글 상세 Service(첫 버전)</strong></p>
+<p><strong>이어서:</strong> 예제 4-8</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/board/BoardService.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26</div><pre><code class="language-java" data-code="package com.newtenco.blog.board;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+@Service
+public class BoardService {
+
+    private final BoardRepository boardRepository;
+
+    public List&lt;BoardResponse.ListDTO&gt; 글목록() {
+        return boardRepository.findAllJoinUser().stream()
+                .map(BoardResponse.ListDTO::new)
+                .toList();
+    }
+
+    public BoardResponse.DetailDTO 글상세(Integer id) {
+        Board board = boardRepository.findByIdJoinUser(id).orElseThrow();
+        return new BoardResponse.DetailDTO(board);
+    }
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.board</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">lombok.RequiredArgsConstructor</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.stereotype.Service</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.transaction.annotation.Transactional</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">java.util.List</span><span class="token punctuation">;</span>
+
+<span class="token annotation punctuation">@RequiredArgsConstructor</span>
+<span class="token annotation punctuation">@Transactional</span><span class="token punctuation">(</span>readOnly <span class="token operator">=</span> <span class="token keyword">true</span><span class="token punctuation">)</span>
+<span class="token annotation punctuation">@Service</span>
+<span class="token keyword">public</span> <span class="token keyword">class</span> <span class="token class-name">BoardService</span> <span class="token punctuation">{</span>
+
+    <span class="token keyword">private</span> <span class="token keyword">final</span> BoardRepository boardRepository<span class="token punctuation">;</span>
+
+    <span class="token keyword">public</span> List<span class="token operator">&lt;</span>BoardResponse<span class="token punctuation">.</span><span class="token property">ListDTO</span><span class="token operator">&gt;</span> <span class="token function">글목록</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token keyword">return</span> boardRepository<span class="token punctuation">.</span><span class="token property">findAllJoinUser</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">stream</span><span class="token punctuation">(</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">map</span><span class="token punctuation">(</span>BoardResponse<span class="token punctuation">.</span><span class="token property">ListDTO</span><span class="token punctuation">:</span><span class="token punctuation">:</span><span class="token keyword">new</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">toList</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token keyword">public</span> BoardResponse<span class="token punctuation">.</span><span class="token property">DetailDTO</span> <span class="token function">글상세</span><span class="token punctuation">(</span>Integer id<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        Board board <span class="token operator">=</span> boardRepository<span class="token punctuation">.</span><span class="token property">findByIdJoinUser</span><span class="token punctuation">(</span>id<span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">orElseThrow</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token keyword">return</span> <span class="token keyword">new</span> BoardResponse<span class="token punctuation">.</span><span class="token property">DetailDTO</span><span class="token punctuation">(</span>board<span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p>Controller에는 메서드를 하나 더합니다. 반환 타입은 5장 3.2에서 정한 대로 성공 응답의 모양을 그대로 적습니다.</p>
+<p><strong>예제 6-4 — 글 상세 Controller</strong></p>
+<p><strong>이어서:</strong> 예제 5-2</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/board/BoardController.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27</div><pre><code class="language-java" data-code="package com.newtenco.blog.board;
+
+import com.newtenco.blog.core.util.Resp;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RequiredArgsConstructor
+@RestController
+public class BoardController {
+
+    private final BoardService boardService;
+
+    @GetMapping(&quot;/api/boards&quot;)
+    public ResponseEntity&lt;Resp&lt;List&lt;BoardResponse.ListDTO&gt;&gt;&gt; list() {
+        return Resp.ok(boardService.글목록());
+    }
+
+    @GetMapping(&quot;/api/boards/{id}&quot;)
+    public ResponseEntity&lt;Resp&lt;BoardResponse.DetailDTO&gt;&gt; detail(@PathVariable(&quot;id&quot;) Integer id) {
+        return Resp.ok(boardService.글상세(id));
+    }
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.board</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.util.Resp</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">lombok.RequiredArgsConstructor</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.http.ResponseEntity</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.bind.annotation.GetMapping</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.bind.annotation.PathVariable</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.bind.annotation.RestController</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">java.util.List</span><span class="token punctuation">;</span>
+
+<span class="token annotation punctuation">@RequiredArgsConstructor</span>
+<span class="token annotation punctuation">@RestController</span>
+<span class="token keyword">public</span> <span class="token keyword">class</span> <span class="token class-name">BoardController</span> <span class="token punctuation">{</span>
+
+    <span class="token keyword">private</span> <span class="token keyword">final</span> BoardService boardService<span class="token punctuation">;</span>
+
+    <span class="token annotation punctuation">@GetMapping</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/api/boards</span><span class="token string">"</span><span class="token punctuation">)</span>
+    <span class="token keyword">public</span> ResponseEntity<span class="token operator">&lt;</span>Resp<span class="token operator">&lt;</span>List<span class="token operator">&lt;</span>BoardResponse<span class="token punctuation">.</span><span class="token property">ListDTO</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span> <span class="token function">list</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token keyword">return</span> Resp<span class="token punctuation">.</span><span class="token property">ok</span><span class="token punctuation">(</span>boardService<span class="token punctuation">.</span><span class="token property">글목록</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token annotation punctuation">@GetMapping</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/api/boards/{id}</span><span class="token string">"</span><span class="token punctuation">)</span>
+    <span class="token keyword">public</span> ResponseEntity<span class="token operator">&lt;</span>Resp<span class="token operator">&lt;</span>BoardResponse<span class="token punctuation">.</span><span class="token property">DetailDTO</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span> <span class="token function">detail</span><span class="token punctuation">(</span><span class="token annotation punctuation">@PathVariable</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">id</span><span class="token string">"</span><span class="token punctuation">)</span> Integer id<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token keyword">return</span> Resp<span class="token punctuation">.</span><span class="token property">ok</span><span class="token punctuation">(</span>boardService<span class="token punctuation">.</span><span class="token property">글상세</span><span class="token punctuation">(</span>id<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p>이 Controller가 이 장의 마지막 모습입니다. 이 장의 나머지에서 실패를 처리하는 코드를 더하지만 Controller는 다시 고치지 않습니다.</p>
+<h4>1.3 없는 번호를 요청하면</h4>
+<p>서버를 다시 띄우고 1번 글을 요청합니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code class="language-http" data-code="GET /api/boards/1 HTTP/1.1
+Host: localhost:8080"><span class="token function">GET</span> <span class="token namespace">/api/boards/1</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14</div><pre><code data-code="HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{
+  &quot;status&quot;: 200,
+  &quot;msg&quot;: &quot;성공&quot;,
+  &quot;body&quot;: {
+    &quot;id&quot;: 1,
+    &quot;title&quot;: &quot;제목1&quot;,
+    &quot;content&quot;: &quot;내용1&quot;,
+    &quot;userId&quot;: 1,
+    &quot;username&quot;: &quot;ssar&quot;
+  }
+}">HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{
+  "status": 200,
+  "msg": "성공",
+  "body": {
+    "id": 1,
+    "title": "제목1",
+    "content": "내용1",
+    "userId": 1,
+    "username": "ssar"
+  }
+}</code></pre></div></div>
+<p>5장에서 정한 모양 그대로 <code>body</code>에 글 하나가 담겼습니다. 이번에는 없는 번호 100을 요청합니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code class="language-http" data-code="GET /api/boards/100 HTTP/1.1
+Host: localhost:8080"><span class="token function">GET</span> <span class="token namespace">/api/boards/100</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10</div><pre><code data-code="HTTP/1.1 500 
+Content-Type: application/json
+
+{
+  &quot;timestamp&quot;: &quot;2026-11-27T07:58:51.521Z&quot;,
+  &quot;status&quot;: 500,
+  &quot;error&quot;: &quot;Internal Server Error&quot;,
+  &quot;message&quot;: &quot;No value present&quot;,
+  &quot;path&quot;: &quot;/api/boards/100&quot;
+}">HTTP/1.1 500 
+Content-Type: application/json
+
+{
+  "timestamp": "2026-11-27T07:58:51.521Z",
+  "status": 500,
+  "error": "Internal Server Error",
+  "message": "No value present",
+  "path": "/api/boards/100"
+}</code></pre></div></div>
+<p>서버 실행 창에는 ERROR 로그가 스택 트레이스와 함께 찍힙니다. 이 장에서 보이는 로그는 앞부분의 시각, 프로세스 번호, 스레드 이름을 지우고 로그 레벨과 로거 이름, 메시지만 남겼습니다. 스택 트레이스는 앞의 몇 줄만 옮기고 <code>...</code>로 줄였습니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6</div><pre><code data-code="ERROR o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] in context with path [] threw exception [Request processing failed: java.util.NoSuchElementException: No value present] with root cause
+
+java.util.NoSuchElementException: No value present
+	at java.base/java.util.Optional.orElseThrow(Optional.java:377)
+	at com.newtenco.blog.board.BoardService.글상세(BoardService.java:23)
+...">ERROR o.a.c.c.C.[.[.[/].[dispatcherServlet] : Servlet.service() for servlet [dispatcherServlet] in context with path [] threw exception [Request processing failed: java.util.NoSuchElementException: No value present] with root cause
+
+java.util.NoSuchElementException: No value present
+	at java.base/java.util.Optional.orElseThrow(Optional.java:377)
+	at com.newtenco.blog.board.BoardService.글상세(BoardService.java:23)
+...</code></pre></div></div>
+<p>1번 글은 기대한 대로 응답했지만 100번 글의 응답에는 문제가 셋 있습니다.</p>
+<p>첫째, 상태 코드가 틀렸습니다. 클라이언트가 없는 자원을 찾았으니 404가 맞는데, 서버 고장을 뜻하는 500이 왔습니다. 처리하지 못한 예외는 모두 500이 됩니다.</p>
+<p>둘째, 모양이 다릅니다. 5장에서 정한 <code>status</code>, <code>msg</code>, <code>body</code>가 아니라 Spring Boot의 기본 오류 응답입니다.</p>
+<p>셋째, 서버 내부 사정이 드러납니다. <code>message</code>의 <code>No value present</code>는 <code>NoSuchElementException</code>의 메시지를 그대로 옮긴 것입니다. 4장 3.1에서도 <code>Could not write JSON: ...</code>이라는 내부 메시지가 그대로 나갔습니다. 사용자에게 보여 줄 수 없는 문장이고, 4장의 메시지에는 엔티티 클래스 이름(<code>com.newtenco.blog.user.User</code>)까지 들어 있었습니다.</p>
+<p>이 장의 나머지 절에서 이 세 문제를 차례로 고칩니다. 먼저 모양과 내부 메시지 문제를 고치고(2절), 그다음 상태 코드를 바로잡습니다(3절).</p>
+<h3>2. 예외를 한 곳에서 받기</h3>
+<h4>2.1 @RestControllerAdvice와 @ExceptionHandler</h4>
+<p>예외를 응답으로 바꾸는 코드를 Controller 메서드마다 <code>try-catch</code>로 쓰면, 같은 코드가 API 수만큼 늘어나고 하나라도 빠뜨리면 그 API만 기본 오류 응답을 냅니다. 그래서 예외를 응답으로 바꾸는 코드를 클래스 하나에 모아, 모든 Controller의 예외를 그곳에서 처리합니다. 이를 전역 예외 처리라고 합니다.</p>
+<p><code>@RestControllerAdvice</code>는 붙인 클래스가 모든 Controller에 공통으로 적용된다는 표시입니다. <code>@RestController</code>처럼 메서드의 반환값을 응답 본문으로 씁니다. 그 안의 메서드에 <code>@ExceptionHandler(예외클래스.class)</code>를 붙이면, Controller 처리 중에 그 타입의 예외가 밖으로 나왔을 때 이 메서드가 대신 응답을 만듭니다. 이런 메서드를 이 책에서는 처리 메서드라고 부릅니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8</div><pre><code class="language-java" data-code="@RestControllerAdvice
+public class 클래스명 {
+
+    @ExceptionHandler(예외클래스.class)
+    public ResponseEntity&lt;Resp&lt;Resp.ErrorBody&gt;&gt; 메서드명(예외클래스 e) {
+        return Resp.fail(ErrorCode.코드);
+    }
+}"><span class="token annotation punctuation">@RestControllerAdvice</span>
+<span class="token keyword">public</span> <span class="token keyword">class</span> <span class="token class-name">클래스명</span> <span class="token punctuation">{</span>
+
+    <span class="token annotation punctuation">@ExceptionHandler</span><span class="token punctuation">(</span>예외클래스<span class="token punctuation">.</span><span class="token property">class</span><span class="token punctuation">)</span>
+    <span class="token keyword">public</span> ResponseEntity<span class="token operator">&lt;</span>Resp<span class="token operator">&lt;</span>Resp<span class="token punctuation">.</span><span class="token property">ErrorBody</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span> <span class="token function">메서드명</span><span class="token punctuation">(</span>예외클래스 e<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token keyword">return</span> Resp<span class="token punctuation">.</span><span class="token property">fail</span><span class="token punctuation">(</span>ErrorCode<span class="token punctuation">.</span><span class="token property">코드</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p>처리 메서드의 반환 타입은 <code>Resp.fail()</code>이 돌려주는 <code>ResponseEntity&lt;Resp&lt;Resp.ErrorBody&gt;&gt;</code>입니다. Controller가 성공 모양을 반환 타입에 적었듯이, 처리 메서드는 실패 모양을 적습니다.</p>
+<p>예외 처리 클래스는 글 기능만이 아니라 모든 기능이 함께 쓰므로 <code>core.handler</code> 패키지에 둡니다. 우선 모든 예외의 조상인 <code>Exception</code>을 받는 처리 메서드 하나만 둡니다. 이 메서드는 맞는 처리 메서드가 따로 없는 예외를 모두 받는 마지막 안전망입니다.</p>
+<p><strong>예제 6-5 — 모든 예외를 받는 처리 메서드</strong></p>
+<p><strong>이어서:</strong> 예제 6-4</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/core/handler/GlobalExceptionHandler.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19</div><pre><code class="language-java" data-code="package com.newtenco.blog.core.handler;
+
+import com.newtenco.blog.core.util.ErrorCode;
+import com.newtenco.blog.core.util.Resp;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+@Slf4j
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity&lt;Resp&lt;Resp.ErrorBody&gt;&gt; exUnknown(Exception e) {
+        log.error(&quot;예상하지 못한 오류&quot;, e);
+        return Resp.fail(ErrorCode.INTERNAL_ERROR);
+    }
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.core.handler</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.util.ErrorCode</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.util.Resp</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">lombok.extern.slf4j.Slf4j</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.http.ResponseEntity</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.bind.annotation.ExceptionHandler</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.bind.annotation.RestControllerAdvice</span><span class="token punctuation">;</span>
+
+<span class="token annotation punctuation">@Slf4j</span>
+<span class="token annotation punctuation">@RestControllerAdvice</span>
+<span class="token keyword">public</span> <span class="token keyword">class</span> <span class="token class-name">GlobalExceptionHandler</span> <span class="token punctuation">{</span>
+
+    <span class="token annotation punctuation">@ExceptionHandler</span><span class="token punctuation">(</span>Exception<span class="token punctuation">.</span><span class="token property">class</span><span class="token punctuation">)</span>
+    <span class="token keyword">public</span> ResponseEntity<span class="token operator">&lt;</span>Resp<span class="token operator">&lt;</span>Resp<span class="token punctuation">.</span><span class="token property">ErrorBody</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span> <span class="token function">exUnknown</span><span class="token punctuation">(</span>Exception e<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        log<span class="token punctuation">.</span><span class="token property">error</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">예상하지 못한 오류</span><span class="token string">"</span><span class="token punctuation">,</span> e<span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token keyword">return</span> Resp<span class="token punctuation">.</span><span class="token property">fail</span><span class="token punctuation">(</span>ErrorCode<span class="token punctuation">.</span><span class="token property">INTERNAL_ERROR</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p><code>GlobalExceptionHandler</code>는 따로 등록하지 않았습니다. <code>@RestControllerAdvice</code> 안에 <code>@Component</code>가 들어 있고 이 클래스가 <code>com.newtenco.blog</code> 아래에 있으므로, 2장에서 본 컴포넌트 스캔이 찾아 빈으로 만듭니다.</p>
+<h4>2.2 500 응답에서 숨긴 것과 남긴 것</h4>
+<p>서버를 다시 띄우고 같은 요청을 보냅니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code class="language-http" data-code="GET /api/boards/100 HTTP/1.1
+Host: localhost:8080"><span class="token function">GET</span> <span class="token namespace">/api/boards/100</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11</div><pre><code data-code="HTTP/1.1 500 
+Content-Type: application/json
+
+{
+  &quot;status&quot;: 500,
+  &quot;msg&quot;: &quot;서버에 문제가 생겼습니다. 관리자에게 문의하세요&quot;,
+  &quot;body&quot;: {
+    &quot;code&quot;: &quot;INTERNAL_ERROR&quot;,
+    &quot;errors&quot;: []
+  }
+}">HTTP/1.1 500 
+Content-Type: application/json
+
+{
+  "status": 500,
+  "msg": "서버에 문제가 생겼습니다. 관리자에게 문의하세요",
+  "body": {
+    "code": "INTERNAL_ERROR",
+    "errors": []
+  }
+}</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7</div><pre><code data-code="ERROR c.n.b.c.handler.GlobalExceptionHandler : 예상하지 못한 오류
+
+java.util.NoSuchElementException: No value present
+	at java.base/java.util.Optional.orElseThrow(Optional.java:377)
+	at com.newtenco.blog.board.BoardService.글상세(BoardService.java:23)
+...
+WARN .m.m.a.ExceptionHandlerExceptionResolver : Resolved [java.util.NoSuchElementException: No value present]">ERROR c.n.b.c.handler.GlobalExceptionHandler : 예상하지 못한 오류
+
+java.util.NoSuchElementException: No value present
+	at java.base/java.util.Optional.orElseThrow(Optional.java:377)
+	at com.newtenco.blog.board.BoardService.글상세(BoardService.java:23)
+...
+WARN .m.m.a.ExceptionHandlerExceptionResolver : Resolved [java.util.NoSuchElementException: No value present]</code></pre></div></div>
+<p>응답은 5장에서 정한 실패 모양이 되었고, <code>msg</code>에는 <code>ErrorCode.INTERNAL_ERROR</code>의 기본 메시지가 들어갔습니다. <code>No value present</code>는 응답 어디에도 없습니다. 무엇이 잘못되었는지 사용자에게 알리지 않는 것은 의도한 것입니다. 예외 메시지는 개발자를 위한 문장이라 사용자가 이해하기 어렵고, 서버 구조를 짐작하게 하는 정보가 섞일 수 있습니다.</p>
+<p>대신 원인은 서버 로그에 남깁니다. 로그 첫 줄이 처리 메서드에서 남긴 ERROR 로그입니다. 클래스에 붙인 Lombok의 <code>@Slf4j</code>가 <code>log</code>라는 로거 필드를 만들어 주고, <code>log.error(&quot;메시지&quot;, e)</code>처럼 마지막 인자로 예외를 넘기면 메시지 뒤에 예외의 종류, 메시지, 스택 트레이스가 함께 찍힙니다. 스택 트레이스의 두 번째 줄이 <code>BoardService.글상세</code>의 23번째 줄, 곧 <code>orElseThrow()</code>를 부른 자리를 가리킵니다. 사용자는 &quot;관리자에게 문의하세요&quot;만 보고, 개발자는 로그에서 원인과 위치를 찾습니다.</p>
+<p>로그 마지막 줄의 WARN <code>Resolved [...]</code>는 우리가 쓴 로그가 아니라 Spring이 남긴 것입니다. 이 줄의 로거 이름(<code>ExceptionHandlerExceptionResolver</code>)이 3.3에서 볼 &quot;처리 메서드를 실제로 부른 객체&quot;입니다.</p>
+<p>4장 3.1처럼 엔티티를 JSON으로 바꾸다 나는 예외도 이제 이 처리 메서드가 받습니다. 그 예외(<code>HttpMessageNotWritableException</code>)도 맞는 처리 메서드가 따로 없으므로 같은 500 응답이 나가고, <code>Could not write JSON: ...</code>이라는 메시지는 로그에만 남습니다.</p>
+<p>모양과 내부 메시지 문제는 고쳤습니다. 남은 것은 상태 코드입니다. 없는 글은 서버 고장이 아니라 클라이언트가 고칠 실패이므로 404여야 하고, 서버 고장이 아니니 ERROR 로그를 남길 일도 아닙니다.</p>
+<h3>3. 커스텀 예외로 404 응답하기</h3>
+<h4>3.1 ApiException</h4>
+<p><code>NoSuchElementException</code>은 &quot;값이 없다&quot;는 사실만 알려 줍니다. 이 예외만 보고는 무엇이 없는지, 클라이언트에게 어떤 실패로 알려야 하는지 알 수 없습니다. 그래서 예외를 직접 만들어 &quot;어떤 실패인가&quot;를 담습니다. 개발자가 직접 만든 예외를 커스텀 예외(사용자 정의 예외)라고 합니다.</p>
+<p>5장에서 실패 하나를 <code>ErrorCode</code> 상수 하나로 정했습니다. 그러니 커스텀 예외는 <code>ErrorCode</code>를 하나 들고 다니면 됩니다. 예외를 던지는 쪽은 어떤 실패인지만 고르고, 상태 코드와 메시지는 처리 메서드가 그 <code>ErrorCode</code>에서 꺼냅니다.</p>
+<p><strong>예제 6-6 — ErrorCode를 담는 커스텀 예외</strong></p>
+<p><strong>이어서:</strong> 예제 6-5</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/core/handler/ApiException.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15</div><pre><code class="language-java" data-code="package com.newtenco.blog.core.handler;
+
+import com.newtenco.blog.core.util.ErrorCode;
+import lombok.Getter;
+
+@Getter
+public class ApiException extends RuntimeException {
+
+    private final ErrorCode errorCode;
+
+    public ApiException(ErrorCode errorCode) {
+        super(errorCode.getMessage());
+        this.errorCode = errorCode;
+    }
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.core.handler</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.util.ErrorCode</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">lombok.Getter</span><span class="token punctuation">;</span>
+
+<span class="token annotation punctuation">@Getter</span>
+<span class="token keyword">public</span> <span class="token keyword">class</span> <span class="token class-name">ApiException</span> <span class="token keyword">extends</span> RuntimeException <span class="token punctuation">{</span>
+
+    <span class="token keyword">private</span> <span class="token keyword">final</span> ErrorCode errorCode<span class="token punctuation">;</span>
+
+    <span class="token keyword">public</span> <span class="token function">ApiException</span><span class="token punctuation">(</span>ErrorCode errorCode<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token keyword">super</span><span class="token punctuation">(</span>errorCode<span class="token punctuation">.</span><span class="token property">getMessage</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token keyword">this</span><span class="token punctuation">.</span><span class="token property">errorCode</span> <span class="token operator">=</span> errorCode<span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p><code>ApiException</code>은 <code>RuntimeException</code>을 상속합니다. <code>RuntimeException</code>의 자식은 언체크 예외라서 메서드 선언에 <code>throws</code>를 적지 않아도 됩니다. Service에서 던진 예외는 Controller를 그대로 지나 올라가고, 중간에서 받아 다시 던지는 코드가 필요 없습니다. <code>super(errorCode.getMessage())</code>는 예외 메시지를 <code>ErrorCode</code>의 기본 메시지로 정합니다. 이 메시지는 응답에 쓰이지 않고, 로그에 예외가 찍힐 때 어떤 실패였는지 알아보게 해 줍니다.</p>
+<p>예외 이름에 <code>NotFound</code> 같은 상태를 넣지 않은 것은 상태가 <code>ErrorCode</code>에 이미 있기 때문입니다. 없는 글이든 15장의 남의 글 수정이든 예외 클래스는 <code>ApiException</code> 하나이고, 던질 때 고르는 <code>ErrorCode</code>만 다릅니다.</p>
+<p>Service는 <code>orElseThrow()</code>에 예외를 만드는 람다를 넘깁니다.</p>
+<p><strong>예제 6-7 — 없는 글이면 ApiException 던지기</strong></p>
+<p><strong>이어서:</strong> 예제 6-3</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/board/BoardService.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29</div><pre><code class="language-java" data-code="package com.newtenco.blog.board;
+
+import com.newtenco.blog.core.handler.ApiException;
+import com.newtenco.blog.core.util.ErrorCode;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+@Service
+public class BoardService {
+
+    private final BoardRepository boardRepository;
+
+    public List&lt;BoardResponse.ListDTO&gt; 글목록() {
+        return boardRepository.findAllJoinUser().stream()
+                .map(BoardResponse.ListDTO::new)
+                .toList();
+    }
+
+    public BoardResponse.DetailDTO 글상세(Integer id) {
+        Board board = boardRepository.findByIdJoinUser(id)
+                .orElseThrow(() -&gt; new ApiException(ErrorCode.BOARD_NOT_FOUND));
+        return new BoardResponse.DetailDTO(board);
+    }
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.board</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.handler.ApiException</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.util.ErrorCode</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">lombok.RequiredArgsConstructor</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.stereotype.Service</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.transaction.annotation.Transactional</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">java.util.List</span><span class="token punctuation">;</span>
+
+<span class="token annotation punctuation">@RequiredArgsConstructor</span>
+<span class="token annotation punctuation">@Transactional</span><span class="token punctuation">(</span>readOnly <span class="token operator">=</span> <span class="token keyword">true</span><span class="token punctuation">)</span>
+<span class="token annotation punctuation">@Service</span>
+<span class="token keyword">public</span> <span class="token keyword">class</span> <span class="token class-name">BoardService</span> <span class="token punctuation">{</span>
+
+    <span class="token keyword">private</span> <span class="token keyword">final</span> BoardRepository boardRepository<span class="token punctuation">;</span>
+
+    <span class="token keyword">public</span> List<span class="token operator">&lt;</span>BoardResponse<span class="token punctuation">.</span><span class="token property">ListDTO</span><span class="token operator">&gt;</span> <span class="token function">글목록</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token keyword">return</span> boardRepository<span class="token punctuation">.</span><span class="token property">findAllJoinUser</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">stream</span><span class="token punctuation">(</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">map</span><span class="token punctuation">(</span>BoardResponse<span class="token punctuation">.</span><span class="token property">ListDTO</span><span class="token punctuation">:</span><span class="token punctuation">:</span><span class="token keyword">new</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">toList</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token keyword">public</span> BoardResponse<span class="token punctuation">.</span><span class="token property">DetailDTO</span> <span class="token function">글상세</span><span class="token punctuation">(</span>Integer id<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        Board board <span class="token operator">=</span> boardRepository<span class="token punctuation">.</span><span class="token property">findByIdJoinUser</span><span class="token punctuation">(</span>id<span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">orElseThrow</span><span class="token punctuation">(</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">-</span><span class="token operator">&gt;</span> <span class="token keyword">new</span> ApiException<span class="token punctuation">(</span>ErrorCode<span class="token punctuation">.</span><span class="token property">BOARD_NOT_FOUND</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token keyword">return</span> <span class="token keyword">new</span> BoardResponse<span class="token punctuation">.</span><span class="token property">DetailDTO</span><span class="token punctuation">(</span>board<span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p>이 상태로 <code>GET /api/boards/100</code>을 다시 보내면 응답은 2.2와 똑같이 500 <code>INTERNAL_ERROR</code>입니다. 로그의 예외만 <code>com.newtenco.blog.core.handler.ApiException: 게시글을 찾을 수 없습니다</code>로 바뀝니다. 예외에 실패의 종류를 담았지만, 아직 그 예외를 따로 받는 처리 메서드가 없어서 <code>Exception</code> 처리 메서드가 받았기 때문입니다.</p>
+<h4>3.2 ApiException을 받는 처리 메서드</h4>
+<p><code>GlobalExceptionHandler</code>에 <code>ApiException</code>을 받는 처리 메서드를 더합니다.</p>
+<p><strong>예제 6-8 — ApiException을 받는 처리 메서드</strong></p>
+<p><strong>이어서:</strong> 예제 6-5</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/core/handler/GlobalExceptionHandler.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24</div><pre><code class="language-java" data-code="package com.newtenco.blog.core.handler;
+
+import com.newtenco.blog.core.util.ErrorCode;
+import com.newtenco.blog.core.util.Resp;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+
+@Slf4j
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    @ExceptionHandler(ApiException.class)
+    public ResponseEntity&lt;Resp&lt;Resp.ErrorBody&gt;&gt; exApi(ApiException e) {
+        return Resp.fail(e.getErrorCode());
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity&lt;Resp&lt;Resp.ErrorBody&gt;&gt; exUnknown(Exception e) {
+        log.error(&quot;예상하지 못한 오류&quot;, e);
+        return Resp.fail(ErrorCode.INTERNAL_ERROR);
+    }
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.core.handler</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.util.ErrorCode</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.util.Resp</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">lombok.extern.slf4j.Slf4j</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.http.ResponseEntity</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.bind.annotation.ExceptionHandler</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.bind.annotation.RestControllerAdvice</span><span class="token punctuation">;</span>
+
+<span class="token annotation punctuation">@Slf4j</span>
+<span class="token annotation punctuation">@RestControllerAdvice</span>
+<span class="token keyword">public</span> <span class="token keyword">class</span> <span class="token class-name">GlobalExceptionHandler</span> <span class="token punctuation">{</span>
+
+    <span class="token annotation punctuation">@ExceptionHandler</span><span class="token punctuation">(</span>ApiException<span class="token punctuation">.</span><span class="token property">class</span><span class="token punctuation">)</span>
+    <span class="token keyword">public</span> ResponseEntity<span class="token operator">&lt;</span>Resp<span class="token operator">&lt;</span>Resp<span class="token punctuation">.</span><span class="token property">ErrorBody</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span> <span class="token function">exApi</span><span class="token punctuation">(</span>ApiException e<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token keyword">return</span> Resp<span class="token punctuation">.</span><span class="token property">fail</span><span class="token punctuation">(</span>e<span class="token punctuation">.</span><span class="token property">getErrorCode</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token annotation punctuation">@ExceptionHandler</span><span class="token punctuation">(</span>Exception<span class="token punctuation">.</span><span class="token property">class</span><span class="token punctuation">)</span>
+    <span class="token keyword">public</span> ResponseEntity<span class="token operator">&lt;</span>Resp<span class="token operator">&lt;</span>Resp<span class="token punctuation">.</span><span class="token property">ErrorBody</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span> <span class="token function">exUnknown</span><span class="token punctuation">(</span>Exception e<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        log<span class="token punctuation">.</span><span class="token property">error</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">예상하지 못한 오류</span><span class="token string">"</span><span class="token punctuation">,</span> e<span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token keyword">return</span> Resp<span class="token punctuation">.</span><span class="token property">fail</span><span class="token punctuation">(</span>ErrorCode<span class="token punctuation">.</span><span class="token property">INTERNAL_ERROR</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p><code>ApiException</code>은 <code>Exception</code>의 자식이기도 해서 두 처리 메서드 모두에 맞습니다. 이럴 때 Spring은 던져진 예외와 상속 관계가 가장 가까운 타입의 처리 메서드를 고릅니다. <code>ApiException</code>은 <code>exApi()</code>가 받고, <code>exUnknown()</code>은 맞는 메서드가 따로 없는 예외만 받습니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code class="language-http" data-code="GET /api/boards/100 HTTP/1.1
+Host: localhost:8080"><span class="token function">GET</span> <span class="token namespace">/api/boards/100</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11</div><pre><code data-code="HTTP/1.1 404 
+Content-Type: application/json
+
+{
+  &quot;status&quot;: 404,
+  &quot;msg&quot;: &quot;게시글을 찾을 수 없습니다&quot;,
+  &quot;body&quot;: {
+    &quot;code&quot;: &quot;BOARD_NOT_FOUND&quot;,
+    &quot;errors&quot;: []
+  }
+}">HTTP/1.1 404 
+Content-Type: application/json
+
+{
+  "status": 404,
+  "msg": "게시글을 찾을 수 없습니다",
+  "body": {
+    "code": "BOARD_NOT_FOUND",
+    "errors": []
+  }
+}</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1</div><pre><code data-code="WARN .m.m.a.ExceptionHandlerExceptionResolver : Resolved [com.newtenco.blog.core.handler.ApiException: 게시글을 찾을 수 없습니다]">WARN .m.m.a.ExceptionHandlerExceptionResolver : Resolved [com.newtenco.blog.core.handler.ApiException: 게시글을 찾을 수 없습니다]</code></pre></div></div>
+<p>상태 줄이 404가 되었고, 본문은 5장 2.2에서 <code>Resp.fail(ErrorCode.BOARD_NOT_FOUND)</code>가 만든다고 보였던 JSON과 같습니다. 1.3에서 꼽은 세 문제가 모두 풀렸습니다. 서버 로그에는 ERROR 로그와 스택 트레이스가 없고 Spring이 남기는 WARN 한 줄만 있습니다. 없는 글은 서버가 고칠 일이 아니기 때문입니다.</p>
+<p>ERROR 로그를 일부러 남기지 않는 데는 이유가 있습니다. 없는 글은 클라이언트가 번호를 잘못 보낸 것이고, 서버는 404로 바르게 대답했습니다. 이런 요청마다 ERROR와 스택 트레이스가 쌓이면 정말 고쳐야 할 오류가 그 사이에 묻힙니다. 실무에서는 ERROR 로그가 생기면 개발자에게 알림이 가도록 하는 경우가 많은데, 고칠 것이 없는 알림이 계속 오면 아무도 알림을 보지 않게 됩니다. 그래서 이 책은 서버 코드를 고쳐야 하는 실패에만 ERROR 로그를 남깁니다(4.3). 어떤 예외였는지는 WARN 줄에 남으므로 기록이 사라지지는 않습니다.</p>
+<p>Controller와 Service에는 실패 응답을 만드는 코드가 없습니다. Service는 &quot;없는 글&quot;이라는 실패를 골라 예외로 던질 뿐이고, 그 실패를 HTTP 응답으로 바꾸는 일은 처리 메서드 한 곳이 맡습니다. 다른 메시지를 쓰고 싶으면 <code>ErrorCode</code>의 기본 메시지만 고치면 됩니다.</p>
+<h4>3.3 처리 메서드를 부르는 쪽: HandlerExceptionResolver</h4>
+<p>Service에서 던진 예외가 어떻게 처리 메서드까지 가는지 따라가 봅니다. 흔히 &quot;DispatcherServlet이 예외를 받아 <code>@ExceptionHandler</code> 메서드를 찾아 실행한다&quot;고 설명하는데, 직접 확인해 보면 처리 메서드를 찾아 부르는 것은 다른 객체입니다.</p>
+<p>확인하는 방법은 간단합니다. 예제 6-8의 <code>exApi()</code> 첫 줄에 다음 한 줄을 잠깐 넣고 <code>GET /api/boards/100</code>을 보냅니다. <code>new Throwable()</code>은 던지지 않은 예외 객체인데, 만들어진 자리까지의 호출 순서를 스택 트레이스로 담고 있어서 로그로 찍으면 &quot;누가 이 메서드를 불렀는지&quot;가 보입니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1</div><pre><code class="language-java" data-code="log.info(&quot;호출 경로&quot;, new Throwable());">log<span class="token punctuation">.</span><span class="token property">info</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">호출 경로</span><span class="token string">"</span><span class="token punctuation">,</span> <span class="token keyword">new</span> Throwable<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span></code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14</div><pre><code data-code="INFO c.n.b.c.handler.GlobalExceptionHandler : 호출 경로
+
+java.lang.Throwable
+	at com.newtenco.blog.core.handler.GlobalExceptionHandler.exApi(GlobalExceptionHandler.java:16)
+	...
+	at org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver.doResolveHandlerMethodException(ExceptionHandlerExceptionResolver.java:460)
+	at org.springframework.web.servlet.handler.AbstractHandlerMethodExceptionResolver.doResolveException(AbstractHandlerMethodExceptionResolver.java:72)
+	at org.springframework.web.servlet.handler.AbstractHandlerExceptionResolver.resolveException(AbstractHandlerExceptionResolver.java:176)
+	at org.springframework.web.servlet.handler.HandlerExceptionResolverComposite.resolveException(HandlerExceptionResolverComposite.java:78)
+	at org.springframework.web.servlet.DispatcherServlet.processHandlerException(DispatcherServlet.java:1227)
+	at org.springframework.web.servlet.DispatcherServlet.processDispatchResult(DispatcherServlet.java:1035)
+	at org.springframework.web.servlet.DispatcherServlet.doDispatch(DispatcherServlet.java:980)
+	at org.springframework.web.servlet.DispatcherServlet.doService(DispatcherServlet.java:866)
+	...">INFO c.n.b.c.handler.GlobalExceptionHandler : 호출 경로
+
+java.lang.Throwable
+	at com.newtenco.blog.core.handler.GlobalExceptionHandler.exApi(GlobalExceptionHandler.java:16)
+	...
+	at org.springframework.web.servlet.mvc.method.annotation.ExceptionHandlerExceptionResolver.doResolveHandlerMethodException(ExceptionHandlerExceptionResolver.java:460)
+	at org.springframework.web.servlet.handler.AbstractHandlerMethodExceptionResolver.doResolveException(AbstractHandlerMethodExceptionResolver.java:72)
+	at org.springframework.web.servlet.handler.AbstractHandlerExceptionResolver.resolveException(AbstractHandlerExceptionResolver.java:176)
+	at org.springframework.web.servlet.handler.HandlerExceptionResolverComposite.resolveException(HandlerExceptionResolverComposite.java:78)
+	at org.springframework.web.servlet.DispatcherServlet.processHandlerException(DispatcherServlet.java:1227)
+	at org.springframework.web.servlet.DispatcherServlet.processDispatchResult(DispatcherServlet.java:1035)
+	at org.springframework.web.servlet.DispatcherServlet.doDispatch(DispatcherServlet.java:980)
+	at org.springframework.web.servlet.DispatcherServlet.doService(DispatcherServlet.java:866)
+	...</code></pre></div></div>
+<p>각 줄의 끝에 붙는 jar 이름은 지웠습니다. 스택 트레이스는 아래에서 위로 읽습니다. <code>DispatcherServlet.doDispatch()</code>가 요청을 처리하다 예외를 만나면 <code>processHandlerException()</code>을 부릅니다. 이 메서드는 예외를 직접 처리하지 않고, <code>HandlerExceptionResolver</code>라는 객체들에게 차례로 &quot;이 예외를 처리할 수 있느냐&quot;고 묻습니다. 그중 <code>ExceptionHandlerExceptionResolver</code>가 <code>@RestControllerAdvice</code> 클래스에서 예외 타입에 맞는 <code>@ExceptionHandler</code> 메서드를 찾아 실행합니다. 2.2에서 본 WARN <code>Resolved [...]</code> 줄도 이 객체가 남긴 것입니다. 확인했으면 넣은 한 줄은 지웁니다.</p>
+<p><code>HandlerExceptionResolver</code>는 &quot;예외를 받아 응답으로 바꿀 수 있으면 바꾸는&quot; 객체의 인터페이스입니다. Spring Boot가 <code>DispatcherServlet</code>에 넣어 두는 목록을 실행 중에 꺼내 보면 다음 순서입니다(확인용 코드는 싣지 않았습니다).</p>
+<table>
+<thead>
+<tr>
+<th>순서</th>
+<th>HandlerExceptionResolver</th>
+<th>하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>DefaultErrorAttributes</code></td>
+<td>예외를 요청에 기록만 하고 처리하지 않는다. 기본 오류 응답을 만들 때 쓴다</td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>ExceptionHandlerExceptionResolver</code></td>
+<td><code>@ExceptionHandler</code> 메서드를 찾아 실행한다</td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>ResponseStatusExceptionResolver</code></td>
+<td><code>@ResponseStatus</code>가 붙은 예외 등을 처리한다. 이 책에서는 쓰지 않는다</td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>DefaultHandlerExceptionResolver</code></td>
+<td>Spring MVC가 정한 예외(지원하지 않는 메서드 등)에 상태 코드를 정해 오류 처리로 넘긴다</td>
+</tr>
+</tbody>
+</table>
+<p>2~4번은 하나로 묶여(<code>HandlerExceptionResolverComposite</code>) 이 순서대로 불립니다. 앞의 객체가 처리하면 뒤의 객체에는 묻지 않습니다.</p>
+<figure class="book-figure" id="fig-06-1"><div class="figure-scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 470" role="img" aria-label="Service에서 던진 예외가 Controller를 지나 DispatcherServlet에 닿으면, DispatcherServlet이 HandlerExceptionResolver 목록에 차례로 처리를 맡긴다. 목록의 두 번째(첫 번째 DefaultErrorAttributes는 기록만 한다) ExceptionHandlerExceptionResolver가 @ExceptionHandler 메서드를 실행해 Resp 응답을 만든다. DefaultHandlerExceptionResolver가 처리한 예외와 아무도 처리하지 못한 예외는 /error의 기본 오류 응답이 된다">
+  <defs>
+    <marker id="fig-06-1-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" class="f-arrowhead"/>
+    </marker>
+  </defs>
+
+  <text x="10" y="22" class="f-sub">처리 메서드를 찾아 부르는 것은 DispatcherServlet이 아니라 HandlerExceptionResolver다</text>
+
+  <!-- 1단: 예외가 올라가는 길 -->
+  <rect x="10" y="40" width="200" height="64" rx="10" class="f-box"/>
+  <text x="110" y="66" text-anchor="middle" class="f-title">BoardService</text>
+  <text x="110" y="90" text-anchor="middle" class="f-code">throw ApiException</text>
+
+  <line x1="212" y1="72" x2="266" y2="72" class="f-line" marker-end="url(#fig-06-1-arrow)"/>
+
+  <rect x="270" y="40" width="200" height="64" rx="10" class="f-box"/>
+  <text x="370" y="66" text-anchor="middle" class="f-title">BoardController</text>
+  <text x="370" y="90" text-anchor="middle" class="f-sub">잡지 않고 그대로 통과</text>
+
+  <line x1="472" y1="72" x2="526" y2="72" class="f-line" marker-end="url(#fig-06-1-arrow)"/>
+
+  <rect x="530" y="40" width="220" height="64" rx="10" class="f-box f-box--accent"/>
+  <text x="640" y="66" text-anchor="middle" class="f-title">DispatcherServlet</text>
+  <text x="640" y="90" text-anchor="middle" class="f-code">processHandlerException()</text>
+
+  <line x1="640" y1="106" x2="640" y2="140" class="f-line f-line--accent" marker-end="url(#fig-06-1-arrow)"/>
+  <text x="652" y="128" class="f-label">처리를 맡긴다</text>
+
+  <!-- 2단: HandlerExceptionResolver 목록 -->
+  <rect x="10" y="144" width="740" height="198" rx="12" class="f-card"/>
+  <text x="26" y="170" class="f-key">HandlerExceptionResolver 목록(3.3 표의 2~4번): 앞에서부터 묻고, 누군가 처리하면 멈춘다</text>
+
+  <rect x="26" y="184" width="290" height="42" rx="8" class="f-box f-box--accent"/>
+  <text x="40" y="210" class="f-code">② ExceptionHandlerExceptionResolver</text>
+  <line x1="318" y1="205" x2="356" y2="205" class="f-line f-line--accent" marker-end="url(#fig-06-1-arrow)"/>
+  <text x="362" y="201" class="f-sub">@RestControllerAdvice의 @ExceptionHandler 메서드를</text>
+  <text x="362" y="219" class="f-sub">찾아 실행한다 → 이 장에서 만드는 Resp 응답</text>
+
+  <rect x="26" y="236" width="290" height="42" rx="8" class="f-box"/>
+  <text x="40" y="262" class="f-code">③ ResponseStatusExceptionResolver</text>
+  <line x1="318" y1="257" x2="356" y2="257" class="f-line" marker-end="url(#fig-06-1-arrow)"/>
+  <text x="362" y="262" class="f-sub f-muted">@ResponseStatus가 붙은 예외 등 (이 책은 쓰지 않음)</text>
+
+  <rect x="26" y="288" width="290" height="42" rx="8" class="f-box"/>
+  <text x="40" y="314" class="f-code">④ DefaultHandlerExceptionResolver</text>
+  <line x1="318" y1="309" x2="356" y2="309" class="f-line" marker-end="url(#fig-06-1-arrow)"/>
+  <text x="362" y="305" class="f-sub">Spring이 정한 예외(405, 400 등)에 상태 코드를</text>
+  <text x="362" y="323" class="f-sub">정하고 sendError()로 오류 처리에 넘긴다</text>
+
+  <!-- 3단: /error -->
+  <line x1="640" y1="332" x2="640" y2="384" class="f-line" marker-end="url(#fig-06-1-arrow)"/>
+  <rect x="440" y="388" width="310" height="68" rx="10" class="f-box"/>
+  <text x="595" y="414" text-anchor="middle" class="f-code">/error (BasicErrorController)</text>
+  <text x="595" y="438" text-anchor="middle" class="f-sub">Spring Boot 기본 오류 응답(1장 4.3의 모양)</text>
+
+  <text x="10" y="408" class="f-sub">셋 다 처리하지 못한 예외는 서블릿 컨테이너(Tomcat)까지</text>
+  <text x="10" y="428" class="f-sub">올라가 ERROR 로그를 남기고, 역시 /error로 간다</text>
+  <line x1="372" y1="422" x2="436" y2="422" class="f-line" marker-end="url(#fig-06-1-arrow)"/>
+</svg></div><figcaption>예외가 응답이 되기까지</figcaption></figure>
+<p>1.3에서 처리 메서드가 없을 때를 다시 보면, <code>NoSuchElementException</code>은 어느 객체도 처리하지 못해 서블릿 컨테이너인 Tomcat까지 올라갔습니다. 그래서 로그의 로거 이름이 Tomcat의 것(<code>o.a.c.c.C...[dispatcherServlet]</code>)이었고, 응답은 Spring Boot가 <code>/error</code> 주소에 준비해 둔 기본 오류 응답이었습니다. 이제는 2번이 처리 메서드를 불러 예외를 처리하므로 Tomcat까지 가지 않습니다.</p>
+<h3>4. Spring이 던지는 예외의 상태 코드 지키기</h3>
+<h4>4.1 처리 메서드가 바꿔 버린 상태 코드</h4>
+<p>이번에는 Controller가 없는 주소를 요청합니다. 1장에서 만들었다가 3장에서 지운 <code>/api/hello</code>입니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code class="language-http" data-code="GET /api/hello HTTP/1.1
+Host: localhost:8080"><span class="token function">GET</span> <span class="token namespace">/api/hello</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11</div><pre><code data-code="HTTP/1.1 500 
+Content-Type: application/json
+
+{
+  &quot;status&quot;: 500,
+  &quot;msg&quot;: &quot;서버에 문제가 생겼습니다. 관리자에게 문의하세요&quot;,
+  &quot;body&quot;: {
+    &quot;code&quot;: &quot;INTERNAL_ERROR&quot;,
+    &quot;errors&quot;: []
+  }
+}">HTTP/1.1 500 
+Content-Type: application/json
+
+{
+  "status": 500,
+  "msg": "서버에 문제가 생겼습니다. 관리자에게 문의하세요",
+  "body": {
+    "code": "INTERNAL_ERROR",
+    "errors": []
+  }
+}</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5</div><pre><code data-code="ERROR c.n.b.c.handler.GlobalExceptionHandler : 예상하지 못한 오류
+
+org.springframework.web.servlet.resource.NoResourceFoundException: No static resource api/hello for request &#x27;/api/hello&#x27;.
+...
+WARN .m.m.a.ExceptionHandlerExceptionResolver : Resolved [org.springframework.web.servlet.resource.NoResourceFoundException: No static resource api/hello for request &#x27;/api/hello&#x27;.]">ERROR c.n.b.c.handler.GlobalExceptionHandler : 예상하지 못한 오류
+
+org.springframework.web.servlet.resource.NoResourceFoundException: No static resource api/hello for request '/api/hello'.
+...
+WARN .m.m.a.ExceptionHandlerExceptionResolver : Resolved [org.springframework.web.servlet.resource.NoResourceFoundException: No static resource api/hello for request '/api/hello'.]</code></pre></div></div>
+<p>모양은 맞췄지만 상태 코드가 이상합니다. 없는 주소는 클라이언트의 실수이니 404가 맞고, 1장 4.3에서도 404가 왔습니다. 그런데 500이 오고 서버 로그에는 ERROR 로그와 스택 트레이스까지 쌓였습니다. 2절에서 <code>Exception</code> 처리 메서드를 넣은 뒤로 생긴 일입니다. 같은 일이 다른 요청에서도 일어납니다.</p>
+<table>
+<thead>
+<tr>
+<th>요청</th>
+<th>예외</th>
+<th>처리 메서드를 넣기 전</th>
+<th>예제 6-5 이후</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>GET /api/hello</code></td>
+<td><code>NoResourceFoundException</code></td>
+<td>404</td>
+<td>500</td>
+</tr>
+<tr>
+<td><code>PUT /api/boards</code></td>
+<td><code>HttpRequestMethodNotSupportedException</code></td>
+<td>405</td>
+<td>500</td>
+</tr>
+<tr>
+<td><code>GET /api/boards/abc</code></td>
+<td><code>MethodArgumentTypeMismatchException</code></td>
+<td>400</td>
+<td>500</td>
+</tr>
+</tbody>
+</table>
+<p>세 예외는 Spring MVC가 요청을 처리하다 던지는 예외입니다. 처리 메서드를 넣기 전에 이 예외들을 누가 처리했는지는, 1.3을 실행할 때 함께 남은 서버 로그에서 볼 수 있습니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code data-code="WARN .w.s.m.s.DefaultHandlerExceptionResolver : Resolved [org.springframework.web.HttpRequestMethodNotSupportedException: Request method &#x27;PUT&#x27; is not supported]
+WARN .w.s.m.s.DefaultHandlerExceptionResolver : Resolved [org.springframework.web.method.annotation.MethodArgumentTypeMismatchException: Method parameter &#x27;id&#x27;: Failed to convert value of type &#x27;java.lang.String&#x27; to required type &#x27;java.lang.Integer&#x27;; For input string: &quot;abc&quot;]">WARN .w.s.m.s.DefaultHandlerExceptionResolver : Resolved [org.springframework.web.HttpRequestMethodNotSupportedException: Request method 'PUT' is not supported]
+WARN .w.s.m.s.DefaultHandlerExceptionResolver : Resolved [org.springframework.web.method.annotation.MethodArgumentTypeMismatchException: Method parameter 'id': Failed to convert value of type 'java.lang.String' to required type 'java.lang.Integer'; For input string: "abc"]</code></pre></div></div>
+<p>3.3 표의 4번 <code>DefaultHandlerExceptionResolver</code>가 405와 400을 정해 처리했습니다(404는 로그를 남기지 않고 처리합니다). 그런데 이제는 그 앞의 2번 <code>ExceptionHandlerExceptionResolver</code>가 <code>Exception</code> 처리 메서드로 모든 예외를 먼저 받아 버리므로 4번까지 차례가 오지 않습니다. <code>Exception</code>을 받는 처리 메서드를 두면, Spring이 알아서 정하던 상태 코드까지 우리가 정해야 한다는 뜻입니다.</p>
+<h4>4.2 ErrorResponse</h4>
+<p>Spring MVC가 던지는 예외 가운데 상당수는 <code>ErrorResponse</code> 인터페이스를 구현합니다. <code>ErrorResponse</code>는 &quot;이 예외는 응답할 상태 코드를 알고 있다&quot;는 표시이고, <code>getStatusCode()</code>로 그 상태 코드를, <code>getHeaders()</code>로 함께 보낼 응답 헤더를 꺼낼 수 있습니다. 4.1 표의 앞의 둘, <code>NoResourceFoundException</code>(404)과 <code>HttpRequestMethodNotSupportedException</code>(405)이 <code>ErrorResponse</code>를 구현합니다. 세 번째 <code>MethodArgumentTypeMismatchException</code>은 구현하지 않습니다.</p>
+<p>그래서 <code>Exception</code> 처리 메서드 안에서 예외가 <code>ErrorResponse</code>인지 먼저 확인하고, 그 상태 코드에 맞는 <code>ErrorCode</code>로 응답합니다. 상태 코드만으로 고르므로 예외 클래스 이름을 하나하나 적지 않아도 되고, 같은 상태의 다른 Spring 예외도 함께 처리됩니다. 5장 2.3에서 정한 대로 <code>msg</code>는 늘 사용자에게 보여 줘도 되는 한국어 문장이어야 하므로, 상태 코드마다 <code>ErrorCode</code>에 코드를 하나씩 둡니다.</p>
+<table>
+<thead>
+<tr>
+<th>코드</th>
+<th>HTTP 상태</th>
+<th>기본 메시지</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>API_NOT_FOUND</code></td>
+<td>404</td>
+<td>요청한 주소를 찾을 수 없습니다</td>
+</tr>
+<tr>
+<td><code>METHOD_NOT_ALLOWED</code></td>
+<td>405</td>
+<td>지원하지 않는 요청 방식입니다</td>
+</tr>
+</tbody>
+</table>
+<p><code>API_NOT_FOUND</code>는 <code>BOARD_NOT_FOUND</code>와 같은 404이지만 코드를 나눴습니다. 없는 글은 화면이 &quot;삭제되었거나 없는 글&quot;로 안내하면 되지만, 없는 주소는 화면 코드의 버그라서 클라이언트가 다르게 처리해야 하기 때문입니다(5장 4.3 규칙 1). 코드를 더했으니 <code>ErrorCode</code> 전체를 다시 보입니다.</p>
+<p><strong>예제 6-9 — Spring 기본 오류용 코드 더하기</strong></p>
+<p><strong>이어서:</strong> 예제 5-3</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/core/util/ErrorCode.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19</div><pre><code class="language-java" data-code="package com.newtenco.blog.core.util;
+
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+
+@Getter
+@RequiredArgsConstructor
+public enum ErrorCode {
+
+    INVALID_INPUT(HttpStatus.BAD_REQUEST, &quot;입력값을 확인해주세요&quot;),
+    API_NOT_FOUND(HttpStatus.NOT_FOUND, &quot;요청한 주소를 찾을 수 없습니다&quot;),
+    METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, &quot;지원하지 않는 요청 방식입니다&quot;),
+    BOARD_NOT_FOUND(HttpStatus.NOT_FOUND, &quot;게시글을 찾을 수 없습니다&quot;),
+    INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, &quot;서버에 문제가 생겼습니다. 관리자에게 문의하세요&quot;);
+
+    private final HttpStatus status;
+    private final String message;
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.core.util</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">lombok.Getter</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">lombok.RequiredArgsConstructor</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.http.HttpStatus</span><span class="token punctuation">;</span>
+
+<span class="token annotation punctuation">@Getter</span>
+<span class="token annotation punctuation">@RequiredArgsConstructor</span>
+<span class="token keyword">public</span> <span class="token keyword">enum</span> ErrorCode <span class="token punctuation">{</span>
+
+    INVALID_INPUT<span class="token punctuation">(</span>HttpStatus<span class="token punctuation">.</span><span class="token property">BAD_REQUEST</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">입력값을 확인해주세요</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">,</span>
+    API_NOT_FOUND<span class="token punctuation">(</span>HttpStatus<span class="token punctuation">.</span><span class="token property">NOT_FOUND</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">요청한 주소를 찾을 수 없습니다</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">,</span>
+    METHOD_NOT_ALLOWED<span class="token punctuation">(</span>HttpStatus<span class="token punctuation">.</span><span class="token property">METHOD_NOT_ALLOWED</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">지원하지 않는 요청 방식입니다</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">,</span>
+    BOARD_NOT_FOUND<span class="token punctuation">(</span>HttpStatus<span class="token punctuation">.</span><span class="token property">NOT_FOUND</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">게시글을 찾을 수 없습니다</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">,</span>
+    INTERNAL_ERROR<span class="token punctuation">(</span>HttpStatus<span class="token punctuation">.</span><span class="token property">INTERNAL_SERVER_ERROR</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">서버에 문제가 생겼습니다. 관리자에게 문의하세요</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token keyword">private</span> <span class="token keyword">final</span> HttpStatus status<span class="token punctuation">;</span>
+    <span class="token keyword">private</span> <span class="token keyword">final</span> String message<span class="token punctuation">;</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p>처리 메서드는 다음과 같이 바꿉니다. <code>ErrorResponse</code>가 아닌 <code>MethodArgumentTypeMismatchException</code>은 처리 메서드를 따로 두어 Spring의 기본값과 같은 400 <code>INVALID_INPUT</code>으로 응답합니다.</p>
+<p><strong>예제 6-10 — Spring 예외의 상태 코드 지키기</strong></p>
+<p><strong>이어서:</strong> 예제 6-8</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/core/handler/GlobalExceptionHandler.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48</div><pre><code class="language-java" data-code="package com.newtenco.blog.core.handler;
+
+import com.newtenco.blog.core.util.ErrorCode;
+import com.newtenco.blog.core.util.Resp;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.ErrorResponse;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+
+@Slf4j
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    @ExceptionHandler(ApiException.class)
+    public ResponseEntity&lt;Resp&lt;Resp.ErrorBody&gt;&gt; exApi(ApiException e) {
+        return Resp.fail(e.getErrorCode());
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity&lt;Resp&lt;Resp.ErrorBody&gt;&gt; exTypeMismatch(MethodArgumentTypeMismatchException e) {
+        return Resp.fail(ErrorCode.INVALID_INPUT);
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity&lt;Resp&lt;Resp.ErrorBody&gt;&gt; exUnknown(Exception e) {
+        if (e instanceof ErrorResponse er) {
+            ErrorCode errorCode = toErrorCode(er.getStatusCode());
+            if (errorCode != null) {
+                ResponseEntity&lt;Resp&lt;Resp.ErrorBody&gt;&gt; response = Resp.fail(errorCode);
+                return new ResponseEntity&lt;&gt;(response.getBody(), er.getHeaders(), response.getStatusCode());
+            }
+        }
+        log.error(&quot;예상하지 못한 오류&quot;, e);
+        return Resp.fail(ErrorCode.INTERNAL_ERROR);
+    }
+
+    // Spring이 정해 둔 상태 코드에 맞는 ErrorCode. 아직 코드를 정하지 않은 상태면 null
+    private ErrorCode toErrorCode(HttpStatusCode status) {
+        return switch (status.value()) {
+            case 404 -&gt; ErrorCode.API_NOT_FOUND;
+            case 405 -&gt; ErrorCode.METHOD_NOT_ALLOWED;
+            default -&gt; null;
+        };
+    }
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.core.handler</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.util.ErrorCode</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.util.Resp</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">lombok.extern.slf4j.Slf4j</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.http.HttpStatusCode</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.http.ResponseEntity</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.ErrorResponse</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.bind.annotation.ExceptionHandler</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.bind.annotation.RestControllerAdvice</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.method.annotation.MethodArgumentTypeMismatchException</span><span class="token punctuation">;</span>
+
+<span class="token annotation punctuation">@Slf4j</span>
+<span class="token annotation punctuation">@RestControllerAdvice</span>
+<span class="token keyword">public</span> <span class="token keyword">class</span> <span class="token class-name">GlobalExceptionHandler</span> <span class="token punctuation">{</span>
+
+    <span class="token annotation punctuation">@ExceptionHandler</span><span class="token punctuation">(</span>ApiException<span class="token punctuation">.</span><span class="token property">class</span><span class="token punctuation">)</span>
+    <span class="token keyword">public</span> ResponseEntity<span class="token operator">&lt;</span>Resp<span class="token operator">&lt;</span>Resp<span class="token punctuation">.</span><span class="token property">ErrorBody</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span> <span class="token function">exApi</span><span class="token punctuation">(</span>ApiException e<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token keyword">return</span> Resp<span class="token punctuation">.</span><span class="token property">fail</span><span class="token punctuation">(</span>e<span class="token punctuation">.</span><span class="token property">getErrorCode</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token annotation punctuation">@ExceptionHandler</span><span class="token punctuation">(</span>MethodArgumentTypeMismatchException<span class="token punctuation">.</span><span class="token property">class</span><span class="token punctuation">)</span>
+    <span class="token keyword">public</span> ResponseEntity<span class="token operator">&lt;</span>Resp<span class="token operator">&lt;</span>Resp<span class="token punctuation">.</span><span class="token property">ErrorBody</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span> <span class="token function">exTypeMismatch</span><span class="token punctuation">(</span>MethodArgumentTypeMismatchException e<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token keyword">return</span> Resp<span class="token punctuation">.</span><span class="token property">fail</span><span class="token punctuation">(</span>ErrorCode<span class="token punctuation">.</span><span class="token property">INVALID_INPUT</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token annotation punctuation">@ExceptionHandler</span><span class="token punctuation">(</span>Exception<span class="token punctuation">.</span><span class="token property">class</span><span class="token punctuation">)</span>
+    <span class="token keyword">public</span> ResponseEntity<span class="token operator">&lt;</span>Resp<span class="token operator">&lt;</span>Resp<span class="token punctuation">.</span><span class="token property">ErrorBody</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span> <span class="token function">exUnknown</span><span class="token punctuation">(</span>Exception e<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token keyword">if</span> <span class="token punctuation">(</span>e <span class="token keyword">instanceof</span> ErrorResponse er<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+            ErrorCode errorCode <span class="token operator">=</span> toErrorCode<span class="token punctuation">(</span>er<span class="token punctuation">.</span><span class="token property">getStatusCode</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token keyword">if</span> <span class="token punctuation">(</span>errorCode <span class="token operator">!</span><span class="token operator">=</span> <span class="token keyword">null</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+                ResponseEntity<span class="token operator">&lt;</span>Resp<span class="token operator">&lt;</span>Resp<span class="token punctuation">.</span><span class="token property">ErrorBody</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span> response <span class="token operator">=</span> Resp<span class="token punctuation">.</span><span class="token property">fail</span><span class="token punctuation">(</span>errorCode<span class="token punctuation">)</span><span class="token punctuation">;</span>
+                <span class="token keyword">return</span> <span class="token keyword">new</span> ResponseEntity<span class="token operator">&lt;</span><span class="token operator">&gt;</span><span class="token punctuation">(</span>response<span class="token punctuation">.</span><span class="token property">getBody</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">,</span> er<span class="token punctuation">.</span><span class="token property">getHeaders</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">,</span> response<span class="token punctuation">.</span><span class="token property">getStatusCode</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+        <span class="token punctuation">}</span>
+        log<span class="token punctuation">.</span><span class="token property">error</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">예상하지 못한 오류</span><span class="token string">"</span><span class="token punctuation">,</span> e<span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token keyword">return</span> Resp<span class="token punctuation">.</span><span class="token property">fail</span><span class="token punctuation">(</span>ErrorCode<span class="token punctuation">.</span><span class="token property">INTERNAL_ERROR</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// Spring이 정해 둔 상태 코드에 맞는 ErrorCode. 아직 코드를 정하지 않은 상태면 null</span>
+    <span class="token keyword">private</span> ErrorCode <span class="token function">toErrorCode</span><span class="token punctuation">(</span>HttpStatusCode status<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token keyword">return</span> <span class="token keyword">switch</span> <span class="token punctuation">(</span>status<span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+            <span class="token keyword">case</span> <span class="token number">404</span> <span class="token operator">-</span><span class="token operator">&gt;</span> ErrorCode<span class="token punctuation">.</span><span class="token property">API_NOT_FOUND</span><span class="token punctuation">;</span>
+            <span class="token keyword">case</span> <span class="token number">405</span> <span class="token operator">-</span><span class="token operator">&gt;</span> ErrorCode<span class="token punctuation">.</span><span class="token property">METHOD_NOT_ALLOWED</span><span class="token punctuation">;</span>
+            <span class="token keyword">default</span> <span class="token operator">-</span><span class="token operator">&gt;</span> <span class="token keyword">null</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p><code>exUnknown()</code>을 위에서부터 읽어 봅니다.</p>
+<p><code>e instanceof ErrorResponse er</code>는 Java 16부터 쓸 수 있는 패턴 매칭으로, 타입 확인과 형변환을 한 번에 합니다. 예외가 <code>ErrorResponse</code>이면 <code>er</code>라는 이름으로 그 메서드를 부를 수 있습니다. <code>ErrorResponse</code>는 예외 클래스가 아니라 인터페이스라서 <code>@ExceptionHandler(ErrorResponse.class)</code>처럼 처리 메서드를 따로 둘 수 없습니다. 그래서 <code>Exception</code> 처리 메서드 안에서 확인합니다.</p>
+<p><code>toErrorCode()</code>는 상태 코드를 보고 <code>ErrorCode</code>를 고릅니다. <code>switch</code>의 <code>-&gt;</code>는 Java 14부터 쓸 수 있는 형식으로, 맞는 줄의 값을 그대로 돌려줍니다. 코드를 정하지 않은 상태 코드면 <code>null</code>을 돌려주고, 그 예외는 아래로 내려가 예상하지 못한 오류처럼 500과 ERROR 로그로 처리됩니다. 그런 로그를 발견하면 그때 <code>ErrorCode</code>에 코드를 더하고 <code>case</code>를 한 줄 더합니다. 10장(지원하지 않는 본문 형식), 11장(필수 파라미터 누락), 22장(파일 크기 초과)에서 이렇게 늘립니다. 다만 11장의 입력값 검증 예외는 어느 칸이 왜 틀렸는지 응답에 담아야 하므로 <code>case</code>가 아니라 전용 처리 메서드로 받습니다.</p>
+<p>응답을 만드는 두 줄은 <code>Resp.fail()</code>이 만든 응답에서 본문과 상태 코드를 꺼내고, 헤더만 예외가 가진 것(<code>er.getHeaders()</code>)으로 채워 새 <code>ResponseEntity</code>를 만듭니다. 405 응답에는 그 주소에 쓸 수 있는 메서드를 알리는 <code>Allow</code> 헤더가 있어야 하는데(1장 4.3), 이 헤더를 예외가 들고 있기 때문입니다. <code>return Resp.fail(errorCode);</code>만 쓰면 상태와 본문은 같지만 <code>Allow</code> 헤더가 빠집니다.</p>
+<p>서버를 다시 띄우고 4.1 표의 세 요청을 다시 보냅니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code class="language-http" data-code="GET /api/hello HTTP/1.1
+Host: localhost:8080"><span class="token function">GET</span> <span class="token namespace">/api/hello</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11</div><pre><code data-code="HTTP/1.1 404 
+Content-Type: application/json
+
+{
+  &quot;status&quot;: 404,
+  &quot;msg&quot;: &quot;요청한 주소를 찾을 수 없습니다&quot;,
+  &quot;body&quot;: {
+    &quot;code&quot;: &quot;API_NOT_FOUND&quot;,
+    &quot;errors&quot;: []
+  }
+}">HTTP/1.1 404 
+Content-Type: application/json
+
+{
+  "status": 404,
+  "msg": "요청한 주소를 찾을 수 없습니다",
+  "body": {
+    "code": "API_NOT_FOUND",
+    "errors": []
+  }
+}</code></pre></div></div>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code class="language-http" data-code="PUT /api/boards HTTP/1.1
+Host: localhost:8080"><span class="token function">PUT</span> <span class="token namespace">/api/boards</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12</div><pre><code data-code="HTTP/1.1 405 
+Allow: GET
+Content-Type: application/json
+
+{
+  &quot;status&quot;: 405,
+  &quot;msg&quot;: &quot;지원하지 않는 요청 방식입니다&quot;,
+  &quot;body&quot;: {
+    &quot;code&quot;: &quot;METHOD_NOT_ALLOWED&quot;,
+    &quot;errors&quot;: []
+  }
+}">HTTP/1.1 405 
+Allow: GET
+Content-Type: application/json
+
+{
+  "status": 405,
+  "msg": "지원하지 않는 요청 방식입니다",
+  "body": {
+    "code": "METHOD_NOT_ALLOWED",
+    "errors": []
+  }
+}</code></pre></div></div>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code class="language-http" data-code="GET /api/boards/abc HTTP/1.1
+Host: localhost:8080"><span class="token function">GET</span> <span class="token namespace">/api/boards/abc</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11</div><pre><code data-code="HTTP/1.1 400 
+Content-Type: application/json
+
+{
+  &quot;status&quot;: 400,
+  &quot;msg&quot;: &quot;입력값을 확인해주세요&quot;,
+  &quot;body&quot;: {
+    &quot;code&quot;: &quot;INVALID_INPUT&quot;,
+    &quot;errors&quot;: []
+  }
+}">HTTP/1.1 400 
+Content-Type: application/json
+
+{
+  "status": 400,
+  "msg": "입력값을 확인해주세요",
+  "body": {
+    "code": "INVALID_INPUT",
+    "errors": []
+  }
+}</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3</div><pre><code data-code="WARN .m.m.a.ExceptionHandlerExceptionResolver : Resolved [org.springframework.web.servlet.resource.NoResourceFoundException: No static resource api/hello for request &#x27;/api/hello&#x27;.]
+WARN .m.m.a.ExceptionHandlerExceptionResolver : Resolved [org.springframework.web.HttpRequestMethodNotSupportedException: Request method &#x27;PUT&#x27; is not supported]
+WARN .m.m.a.ExceptionHandlerExceptionResolver : Resolved [org.springframework.web.method.annotation.MethodArgumentTypeMismatchException: Method parameter &#x27;id&#x27;: Failed to convert value of type &#x27;java.lang.String&#x27; to required type &#x27;java.lang.Integer&#x27;; For input string: &quot;abc&quot;]">WARN .m.m.a.ExceptionHandlerExceptionResolver : Resolved [org.springframework.web.servlet.resource.NoResourceFoundException: No static resource api/hello for request '/api/hello'.]
+WARN .m.m.a.ExceptionHandlerExceptionResolver : Resolved [org.springframework.web.HttpRequestMethodNotSupportedException: Request method 'PUT' is not supported]
+WARN .m.m.a.ExceptionHandlerExceptionResolver : Resolved [org.springframework.web.method.annotation.MethodArgumentTypeMismatchException: Method parameter 'id': Failed to convert value of type 'java.lang.String' to required type 'java.lang.Integer'; For input string: "abc"]</code></pre></div></div>
+<p>세 요청 모두 처리 메서드를 넣기 전의 상태 코드(404, 405, 400)로 돌아왔고, 405에는 <code>Allow: GET</code>도 붙었습니다. 본문은 모두 <code>Resp</code> 모양이고 <code>msg</code>는 <code>ErrorCode</code>의 한국어 메시지입니다. 서버 로그에는 ERROR 로그 없이 WARN 한 줄씩만 남았습니다. <code>GET /api/boards/1</code>과 <code>GET /api/boards/100</code>은 1.3, 3.2와 같은 200, 404 응답을 받습니다.</p>
+<aside class="callout callout--note"><p class="callout__title">참고</p>
+<p>성공 응답의 <code>Content-Type</code>은 <code>application/json;charset=UTF-8</code>인데, 이 장의 실패 응답에는 <code>charset=UTF-8</code>이 붙지 않았습니다. <code>DispatcherServlet</code>이 예외 처리를 맡기기 전에 성공 응답용으로 정해 둔 <code>Content-Type</code>을 지우고, 처리 메서드의 응답을 쓸 때 <code>application/json</code>만 다시 정하기 때문입니다. 본문은 그대로 UTF-8로 쓰이고 JSON은 UTF-8이 기본이라, 이 장의 캡처처럼 한글은 깨지지 않습니다.</p>
+</aside>
+<h4>4.3 예외가 응답이 되는 네 갈래</h4>
+<p>이제 Controller 밖으로 나온 예외는 다음 네 갈래 가운데 하나로 응답이 됩니다.</p>
+<table>
+<thead>
+<tr>
+<th>예외</th>
+<th>처리 메서드</th>
+<th>응답</th>
+<th>ERROR 로그</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>직접 던진 <code>ApiException</code></td>
+<td><code>exApi()</code></td>
+<td>던질 때 고른 <code>ErrorCode</code>(예: 404 <code>BOARD_NOT_FOUND</code>)</td>
+<td>남기지 않음</td>
+</tr>
+<tr>
+<td>주소의 값을 바꾸지 못함 <code>MethodArgumentTypeMismatchException</code></td>
+<td><code>exTypeMismatch()</code></td>
+<td>400 <code>INVALID_INPUT</code></td>
+<td>남기지 않음</td>
+</tr>
+<tr>
+<td>코드를 정한 상태의 <code>ErrorResponse</code></td>
+<td><code>exUnknown()</code></td>
+<td>404 <code>API_NOT_FOUND</code>, 405 <code>METHOD_NOT_ALLOWED</code>(예외의 헤더 포함)</td>
+<td>남기지 않음</td>
+</tr>
+<tr>
+<td>그 밖의 예외</td>
+<td><code>exUnknown()</code></td>
+<td>500 <code>INTERNAL_ERROR</code></td>
+<td>남김</td>
+</tr>
+</tbody>
+</table>
+<figure class="book-figure" id="fig-06-2"><div class="figure-scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 380" role="img" aria-label="GlobalExceptionHandler는 예외 타입에 가장 가까운 처리 메서드를 고른다. ApiException은 exApi가 예외에 담긴 ErrorCode로, 타입 변환 실패는 exTypeMismatch가 INVALID_INPUT으로 응답한다. 나머지는 exUnknown이 받아 ErrorResponse이고 코드를 정한 상태면 API_NOT_FOUND나 METHOD_NOT_ALLOWED로, 그 밖에는 로그를 남기고 INTERNAL_ERROR로 응답한다">
+  <defs>
+    <marker id="fig-06-2-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" class="f-arrowhead"/>
+    </marker>
+  </defs>
+
+  <text x="10" y="22" class="f-sub">예외 타입에 가장 가까운 처리 메서드가 받는다. 모든 응답은 ErrorCode 하나에서 나온다</text>
+
+  <!-- 던져진 예외 -->
+  <rect x="10" y="160" width="130" height="64" rx="10" class="f-box"/>
+  <text x="75" y="187" text-anchor="middle" class="f-title">던져진 예외</text>
+  <text x="75" y="209" text-anchor="middle" class="f-sub">타입을 보고 고른다</text>
+
+  <line x1="142" y1="180" x2="186" y2="76" class="f-line" marker-end="url(#fig-06-2-arrow)"/>
+  <line x1="142" y1="192" x2="186" y2="162" class="f-line" marker-end="url(#fig-06-2-arrow)"/>
+  <line x1="142" y1="206" x2="186" y2="252" class="f-line" marker-end="url(#fig-06-2-arrow)"/>
+
+  <!-- 처리 메서드 -->
+  <rect x="190" y="44" width="250" height="64" rx="10" class="f-box f-box--accent"/>
+  <text x="206" y="70" class="f-code">exApi(ApiException e)</text>
+  <text x="206" y="94" class="f-sub">예외에 담긴 ErrorCode를 꺼낸다</text>
+
+  <rect x="190" y="130" width="250" height="64" rx="10" class="f-box f-box--accent"/>
+  <text x="206" y="156" class="f-code">exTypeMismatch(...)</text>
+  <text x="206" y="180" class="f-sub">주소의 번호를 숫자로 못 바꿈</text>
+
+  <rect x="190" y="220" width="250" height="64" rx="10" class="f-box f-box--accent"/>
+  <text x="206" y="246" class="f-code">exUnknown(Exception e)</text>
+  <text x="206" y="270" class="f-sub">위 둘이 받지 않은 모든 예외</text>
+
+  <!-- 결과 -->
+  <line x1="442" y1="76" x2="486" y2="76" class="f-line f-line--accent" marker-end="url(#fig-06-2-arrow)"/>
+  <rect x="490" y="44" width="260" height="64" rx="10" class="f-box"/>
+  <text x="506" y="70" class="f-code">404 BOARD_NOT_FOUND 등</text>
+  <text x="506" y="94" class="f-sub">던질 때 고른 코드 그대로</text>
+
+  <line x1="442" y1="162" x2="486" y2="162" class="f-line f-line--accent" marker-end="url(#fig-06-2-arrow)"/>
+  <rect x="490" y="130" width="260" height="64" rx="10" class="f-box"/>
+  <text x="506" y="156" class="f-code">400 INVALID_INPUT</text>
+  <text x="506" y="180" class="f-sub">Spring 기본값 400을 그대로 지킨다</text>
+
+  <line x1="442" y1="240" x2="486" y2="240" class="f-line f-line--accent" marker-end="url(#fig-06-2-arrow)"/>
+  <rect x="490" y="208" width="260" height="76" rx="10" class="f-box"/>
+  <text x="506" y="228" class="f-sub">ErrorResponse이고 코드를 정한 상태</text>
+  <text x="506" y="250" class="f-code">404 API_NOT_FOUND</text>
+  <text x="506" y="272" class="f-code">405 METHOD_NOT_ALLOWED</text>
+
+  <line x1="442" y1="266" x2="486" y2="326" class="f-line f-line--accent" marker-end="url(#fig-06-2-arrow)"/>
+  <rect x="490" y="298" width="260" height="70" rx="10" class="f-box f-box--accent"/>
+  <text x="506" y="318" class="f-sub">그 밖의 예외(예상하지 못한 오류)</text>
+  <text x="506" y="340" class="f-code">500 INTERNAL_ERROR</text>
+  <text x="506" y="360" class="f-sub">원인은 log.error로 서버 로그에만</text>
+
+  <text x="10" y="330" class="f-sub">ERROR 로그는 맨 아래 칸만 남긴다</text>
+  <text x="10" y="350" class="f-sub">나머지는 클라이언트가 고칠 실패다</text>
+</svg></div><figcaption>GlobalExceptionHandler가 예외를 나누는 길</figcaption></figure>
+<p>ERROR 로그는 마지막 갈래에서만 남깁니다. 앞의 갈래는 클라이언트가 요청을 고치면 해결되는 실패이고, 마지막 갈래만 서버 코드를 고쳐야 하는 실패입니다(1장 4.2). 그래서 서버 로그의 ERROR는 곧 &quot;개발자가 고칠 일&quot;이 됩니다.</p>
+<p>앞으로 새로운 실패가 생기면 이 표에 맞춰 넣습니다. 서비스 규칙에 어긋나는 실패(이미 있는 유저네임, 남의 글 수정 등)는 <code>ErrorCode</code>에 코드를 더하고 <code>ApiException</code>으로 던집니다. Spring이나 Spring Security가 던지는 예외는 그 장에서 처리 메서드나 <code>toErrorCode()</code>의 <code>case</code>를 더합니다. 어느 쪽이든 응답의 상태, <code>msg</code>, <code>code</code>는 <code>ErrorCode</code> 한 곳에서 나옵니다.</p>
+<p>다음 장에서는 글 목록에 페이징과 제목 검색을 더합니다. 이 장에서 만든 응답들은 8장에서 통합 테스트로 자동으로 확인합니다.</p>
+<nav class="chapter-nav"><button type="button" class="text" data-prev="true" data-href="05.html">← 이전 장</button><span>6 / 25</span><button type="button" class="text" data-next="true" data-href="07.html">다음 장 →</button></nav></section></main></div><script src="../assets/book.js"></script></body></html>

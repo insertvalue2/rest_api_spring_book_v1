@@ -1,0 +1,2124 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>10장. 회원가입과 비밀번호 암호화 · 스프링부트4로배우는 REST API</title><link rel="stylesheet" href="../assets/book.css"><link rel="stylesheet" href="../assets/extra.css"></head><body><div class="reader" data-toc="open"><header class="book-bar"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc">목차</button><span class="book-bar__title">스프링부트4로배우는 REST API</span></header><aside class="toc" id="toc"><p class="caption">목차 / CONTENTS</p><div class="toc-title">스프링부트4로배우는 REST API</div><a href="../index.html" data-chapter="0" title="표지" aria-current="false">표지</a><a href="01.html" data-chapter="1" title="1장. REST API와 프로젝트 준비" aria-current="false">1장. REST API와 프로젝트 준비</a><a href="02.html" data-chapter="2" title="2장. 스프링 핵심 복습" aria-current="false">2장. 스프링 핵심 복습</a><a href="03.html" data-chapter="3" title="3장. JPA 복습" aria-current="false">3장. JPA 복습</a><a href="04.html" data-chapter="4" title="4장. 계층 구조와 DTO" aria-current="false">4장. 계층 구조와 DTO</a><a href="05.html" data-chapter="5" title="5장. 공통 응답 설계" aria-current="false">5장. 공통 응답 설계</a><a href="06.html" data-chapter="6" title="6장. 예외 처리" aria-current="false">6장. 예외 처리</a><a href="07.html" data-chapter="7" title="7장. 페이징과 검색" aria-current="false">7장. 페이징과 검색</a><a href="08.html" data-chapter="8" title="8장. 첫 통합 테스트" aria-current="false">8장. 첫 통합 테스트</a><a href="09.html" data-chapter="9" title="9장. Spring Security 구조" aria-current="false">9장. Spring Security 구조</a><a href="10.html" data-chapter="10" title="10장. 회원가입과 비밀번호 암호화" aria-current="true">10장. 회원가입과 비밀번호 암호화</a><a href="11.html" data-chapter="11" title="11장. 입력값 검증" aria-current="false">11장. 입력값 검증</a><a href="12.html" data-chapter="12" title="12장. JWT 로그인" aria-current="false">12장. JWT 로그인</a><a href="13.html" data-chapter="13" title="13장. 인증 필터와 401·403 공통 응답" aria-current="false">13장. 인증 필터와 401·403 공통 응답</a><a href="14.html" data-chapter="14" title="14장. CORS" aria-current="false">14장. CORS</a><a href="15.html" data-chapter="15" title="15장. 인가" aria-current="false">15장. 인가</a><a href="16.html" data-chapter="16" title="16장. 양방향 연관관계와 댓글" aria-current="false">16장. 양방향 연관관계와 댓글</a><a href="17.html" data-chapter="17" title="17장. 내 글 표시와 내 정보 수정" aria-current="false">17장. 내 글 표시와 내 정보 수정</a><a href="18.html" data-chapter="18" title="18장. 역할 기반 접근 제어" aria-current="false">18장. 역할 기반 접근 제어</a><a href="19.html" data-chapter="19" title="19장. 리프레시 토큰" aria-current="false">19장. 리프레시 토큰</a><a href="20.html" data-chapter="20" title="20장. 보안 점검" aria-current="false">20장. 보안 점검</a><a href="21.html" data-chapter="21" title="21장. 환경 변수와 비밀값" aria-current="false">21장. 환경 변수와 비밀값</a><a href="22.html" data-chapter="22" title="22장. 파일 업로드" aria-current="false">22장. 파일 업로드</a><a href="23.html" data-chapter="23" title="23장. API 문서" aria-current="false">23장. API 문서</a><a href="24.html" data-chapter="24" title="24장. 단위 테스트" aria-current="false">24장. 단위 테스트</a><a href="25.html" data-chapter="25" title="25장. 슬라이스 테스트" aria-current="false">25장. 슬라이스 테스트</a></aside><main class="reading"><section class="chapter" id="chapter-10"><div class="eyebrow">스프링부트4로배우는 REST API / CHAPTER 10</div><span class="chapter-num" aria-hidden="true">10</span><h2>10장. 회원가입과 비밀번호 암호화</h2><p>이 장에서는 첫 번째 쓰기 API인 회원가입 <code>POST /join</code>을 만듭니다. 지금까지는 서버가 데이터를 내보내기만 했는데, 이번에는 클라이언트가 보낸 JSON을 받아 데이터베이스에 저장합니다. 받은 값을 어떤 모양으로 받을지(요청 DTO), 비밀번호를 어떤 형태로 저장할지(BCrypt), 본문이 잘못된 요청에 어떻게 응답할지 차례로 정합니다. 마지막으로 데이터를 바꾸는 테스트를 처음 쓰면서, 테스트가 저장한 데이터를 되돌리는 방법을 실행으로 확인합니다.</p>
+<h3>1. 요청 DTO</h3>
+<h4>1.1 받을 값과 내보낼 값</h4>
+<p>4장에서는 엔티티를 그대로 내보내지 않으려고 응답 DTO를 만들었습니다. 회원가입은 방향이 반대입니다. 클라이언트가 보낸 데이터를 받아야 하고, 받는 데이터의 모양은 요청 DTO로 정합니다. 회원가입에서 받는 값과 내보내는 값은 다음처럼 다릅니다.</p>
+<table>
+<thead>
+<tr>
+<th>값</th>
+<th>회원가입 요청(클라이언트 → 서버)</th>
+<th>회원가입 응답(서버 → 클라이언트)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>id</code></td>
+<td>없음. 데이터베이스가 정한다</td>
+<td>있음</td>
+</tr>
+<tr>
+<td><code>username</code>, <code>email</code></td>
+<td>있음</td>
+<td>있음</td>
+</tr>
+<tr>
+<td><code>password</code></td>
+<td>있음</td>
+<td>없음. 밖으로 내보내지 않는다</td>
+</tr>
+<tr>
+<td><code>createdAt</code></td>
+<td>없음. 저장할 때 Hibernate가 넣는다</td>
+<td>없음</td>
+</tr>
+</tbody>
+</table>
+<p>비밀번호는 요청에는 꼭 있어야 하지만 응답에는 있으면 안 됩니다. <code>id</code>는 응답에는 있어야 하지만 클라이언트가 정해서 보내면 안 됩니다. 그래서 요청 DTO와 응답 DTO를 따로 만듭니다.</p>
+<p><code>User</code> 엔티티로 요청을 바로 받으면 안 되는 이유도 여기에 있습니다. 엔티티에는 <code>id</code>, <code>createdAt</code>처럼 서버가 정해야 하는 필드가 있습니다. 엔티티로 받으면 클라이언트가 요청에 끼워 보낸 값이 이런 필드에 들어갈 자리가 생깁니다. 요청 DTO에 받을 값만 두면 나머지 값은 들어올 자리가 없습니다. 요청 DTO는 &quot;클라이언트가 정해도 되는 값의 목록&quot;입니다.</p>
+<h4>1.2 회원을 만드는 생성자</h4>
+<p>요청 DTO를 엔티티로 바꾸려면 값을 채워 <code>User</code>를 만들 방법이 필요합니다. 3장의 <code>User</code>에는 JPA가 쓰는 기본 생성자만 있으므로, 클라이언트가 정하는 세 값을 받는 생성자를 더하고 Lombok의 <code>@Builder</code>를 붙입니다.</p>
+<p><strong>예제 10-1 — 회원 엔티티에 빌더 더하기</strong></p>
+<p><strong>이어서:</strong> 예제 3-5</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/user/User.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44</div><pre><code class="language-java" data-code="package com.newtenco.blog.user;
+
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import org.hibernate.annotations.CreationTimestamp;
+
+import java.sql.Timestamp;
+
+@NoArgsConstructor
+@Getter
+@Entity
+@Table(name = &quot;user_tb&quot;)
+public class User {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Integer id;
+
+    @Column(unique = true, length = 20, nullable = false)
+    private String username;
+
+    @Column(length = 60, nullable = false)
+    private String password;
+
+    @Column(length = 30, nullable = false)
+    private String email;
+
+    @CreationTimestamp
+    private Timestamp createdAt;
+
+    @Builder
+    public User(String username, String password, String email) {
+        this.username = username;
+        this.password = password;
+        this.email = email;
+    }
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.user</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">jakarta.persistence.Column</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">jakarta.persistence.Entity</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">jakarta.persistence.GeneratedValue</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">jakarta.persistence.GenerationType</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">jakarta.persistence.Id</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">jakarta.persistence.Table</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">lombok.Builder</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">lombok.Getter</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">lombok.NoArgsConstructor</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.hibernate.annotations.CreationTimestamp</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">java.sql.Timestamp</span><span class="token punctuation">;</span>
+
+<span class="token annotation punctuation">@NoArgsConstructor</span>
+<span class="token annotation punctuation">@Getter</span>
+<span class="token annotation punctuation">@Entity</span>
+<span class="token annotation punctuation">@Table</span><span class="token punctuation">(</span>name <span class="token operator">=</span> <span class="token string">"</span><span class="token string">user_tb</span><span class="token string">"</span><span class="token punctuation">)</span>
+<span class="token keyword">public</span> <span class="token keyword">class</span> <span class="token class-name">User</span> <span class="token punctuation">{</span>
+
+    <span class="token annotation punctuation">@Id</span>
+    <span class="token annotation punctuation">@GeneratedValue</span><span class="token punctuation">(</span>strategy <span class="token operator">=</span> GenerationType<span class="token punctuation">.</span><span class="token property">IDENTITY</span><span class="token punctuation">)</span>
+    <span class="token keyword">private</span> Integer id<span class="token punctuation">;</span>
+
+    <span class="token annotation punctuation">@Column</span><span class="token punctuation">(</span>unique <span class="token operator">=</span> <span class="token keyword">true</span><span class="token punctuation">,</span> length <span class="token operator">=</span> <span class="token number">20</span><span class="token punctuation">,</span> nullable <span class="token operator">=</span> <span class="token keyword">false</span><span class="token punctuation">)</span>
+    <span class="token keyword">private</span> String username<span class="token punctuation">;</span>
+
+    <span class="token annotation punctuation">@Column</span><span class="token punctuation">(</span>length <span class="token operator">=</span> <span class="token number">60</span><span class="token punctuation">,</span> nullable <span class="token operator">=</span> <span class="token keyword">false</span><span class="token punctuation">)</span>
+    <span class="token keyword">private</span> String password<span class="token punctuation">;</span>
+
+    <span class="token annotation punctuation">@Column</span><span class="token punctuation">(</span>length <span class="token operator">=</span> <span class="token number">30</span><span class="token punctuation">,</span> nullable <span class="token operator">=</span> <span class="token keyword">false</span><span class="token punctuation">)</span>
+    <span class="token keyword">private</span> String email<span class="token punctuation">;</span>
+
+    <span class="token annotation punctuation">@CreationTimestamp</span>
+    <span class="token keyword">private</span> Timestamp createdAt<span class="token punctuation">;</span>
+
+    <span class="token annotation punctuation">@Builder</span>
+    <span class="token keyword">public</span> <span class="token function">User</span><span class="token punctuation">(</span>String username<span class="token punctuation">,</span> String password<span class="token punctuation">,</span> String email<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token keyword">this</span><span class="token punctuation">.</span><span class="token property">username</span> <span class="token operator">=</span> username<span class="token punctuation">;</span>
+        <span class="token keyword">this</span><span class="token punctuation">.</span><span class="token property">password</span> <span class="token operator">=</span> password<span class="token punctuation">;</span>
+        <span class="token keyword">this</span><span class="token punctuation">.</span><span class="token property">email</span> <span class="token operator">=</span> email<span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p>생성자에 <code>@Builder</code>를 붙이면 Lombok이 컴파일할 때 빌더 클래스를 만들어 줍니다. 그러면 <code>User.builder().username(&quot;love&quot;).password(...).email(...).build()</code>처럼 값마다 필드 이름을 붙여 객체를 만들 수 있습니다. <code>username</code>과 <code>email</code>은 둘 다 <code>String</code>이라 <code>new User(...)</code>에 순서를 바꿔 넣어도 컴파일 오류가 나지 않는데, 빌더는 이름을 함께 쓰므로 이런 실수가 눈에 띕니다.</p>
+<p>생성자 매개변수에 <code>id</code>와 <code>createdAt</code>은 넣지 않았습니다. 두 값은 저장할 때 데이터베이스와 Hibernate가 채우므로, 코드에서 회원을 만드는 길에 처음부터 넣지 않습니다. JPA용 <code>@NoArgsConstructor</code>는 그대로 두고, <code>@Setter</code>는 3장에서 정한 대로 붙이지 않습니다.</p>
+<h4>1.3 회원가입 요청 DTO</h4>
+<p>요청 DTO는 4장의 <code>BoardResponse</code>처럼 바깥 클래스 <code>UserRequest</code> 안에 record로 모읍니다.</p>
+<p><strong>예제 10-2 — 회원가입 요청 DTO</strong></p>
+<p><strong>이어서:</strong> 예제 10-1</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/user/UserRequest.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15</div><pre><code class="language-java" data-code="package com.newtenco.blog.user;
+
+public class UserRequest {
+
+    public record JoinDTO(String username, String password, String email) {
+
+        public User toEntity(String encPassword) {
+            return User.builder()
+                    .username(username)
+                    .password(encPassword)
+                    .email(email)
+                    .build();
+        }
+    }
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.user</span><span class="token punctuation">;</span>
+
+<span class="token keyword">public</span> <span class="token keyword">class</span> <span class="token class-name">UserRequest</span> <span class="token punctuation">{</span>
+
+    <span class="token keyword">public</span> <span class="token keyword">record</span> <span class="token class-name">JoinDTO</span><span class="token punctuation">(</span>String username<span class="token punctuation">,</span> String password<span class="token punctuation">,</span> String email<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+
+        <span class="token keyword">public</span> User <span class="token function">toEntity</span><span class="token punctuation">(</span>String encPassword<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+            <span class="token keyword">return</span> User<span class="token punctuation">.</span><span class="token property">builder</span><span class="token punctuation">(</span><span class="token punctuation">)</span>
+                    <span class="token punctuation">.</span><span class="token property">username</span><span class="token punctuation">(</span>username<span class="token punctuation">)</span>
+                    <span class="token punctuation">.</span><span class="token property">password</span><span class="token punctuation">(</span>encPassword<span class="token punctuation">)</span>
+                    <span class="token punctuation">.</span><span class="token property">email</span><span class="token punctuation">(</span>email<span class="token punctuation">)</span>
+                    <span class="token punctuation">.</span><span class="token property">build</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p><code>toEntity()</code>는 요청 DTO를 엔티티로 바꿉니다. 비밀번호를 DTO의 <code>password</code>가 아니라 매개변수로 받는 데 주목하세요. 요청 DTO는 비밀번호를 어떻게 바꿔 저장할지 모릅니다. 저장할 비밀번호를 정하는 일은 Service가 맡고, DTO는 받은 값을 엔티티에 넣기만 합니다. 매개변수 이름 <code>encPassword</code>의 뜻은 4절에서 드러납니다.</p>
+<h3>2. POST /join 만들기</h3>
+<h4>2.1 @RequestBody</h4>
+<p>회원가입은 새 회원을 만드는 요청이므로 1장 1.3에서 정한 대로 <code>POST</code>를 씁니다. <code>@PostMapping</code>은 <code>@GetMapping</code>과 쓰는 법이 같습니다. 보낼 데이터는 주소가 아니라 요청 본문에 JSON으로 담고, 매개변수에 <code>@RequestBody</code>를 붙이면 Jackson이 본문 JSON을 그 타입의 객체로 바꿔 줍니다. 4장에서 record를 JSON으로 바꾼 일을 반대 방향으로 하는 것입니다. JSON 키 이름과 record 구성 요소 이름을 맞춰 <code>JoinDTO</code>를 만듭니다.</p>
+<p>9장에서 CSRF 보호를 껐고 체인은 모든 요청을 허용하므로(<code>permitAll</code>), 이 <code>POST</code> 요청은 CSRF 토큰 없이 Controller까지 옵니다.</p>
+<h4>2.2 Repository, 응답 DTO, Service, Controller</h4>
+<p>나머지는 4장의 글 목록처럼 Repository, 응답 DTO, Service, Controller 순서로 만듭니다.</p>
+<p><strong>예제 10-3 — 회원 Repository</strong></p>
+<p><strong>이어서:</strong> 예제 10-2</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/user/UserRepository.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10</div><pre><code class="language-java" data-code="package com.newtenco.blog.user;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+import java.util.Optional;
+
+public interface UserRepository extends JpaRepository&lt;User, Integer&gt; {
+
+    Optional&lt;User&gt; findByUsername(String username);
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.user</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.jpa.repository.JpaRepository</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">java.util.Optional</span><span class="token punctuation">;</span>
+
+<span class="token keyword">public</span> <span class="token keyword">interface</span> <span class="token class-name">UserRepository</span> <span class="token keyword">extends</span> JpaRepository<span class="token operator">&lt;</span>User<span class="token punctuation">,</span> Integer<span class="token operator">&gt;</span> <span class="token punctuation">{</span>
+
+    Optional<span class="token operator">&lt;</span>User<span class="token operator">&gt;</span> <span class="token function">findByUsername</span><span class="token punctuation">(</span>String username<span class="token punctuation">)</span><span class="token punctuation">;</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p><code>findByUsername()</code>은 메서드 이름만으로 <code>where username = ?</code> 조회를 만드는 Spring Data JPA의 쿼리 메서드입니다. 회원가입에는 쓰지 않고, 6절의 테스트에서 저장된 회원을 꺼낼 때와 12장 로그인에서 씁니다.</p>
+<p><strong>예제 10-4 — 회원가입 응답 DTO</strong></p>
+<p><strong>이어서:</strong> 예제 10-3</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/user/UserResponse.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11</div><pre><code class="language-java" data-code="package com.newtenco.blog.user;
+
+public class UserResponse {
+
+    public record JoinDTO(Integer id, String username, String email) {
+
+        public JoinDTO(User user) {
+            this(user.getId(), user.getUsername(), user.getEmail());
+        }
+    }
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.user</span><span class="token punctuation">;</span>
+
+<span class="token keyword">public</span> <span class="token keyword">class</span> <span class="token class-name">UserResponse</span> <span class="token punctuation">{</span>
+
+    <span class="token keyword">public</span> <span class="token keyword">record</span> <span class="token class-name">JoinDTO</span><span class="token punctuation">(</span>Integer id<span class="token punctuation">,</span> String username<span class="token punctuation">,</span> String email<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+
+        <span class="token keyword">public</span> <span class="token function">JoinDTO</span><span class="token punctuation">(</span>User user<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+            <span class="token keyword">this</span><span class="token punctuation">(</span>user<span class="token punctuation">.</span><span class="token property">getId</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">,</span> user<span class="token punctuation">.</span><span class="token property">getUsername</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">,</span> user<span class="token punctuation">.</span><span class="token property">getEmail</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p>응답 DTO는 요청 DTO와 짝을 맞춰 <code>UserResponse.JoinDTO</code>라고 부르고, 1.1의 표대로 <code>id</code>, <code>username</code>, <code>email</code>만 담습니다. <code>password</code>는 구성 요소에 없으므로 응답에 나갈 길이 없습니다.</p>
+<p>Service는 먼저 받은 비밀번호를 그대로 <code>toEntity()</code>에 넘기는 것으로 시작합니다. 무엇이 문제인지는 2.4에서 직접 확인합니다.</p>
+<p><strong>예제 10-5 — 회원가입 Service(첫 버전)</strong></p>
+<p><strong>이어서:</strong> 예제 10-4</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/user/UserService.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19</div><pre><code class="language-java" data-code="package com.newtenco.blog.user;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+@Service
+public class UserService {
+
+    private final UserRepository userRepository;
+
+    @Transactional
+    public UserResponse.JoinDTO 회원가입(UserRequest.JoinDTO reqDTO) {
+        User user = userRepository.save(reqDTO.toEntity(reqDTO.password()));
+        return new UserResponse.JoinDTO(user);
+    }
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.user</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">lombok.RequiredArgsConstructor</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.stereotype.Service</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.transaction.annotation.Transactional</span><span class="token punctuation">;</span>
+
+<span class="token annotation punctuation">@RequiredArgsConstructor</span>
+<span class="token annotation punctuation">@Transactional</span><span class="token punctuation">(</span>readOnly <span class="token operator">=</span> <span class="token keyword">true</span><span class="token punctuation">)</span>
+<span class="token annotation punctuation">@Service</span>
+<span class="token keyword">public</span> <span class="token keyword">class</span> <span class="token class-name">UserService</span> <span class="token punctuation">{</span>
+
+    <span class="token keyword">private</span> <span class="token keyword">final</span> UserRepository userRepository<span class="token punctuation">;</span>
+
+    <span class="token annotation punctuation">@Transactional</span>
+    <span class="token keyword">public</span> UserResponse<span class="token punctuation">.</span><span class="token property">JoinDTO</span> <span class="token function">회원가입</span><span class="token punctuation">(</span>UserRequest<span class="token punctuation">.</span><span class="token property">JoinDTO</span> reqDTO<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        User user <span class="token operator">=</span> userRepository<span class="token punctuation">.</span><span class="token property">save</span><span class="token punctuation">(</span>reqDTO<span class="token punctuation">.</span><span class="token property">toEntity</span><span class="token punctuation">(</span>reqDTO<span class="token punctuation">.</span><span class="token property">password</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token keyword">return</span> <span class="token keyword">new</span> UserResponse<span class="token punctuation">.</span><span class="token property">JoinDTO</span><span class="token punctuation">(</span>user<span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p>클래스에는 4장의 <code>BoardService</code>처럼 <code>@Transactional(readOnly = true)</code>를 붙였습니다. 그런데 <code>회원가입()</code>은 데이터를 저장하므로 메서드에 <code>@Transactional</code>을 다시 붙였습니다. 메서드에 붙인 설정이 클래스에 붙인 설정보다 우선하므로, 이 메서드만 읽기 전용이 아닌 트랜잭션에서 실행됩니다. 4장에서 예고한 &quot;쓰기 메서드에서 덮어쓰는 방법&quot;이 이것입니다. 앞으로 데이터를 바꾸는 Service 메서드에는 모두 <code>@Transactional</code>을 붙입니다.</p>
+<p><code>save()</code>가 돌려준 엔티티에는 데이터베이스가 매긴 <code>id</code>가 들어 있으므로, 이 엔티티로 응답 DTO를 만듭니다.</p>
+<p><strong>예제 10-6 — 회원가입 Controller</strong></p>
+<p><strong>이어서:</strong> 예제 10-5</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/user/UserController.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20</div><pre><code class="language-java" data-code="package com.newtenco.blog.user;
+
+import com.newtenco.blog.core.util.Resp;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RestController;
+
+@RequiredArgsConstructor
+@RestController
+public class UserController {
+
+    private final UserService userService;
+
+    @PostMapping(&quot;/join&quot;)
+    public ResponseEntity&lt;Resp&lt;UserResponse.JoinDTO&gt;&gt; join(@RequestBody UserRequest.JoinDTO reqDTO) {
+        return Resp.ok(userService.회원가입(reqDTO));
+    }
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.user</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.util.Resp</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">lombok.RequiredArgsConstructor</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.http.ResponseEntity</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.bind.annotation.PostMapping</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.bind.annotation.RequestBody</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.bind.annotation.RestController</span><span class="token punctuation">;</span>
+
+<span class="token annotation punctuation">@RequiredArgsConstructor</span>
+<span class="token annotation punctuation">@RestController</span>
+<span class="token keyword">public</span> <span class="token keyword">class</span> <span class="token class-name">UserController</span> <span class="token punctuation">{</span>
+
+    <span class="token keyword">private</span> <span class="token keyword">final</span> UserService userService<span class="token punctuation">;</span>
+
+    <span class="token annotation punctuation">@PostMapping</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/join</span><span class="token string">"</span><span class="token punctuation">)</span>
+    <span class="token keyword">public</span> ResponseEntity<span class="token operator">&lt;</span>Resp<span class="token operator">&lt;</span>UserResponse<span class="token punctuation">.</span><span class="token property">JoinDTO</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span> <span class="token function">join</span><span class="token punctuation">(</span><span class="token annotation punctuation">@RequestBody</span> UserRequest<span class="token punctuation">.</span><span class="token property">JoinDTO</span> reqDTO<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token keyword">return</span> Resp<span class="token punctuation">.</span><span class="token property">ok</span><span class="token punctuation">(</span>userService<span class="token punctuation">.</span><span class="token property">회원가입</span><span class="token punctuation">(</span>reqDTO<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p>반환 타입은 5장에서 정한 대로 <code>ResponseEntity&lt;Resp&lt;구체 타입&gt;&gt;</code>으로 적습니다. 1장 5절의 표대로 회원가입 주소는 <code>/api</code>가 없는 <code>/join</code>입니다.</p>
+<aside class="callout callout--note"><p class="callout__title">참고</p>
+<p>새 자원을 만든 요청에는 <code>201 Created</code>로 응답하기도 합니다. 이 책은 5장에서 정한 대로 성공 응답을 모두 <code>Resp.ok()</code>의 200으로 맞춥니다. 클라이언트는 상태 코드보다 <code>status</code>·<code>msg</code>·<code>body</code>의 같은 모양에 기대어 화면을 만듭니다.</p>
+</aside>
+<h4>2.3 가입 요청 보내기</h4>
+<p>서버를 다시 띄우고 Postman에서 메서드를 <code>POST</code>로, Body 탭에서 raw와 JSON을 골라 보냅니다. JSON을 고르면 Postman이 <code>Content-Type: application/json</code> 헤더를 붙입니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5</div><pre><code class="language-http" data-code="POST /join HTTP/1.1
+Host: localhost:8080
+Content-Type: application/json
+
+{&quot;username&quot;:&quot;love&quot;,&quot;password&quot;:&quot;1234&quot;,&quot;email&quot;:&quot;love@metacoding.com&quot;}"><span class="token function">POST</span> <span class="token namespace">/join</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080
+<span class="token property">Content-Type</span><span class="token operator">:</span> application/json
+
+<span class="token punctuation">{</span><span class="token property">"username"</span><span class="token punctuation">:</span><span class="token string">"love"</span><span class="token punctuation">,</span><span class="token property">"password"</span><span class="token punctuation">:</span><span class="token string">"1234"</span><span class="token punctuation">,</span><span class="token property">"email"</span><span class="token punctuation">:</span><span class="token string">"love@metacoding.com"</span><span class="token punctuation">}</span></code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12</div><pre><code data-code="HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{
+  &quot;status&quot;: 200,
+  &quot;msg&quot;: &quot;성공&quot;,
+  &quot;body&quot;: {
+    &quot;id&quot;: 3,
+    &quot;username&quot;: &quot;love&quot;,
+    &quot;email&quot;: &quot;love@metacoding.com&quot;
+  }
+}">HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{
+  "status": 200,
+  "msg": "성공",
+  "body": {
+    "id": 3,
+    "username": "love",
+    "email": "love@metacoding.com"
+  }
+}</code></pre></div></div>
+<p><code>data.sql</code>이 회원 두 명을 먼저 넣었으므로 새 회원의 <code>id</code>는 3입니다. 응답에는 1.1의 표대로 <code>password</code>가 없습니다.</p>
+<p>요청 DTO가 &quot;받을 값의 목록&quot;이라는 것도 확인해 봅니다. 이번에는 <code>id</code>와 <code>role</code>을 끼워 보냅니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5</div><pre><code class="language-http" data-code="POST /join HTTP/1.1
+Host: localhost:8080
+Content-Type: application/json
+
+{&quot;username&quot;:&quot;haha&quot;,&quot;password&quot;:&quot;1234&quot;,&quot;email&quot;:&quot;haha@metacoding.com&quot;,&quot;id&quot;:100,&quot;role&quot;:&quot;ADMIN&quot;}"><span class="token function">POST</span> <span class="token namespace">/join</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080
+<span class="token property">Content-Type</span><span class="token operator">:</span> application/json
+
+<span class="token punctuation">{</span><span class="token property">"username"</span><span class="token punctuation">:</span><span class="token string">"haha"</span><span class="token punctuation">,</span><span class="token property">"password"</span><span class="token punctuation">:</span><span class="token string">"1234"</span><span class="token punctuation">,</span><span class="token property">"email"</span><span class="token punctuation">:</span><span class="token string">"haha@metacoding.com"</span><span class="token punctuation">,</span><span class="token property">"id"</span><span class="token punctuation">:</span><span class="token number">100</span><span class="token punctuation">,</span><span class="token property">"role"</span><span class="token punctuation">:</span><span class="token string">"ADMIN"</span><span class="token punctuation">}</span></code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12</div><pre><code data-code="HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{
+  &quot;status&quot;: 200,
+  &quot;msg&quot;: &quot;성공&quot;,
+  &quot;body&quot;: {
+    &quot;id&quot;: 4,
+    &quot;username&quot;: &quot;haha&quot;,
+    &quot;email&quot;: &quot;haha@metacoding.com&quot;
+  }
+}">HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{
+  "status": 200,
+  "msg": "성공",
+  "body": {
+    "id": 4,
+    "username": "haha",
+    "email": "haha@metacoding.com"
+  }
+}</code></pre></div></div>
+<p><code>id</code>를 100으로 보냈지만 데이터베이스가 매긴 4가 되었고, <code>role</code>도 오류 없이 무시되었습니다. <code>JoinDTO</code>에 받을 자리가 없는 키는 Jackson이 읽고 버립니다. 역할은 18장에서 다루는데, <code>JoinDTO</code>에 역할을 받을 자리가 없는 한 클라이언트가 회원가입 요청에 역할을 끼워 넣어 관리자가 될 수는 없습니다.</p>
+<h4>2.4 저장된 비밀번호 확인하기</h4>
+<p>응답에는 비밀번호가 없으므로, 실제로 저장된 값은 H2 콘솔에서 봅니다. 서버를 끄지 않은 채 브라우저로 <code>http://localhost:8080/h2-console</code>에 접속해 <code>jdbc:h2:mem:test</code>로 연결하고 다음 SQL을 실행합니다. 메모리 데이터베이스는 서버를 다시 띄우면 비워지므로 가입과 조회를 같은 실행에서 해야 합니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="sql"><div class="code-label"><span class="code-label__name">SQL</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1</div><pre><code class="language-sql" data-code="select id, username, password from user_tb;"><span class="token keyword">select</span> id<span class="token punctuation">,</span> username<span class="token punctuation">,</span> password <span class="token keyword">from</span> user_tb<span class="token punctuation">;</span></code></pre></div></div>
+<p>결과 표를 글자로 옮기면 다음과 같습니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5</div><pre><code data-code="ID  USERNAME  PASSWORD
+1   ssar      $2a$10$eiDus5jn3LsNyfjng4/HxukQh.7EZmn1ZNL1g4s3kkqPYpwY5DiuO
+2   cos       $2a$10$eiDus5jn3LsNyfjng4/HxukQh.7EZmn1ZNL1g4s3kkqPYpwY5DiuO
+3   love      1234
+4   haha      1234">ID  USERNAME  PASSWORD
+1   ssar      $2a$10$eiDus5jn3LsNyfjng4/HxukQh.7EZmn1ZNL1g4s3kkqPYpwY5DiuO
+2   cos       $2a$10$eiDus5jn3LsNyfjng4/HxukQh.7EZmn1ZNL1g4s3kkqPYpwY5DiuO
+3   love      1234
+4   haha      1234</code></pre></div></div>
+<p>3번과 4번 회원의 비밀번호가 <code>1234</code> 그대로 저장되었습니다. 데이터베이스가 유출되는 순간 모든 회원의 비밀번호가 드러나고, 같은 비밀번호를 다른 사이트에서도 쓰는 사람이 많으니 피해는 이 서비스에서 끝나지 않습니다. 데이터베이스를 들여다볼 수 있는 운영자도 비밀번호를 알게 됩니다. 1번과 2번 회원의 비밀번호는 3장에서 <code>data.sql</code>에 넣어 둔 긴 문자열인데, 이것이 이 장에서 만들 저장 방식입니다.</p>
+<h3>3. 비밀번호는 해시로 저장한다</h3>
+<h4>3.1 해시와 솔트</h4>
+<p>비밀번호는 원래 값으로 되돌릴 수 없는 형태로 바꿔 저장합니다. 해시(hash) 함수는 입력을 정해진 길이의 값으로 바꾸는 함수로, 입력이 같으면 결과도 같고 결과에서 입력을 거꾸로 계산할 수는 없습니다. 로그인할 때는 사용자가 입력한 비밀번호를 같은 방법으로 해시해 저장된 값과 비교합니다. 서버는 원래 비밀번호를 몰라도 맞는 비밀번호인지는 확인할 수 있습니다.</p>
+<p>해시만으로는 부족합니다. 같은 비밀번호는 늘 같은 해시가 되므로, 공격자는 흔한 비밀번호들의 해시를 미리 계산한 표를 만들어 두고 유출된 값과 맞춰 볼 수 있습니다. 그래서 비밀번호마다 임의의 값인 솔트(salt)를 섞어 해시합니다. 솔트가 다르면 같은 비밀번호도 결과가 달라지므로 미리 만든 표가 쓸모없어집니다.</p>
+<h4>3.2 BCrypt</h4>
+<p>BCrypt는 비밀번호 저장용으로 만든 해시 방식입니다. 솔트를 스스로 만들어 섞고, 일부러 계산을 느리게 해서 비밀번호를 하나씩 대입해 보는 공격에 오래 걸리게 합니다. 얼마나 느리게 할지는 강도(strength)로 정합니다.</p>
+<figure class="book-figure" id="fig-10-1"><div class="figure-scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 360" role="img" aria-label="같은 비밀번호 1234를 encode하면 솔트가 매번 달라 결과 문자열도 달라진다. BCrypt 문자열 60자는 버전 2a, 강도 10, 솔트 22자, 해시 31자로 나뉜다">
+  <defs>
+    <marker id="fig-10-1-arrow10b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" class="f-arrowhead"/>
+    </marker>
+  </defs>
+  <text x="10" y="24" class="f-title">같은 1234도 솔트가 다르면 다른 문자열이 된다</text>
+  <rect x="10" y="44" width="780" height="130" rx="8" class="f-card"/>
+  <rect x="26" y="62" width="70" height="34" rx="6" class="f-box"/>
+  <text x="61" y="84" text-anchor="middle" class="f-code">1234</text>
+  <line x1="98" y1="79" x2="128" y2="79" class="f-line" marker-end="url(#fig-10-1-arrow10b)"/>
+  <text x="136" y="84" class="f-code">$2a$10$.AHkukTpv2oFE/kl29DSm.C2OC1q2fvikCsERhWmsrmh.4MONsIWG</text>
+  <text x="640" y="84" class="f-sub f-muted">love의 비밀번호</text>
+  <rect x="26" y="116" width="70" height="34" rx="6" class="f-box"/>
+  <text x="61" y="138" text-anchor="middle" class="f-code">1234</text>
+  <line x1="98" y1="133" x2="128" y2="133" class="f-line" marker-end="url(#fig-10-1-arrow10b)"/>
+  <text x="136" y="138" class="f-code">$2a$10$tnxSnfe.JBmDWbq2Xea6a.VMDJsSdpAPRZ7642NCMylA8ApmcMp16</text>
+  <text x="640" y="138" class="f-sub f-muted">haha의 비밀번호</text>
+  <text x="100" y="112" class="f-code f-muted">encode()</text>
+
+  <text x="10" y="212" class="f-title">BCrypt 문자열 60자 읽기</text>
+  <rect x="30" y="230" width="46" height="36" rx="6" class="f-box"/>
+  <text x="38" y="253" class="f-code">$2a$</text>
+  <rect x="86" y="230" width="40" height="36" rx="6" class="f-box"/>
+  <text x="94" y="253" class="f-code">10$</text>
+  <rect x="136" y="230" width="180" height="36" rx="6" class="f-box f-box--accent"/>
+  <text x="144" y="253" class="f-code">eiDus5jn3LsNyfjng4/Hxu</text>
+  <rect x="326" y="230" width="246" height="36" rx="6" class="f-box"/>
+  <text x="334" y="253" class="f-code">kQh.7EZmn1ZNL1g4s3kkqPYpwY5DiuO</text>
+  <text x="53" y="292" text-anchor="middle" class="f-sub">버전</text>
+  <text x="106" y="292" text-anchor="middle" class="f-sub">강도</text>
+  <text x="226" y="292" text-anchor="middle" class="f-label">솔트 22자</text>
+  <text x="449" y="292" text-anchor="middle" class="f-sub">해시 31자</text>
+  <text x="590" y="253" class="f-sub f-muted">ssar의 비밀번호(data.sql)</text>
+  <text x="10" y="340" class="f-sub f-muted">솔트가 문자열 안에 들어 있으므로 따로 저장하지 않는다. 비교할 때는 이 솔트를 꺼내 입력값을 다시 계산한다.</text>
+</svg></div><figcaption>같은 비밀번호도 솔트가 다르면 결과가 다르고, BCrypt 문자열은 네 부분으로 나뉜다</figcaption></figure>
+<p>그림 아래쪽은 3장 <code>data.sql</code>에 넣은 <code>ssar</code>의 비밀번호입니다.</p>
+<table>
+<thead>
+<tr>
+<th>부분</th>
+<th>값</th>
+<th>뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>버전</td>
+<td><code>$2a$</code></td>
+<td>BCrypt 형식 표시</td>
+</tr>
+<tr>
+<td>강도</td>
+<td><code>10$</code></td>
+<td>2의 10제곱 번 반복해 계산했다</td>
+</tr>
+<tr>
+<td>솔트</td>
+<td>다음 22자</td>
+<td>이 비밀번호에 쓴 임의 값</td>
+</tr>
+<tr>
+<td>해시</td>
+<td>마지막 31자</td>
+<td>솔트와 비밀번호로 계산한 결과</td>
+</tr>
+</tbody>
+</table>
+<p>결과는 늘 60자입니다. 3장에서 <code>password</code> 열을 <code>length = 60</code>으로 잡은 이유입니다. 솔트가 결과 문자열 안에 들어 있으므로 솔트를 따로 저장하지 않습니다. 비교할 때는 저장된 문자열에서 솔트를 꺼내 입력값을 같은 솔트로 다시 계산하고, 결과가 같은지 봅니다. 그림 위쪽의 두 문자열은 4.3에서 실제로 저장할 값입니다.</p>
+<h3>4. PasswordEncoder로 암호화하기</h3>
+<h4>4.1 PasswordEncoder 빈</h4>
+<p>Spring Security는 비밀번호 암호화를 <code>PasswordEncoder</code> 인터페이스로 제공합니다. 쓰는 메서드는 둘입니다.</p>
+<table>
+<thead>
+<tr>
+<th>메서드</th>
+<th>하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>encode(원래 비밀번호)</code></td>
+<td>솔트를 새로 만들어 해시한 문자열을 돌려준다. 같은 값을 두 번 넣어도 결과가 다르다</td>
+</tr>
+<tr>
+<td><code>matches(입력한 비밀번호, 저장된 해시)</code></td>
+<td>저장된 해시의 솔트로 입력값을 다시 계산해 맞는지 <code>true</code>/<code>false</code>로 알려 준다</td>
+</tr>
+</tbody>
+</table>
+<p><code>encode()</code>는 부를 때마다 결과가 다르므로, <code>encode()</code> 결과끼리 <code>equals()</code>로 비교하면 늘 <code>false</code>입니다. 비교는 반드시 <code>matches()</code>로 합니다. <code>matches()</code>는 12장 로그인에서 씁니다.</p>
+<p><code>PasswordEncoder</code>는 회원가입과 로그인 양쪽에서 쓰므로 빈으로 한 번 등록해 두고 주입받습니다. 2장에서 예고한 대로 <code>@Bean</code>으로 등록하고, 9장에서 만든 보안 설정 클래스 <code>SecurityConfig</code>에 둡니다.</p>
+<p><strong>예제 10-7 — 비밀번호 암호화 빈 등록하기</strong></p>
+<p><strong>이어서:</strong> 예제 9-5</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/core/security/SecurityConfig.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43</div><pre><code class="language-java" data-code="package com.newtenco.blog.core.security;
+
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
+import org.springframework.core.annotation.Order;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+
+@Configuration
+public class SecurityConfig {
+
+    // 비밀번호 암호화 객체. 회원가입(10장)과 로그인(12장)에서 주입받아 쓴다
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+
+    // H2 콘솔 전용 체인. dev 설정으로 실행할 때만 등록된다
+    @Bean
+    @Order(1)
+    @Profile(&quot;dev&quot;)
+    public SecurityFilterChain h2ConsoleFilterChain(HttpSecurity http) throws Exception {
+        http.securityMatcher(&quot;/h2-console/**&quot;);
+        http.csrf(csrf -&gt; csrf.disable());
+        http.headers(headers -&gt; headers.frameOptions(frame -&gt; frame.sameOrigin()));
+        http.authorizeHttpRequests(auth -&gt; auth.anyRequest().permitAll());
+        return http.build();
+    }
+
+    // 나머지 모든 요청을 맡는 체인
+    @Bean
+    @Order(2)
+    public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        http.csrf(csrf -&gt; csrf.disable());
+        http.formLogin(form -&gt; form.disable());
+        http.httpBasic(basic -&gt; basic.disable());
+        http.authorizeHttpRequests(auth -&gt; auth.anyRequest().permitAll());
+        return http.build();
+    }
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.core.security</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.context.annotation.Bean</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.context.annotation.Configuration</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.context.annotation.Profile</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.core.annotation.Order</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.security.config.annotation.web.builders.HttpSecurity</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.security.crypto.password.PasswordEncoder</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.security.web.SecurityFilterChain</span><span class="token punctuation">;</span>
+
+<span class="token annotation punctuation">@Configuration</span>
+<span class="token keyword">public</span> <span class="token keyword">class</span> <span class="token class-name">SecurityConfig</span> <span class="token punctuation">{</span>
+
+    <span class="token comment">// 비밀번호 암호화 객체. 회원가입(10장)과 로그인(12장)에서 주입받아 쓴다</span>
+    <span class="token annotation punctuation">@Bean</span>
+    <span class="token keyword">public</span> PasswordEncoder <span class="token function">passwordEncoder</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token keyword">return</span> <span class="token keyword">new</span> BCryptPasswordEncoder<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// H2 콘솔 전용 체인. dev 설정으로 실행할 때만 등록된다</span>
+    <span class="token annotation punctuation">@Bean</span>
+    <span class="token annotation punctuation">@Order</span><span class="token punctuation">(</span><span class="token number">1</span><span class="token punctuation">)</span>
+    <span class="token annotation punctuation">@Profile</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">dev</span><span class="token string">"</span><span class="token punctuation">)</span>
+    <span class="token keyword">public</span> SecurityFilterChain <span class="token function">h2ConsoleFilterChain</span><span class="token punctuation">(</span>HttpSecurity http<span class="token punctuation">)</span> <span class="token keyword">throws</span> Exception <span class="token punctuation">{</span>
+        http<span class="token punctuation">.</span><span class="token property">securityMatcher</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/h2-console/**</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        http<span class="token punctuation">.</span><span class="token property">csrf</span><span class="token punctuation">(</span>csrf <span class="token operator">-</span><span class="token operator">&gt;</span> csrf<span class="token punctuation">.</span><span class="token property">disable</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        http<span class="token punctuation">.</span><span class="token property">headers</span><span class="token punctuation">(</span>headers <span class="token operator">-</span><span class="token operator">&gt;</span> headers<span class="token punctuation">.</span><span class="token property">frameOptions</span><span class="token punctuation">(</span>frame <span class="token operator">-</span><span class="token operator">&gt;</span> frame<span class="token punctuation">.</span><span class="token property">sameOrigin</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        http<span class="token punctuation">.</span><span class="token property">authorizeHttpRequests</span><span class="token punctuation">(</span>auth <span class="token operator">-</span><span class="token operator">&gt;</span> auth<span class="token punctuation">.</span><span class="token property">anyRequest</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">permitAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token keyword">return</span> http<span class="token punctuation">.</span><span class="token property">build</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 나머지 모든 요청을 맡는 체인</span>
+    <span class="token annotation punctuation">@Bean</span>
+    <span class="token annotation punctuation">@Order</span><span class="token punctuation">(</span><span class="token number">2</span><span class="token punctuation">)</span>
+    <span class="token keyword">public</span> SecurityFilterChain <span class="token function">filterChain</span><span class="token punctuation">(</span>HttpSecurity http<span class="token punctuation">)</span> <span class="token keyword">throws</span> Exception <span class="token punctuation">{</span>
+        http<span class="token punctuation">.</span><span class="token property">csrf</span><span class="token punctuation">(</span>csrf <span class="token operator">-</span><span class="token operator">&gt;</span> csrf<span class="token punctuation">.</span><span class="token property">disable</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        http<span class="token punctuation">.</span><span class="token property">formLogin</span><span class="token punctuation">(</span>form <span class="token operator">-</span><span class="token operator">&gt;</span> form<span class="token punctuation">.</span><span class="token property">disable</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        http<span class="token punctuation">.</span><span class="token property">httpBasic</span><span class="token punctuation">(</span>basic <span class="token operator">-</span><span class="token operator">&gt;</span> basic<span class="token punctuation">.</span><span class="token property">disable</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        http<span class="token punctuation">.</span><span class="token property">authorizeHttpRequests</span><span class="token punctuation">(</span>auth <span class="token operator">-</span><span class="token operator">&gt;</span> auth<span class="token punctuation">.</span><span class="token property">anyRequest</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">permitAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token keyword">return</span> http<span class="token punctuation">.</span><span class="token property">build</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p>구현체는 <code>BCryptPasswordEncoder</code>이고, 인자 없이 만들면 강도 10이 적용됩니다. 메서드의 반환 타입은 구현체가 아니라 인터페이스 <code>PasswordEncoder</code>로 두었습니다. 주입받는 쪽도 인터페이스 타입으로 받으므로, 암호화 방식을 바꿀 때 이 메서드의 <code>return</code> 한 줄만 고치면 됩니다.</p>
+<h4>4.2 Service에서 암호화하기</h4>
+<p>이제 <code>UserService</code>가 <code>PasswordEncoder</code>를 주입받아, 받은 비밀번호를 암호화한 뒤 <code>toEntity()</code>에 넘깁니다.</p>
+<p><strong>예제 10-8 — 비밀번호를 암호화해 저장하는 Service</strong></p>
+<p><strong>이어서:</strong> 예제 10-5</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/user/UserService.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22</div><pre><code class="language-java" data-code="package com.newtenco.blog.user;
+
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+@Service
+public class UserService {
+
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
+
+    @Transactional
+    public UserResponse.JoinDTO 회원가입(UserRequest.JoinDTO reqDTO) {
+        String encPassword = passwordEncoder.encode(reqDTO.password());
+        User user = userRepository.save(reqDTO.toEntity(encPassword));
+        return new UserResponse.JoinDTO(user);
+    }
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.user</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">lombok.RequiredArgsConstructor</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.security.crypto.password.PasswordEncoder</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.stereotype.Service</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.transaction.annotation.Transactional</span><span class="token punctuation">;</span>
+
+<span class="token annotation punctuation">@RequiredArgsConstructor</span>
+<span class="token annotation punctuation">@Transactional</span><span class="token punctuation">(</span>readOnly <span class="token operator">=</span> <span class="token keyword">true</span><span class="token punctuation">)</span>
+<span class="token annotation punctuation">@Service</span>
+<span class="token keyword">public</span> <span class="token keyword">class</span> <span class="token class-name">UserService</span> <span class="token punctuation">{</span>
+
+    <span class="token keyword">private</span> <span class="token keyword">final</span> UserRepository userRepository<span class="token punctuation">;</span>
+    <span class="token keyword">private</span> <span class="token keyword">final</span> PasswordEncoder passwordEncoder<span class="token punctuation">;</span>
+
+    <span class="token annotation punctuation">@Transactional</span>
+    <span class="token keyword">public</span> UserResponse<span class="token punctuation">.</span><span class="token property">JoinDTO</span> <span class="token function">회원가입</span><span class="token punctuation">(</span>UserRequest<span class="token punctuation">.</span><span class="token property">JoinDTO</span> reqDTO<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        String encPassword <span class="token operator">=</span> passwordEncoder<span class="token punctuation">.</span><span class="token property">encode</span><span class="token punctuation">(</span>reqDTO<span class="token punctuation">.</span><span class="token property">password</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        User user <span class="token operator">=</span> userRepository<span class="token punctuation">.</span><span class="token property">save</span><span class="token punctuation">(</span>reqDTO<span class="token punctuation">.</span><span class="token property">toEntity</span><span class="token punctuation">(</span>encPassword<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token keyword">return</span> <span class="token keyword">new</span> UserResponse<span class="token punctuation">.</span><span class="token property">JoinDTO</span><span class="token punctuation">(</span>user<span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p>바뀐 것은 주입받는 필드 하나와 <code>encode()</code> 한 줄입니다. <code>toEntity()</code>의 매개변수 이름이 <code>encPassword</code>였던 이유가 여기서 드러납니다. 요청 DTO의 <code>password</code>는 Service 안에서 <code>encode()</code>에만 쓰이고, 엔티티에는 암호화한 값만 들어갑니다.</p>
+<figure class="book-figure" id="fig-10-2"><div class="figure-scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 320" role="img" aria-label="클라이언트가 보낸 JSON은 UserRequest.JoinDTO가 받는다. UserService가 비밀번호를 encode로 암호화하고 toEntity로 User를 만들어 UserRepository의 save로 user_tb에 저장한다. 저장된 User는 UserResponse.JoinDTO로 바뀌고 Resp.ok로 감싸져 비밀번호 없이 응답된다">
+  <defs>
+    <marker id="fig-10-2-arrow10a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" class="f-arrowhead"/>
+    </marker>
+  </defs>
+  <text x="10" y="24" class="f-title">회원가입 요청이 응답이 되기까지</text>
+  <rect x="10" y="50" width="110" height="200" rx="8" class="f-card"/>
+  <text x="65" y="155" text-anchor="middle" class="f-sub">클라이언트</text>
+  <text x="65" y="80" text-anchor="middle" class="f-sub f-muted">JSON 요청</text>
+  <text x="65" y="232" text-anchor="middle" class="f-sub f-muted">JSON 응답</text>
+
+  <rect x="140" y="50" width="150" height="80" rx="6" class="f-box"/>
+  <text x="215" y="80" text-anchor="middle" class="f-code">UserRequest</text>
+  <text x="215" y="98" text-anchor="middle" class="f-code">.JoinDTO</text>
+  <text x="215" y="118" text-anchor="middle" class="f-sub f-muted">받을 값만</text>
+
+  <rect x="310" y="50" width="150" height="80" rx="6" class="f-box f-box--accent"/>
+  <text x="385" y="74" text-anchor="middle" class="f-code">UserService</text>
+  <text x="322" y="97" class="f-code">① encode()</text>
+  <text x="322" y="117" class="f-code">② toEntity()</text>
+
+  <rect x="480" y="50" width="150" height="80" rx="6" class="f-box"/>
+  <text x="555" y="84" text-anchor="middle" class="f-code">UserRepository</text>
+  <text x="555" y="106" text-anchor="middle" class="f-code">③ save()</text>
+
+  <rect x="650" y="50" width="150" height="80" rx="6" class="f-box"/>
+  <text x="725" y="84" text-anchor="middle" class="f-code">user_tb</text>
+  <text x="725" y="106" text-anchor="middle" class="f-sub f-muted">암호화한 값 저장</text>
+
+  <line x1="122" y1="90" x2="137" y2="90" class="f-line" marker-end="url(#fig-10-2-arrow10a)"/>
+  <line x1="292" y1="90" x2="307" y2="90" class="f-line" marker-end="url(#fig-10-2-arrow10a)"/>
+  <line x1="462" y1="90" x2="477" y2="90" class="f-line" marker-end="url(#fig-10-2-arrow10a)"/>
+  <line x1="632" y1="90" x2="647" y2="90" class="f-line" marker-end="url(#fig-10-2-arrow10a)"/>
+  <line x1="725" y1="132" x2="725" y2="167" class="f-line" marker-end="url(#fig-10-2-arrow10a)"/>
+
+  <rect x="650" y="170" width="150" height="80" rx="6" class="f-box"/>
+  <text x="725" y="204" text-anchor="middle" class="f-code">User</text>
+  <text x="725" y="226" text-anchor="middle" class="f-sub f-muted">id가 채워짐</text>
+
+  <rect x="480" y="170" width="150" height="80" rx="6" class="f-box"/>
+  <text x="555" y="198" text-anchor="middle" class="f-code">UserResponse</text>
+  <text x="555" y="216" text-anchor="middle" class="f-code">.JoinDTO</text>
+  <text x="555" y="238" text-anchor="middle" class="f-sub f-muted">내보낼 값만</text>
+
+  <rect x="310" y="170" width="150" height="80" rx="6" class="f-box"/>
+  <text x="385" y="204" text-anchor="middle" class="f-code">Resp.ok()</text>
+  <text x="385" y="226" text-anchor="middle" class="f-sub f-muted">status·msg·body</text>
+
+  <rect x="140" y="170" width="150" height="80" rx="6" class="f-box f-box--accent"/>
+  <text x="215" y="204" text-anchor="middle" class="f-sub">응답 본문</text>
+  <text x="215" y="226" text-anchor="middle" class="f-label">password 없음</text>
+
+  <line x1="648" y1="210" x2="633" y2="210" class="f-line" marker-end="url(#fig-10-2-arrow10a)"/>
+  <line x1="478" y1="210" x2="463" y2="210" class="f-line" marker-end="url(#fig-10-2-arrow10a)"/>
+  <line x1="308" y1="210" x2="293" y2="210" class="f-line" marker-end="url(#fig-10-2-arrow10a)"/>
+  <line x1="138" y1="210" x2="123" y2="210" class="f-line" marker-end="url(#fig-10-2-arrow10a)"/>
+
+  <text x="10" y="290" class="f-sub f-muted">원래 비밀번호는 UserService 안에서 encode()에만 쓰이고, 엔티티·데이터베이스·응답 어디에도 남지 않는다.</text>
+</svg></div><figcaption>회원가입 요청이 응답이 되기까지</figcaption></figure>
+<h4>4.3 다시 확인하기</h4>
+<p>서버를 다시 띄우고 2.3처럼 <code>love</code>와 <code>haha</code>로 가입 요청을 보냅니다. 비밀번호는 둘 다 <code>1234</code>이고, 응답은 2.3과 같습니다. H2 콘솔에서 같은 SQL을 실행합니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5</div><pre><code data-code="ID  USERNAME  PASSWORD
+1   ssar      $2a$10$eiDus5jn3LsNyfjng4/HxukQh.7EZmn1ZNL1g4s3kkqPYpwY5DiuO
+2   cos       $2a$10$eiDus5jn3LsNyfjng4/HxukQh.7EZmn1ZNL1g4s3kkqPYpwY5DiuO
+3   love      $2a$10$.AHkukTpv2oFE/kl29DSm.C2OC1q2fvikCsERhWmsrmh.4MONsIWG
+4   haha      $2a$10$tnxSnfe.JBmDWbq2Xea6a.VMDJsSdpAPRZ7642NCMylA8ApmcMp16">ID  USERNAME  PASSWORD
+1   ssar      $2a$10$eiDus5jn3LsNyfjng4/HxukQh.7EZmn1ZNL1g4s3kkqPYpwY5DiuO
+2   cos       $2a$10$eiDus5jn3LsNyfjng4/HxukQh.7EZmn1ZNL1g4s3kkqPYpwY5DiuO
+3   love      $2a$10$.AHkukTpv2oFE/kl29DSm.C2OC1q2fvikCsERhWmsrmh.4MONsIWG
+4   haha      $2a$10$tnxSnfe.JBmDWbq2Xea6a.VMDJsSdpAPRZ7642NCMylA8ApmcMp16</code></pre></div></div>
+<p><code>1234</code>는 데이터베이스 어디에도 없습니다. 새로 가입한 두 회원도 <code>data.sql</code>의 회원과 같은 <code>$2a$10$</code> 형식이므로, 12장의 로그인은 샘플 회원과 새 회원을 같은 <code>matches()</code>로 확인합니다.</p>
+<p>3번과 4번 회원은 비밀번호가 같은데도 저장된 문자열이 다릅니다. 3.1에서 설명한 솔트가 실제로 동작한 결과입니다. 반대로 1번과 2번 회원의 문자열이 똑같은 것은 <code>data.sql</code>에 같은 문자열을 복사해 넣었기 때문입니다.</p>
+<h3>5. 본문을 읽지 못한 요청</h3>
+<p>회원가입은 이 책에서 처음으로 요청 본문을 받는 API입니다. 본문이 잘못된 요청이 오면 어떻게 되는지 확인하고, 6장의 공통 응답으로 맞춥니다.</p>
+<h4>5.1 JSON이 아닌 본문</h4>
+<p>Postman Body 탭의 raw 형식을 JSON이 아니라 Text로 두고 보내면 <code>Content-Type: text/plain</code>이 붙습니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5</div><pre><code class="language-http" data-code="POST /join HTTP/1.1
+Host: localhost:8080
+Content-Type: text/plain
+
+{&quot;username&quot;:&quot;text&quot;,&quot;password&quot;:&quot;1234&quot;,&quot;email&quot;:&quot;text@metacoding.com&quot;}"><span class="token function">POST</span> <span class="token namespace">/join</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080
+<span class="token property">Content-Type</span><span class="token operator">:</span> text/plain
+
+{"username":"text","password":"1234","email":"text@metacoding.com"}</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code data-code="HTTP/1.1 500 
+Content-Type: application/json
+
+{&quot;status&quot;:500,&quot;msg&quot;:&quot;서버에 문제가 생겼습니다. 관리자에게 문의하세요&quot;,&quot;body&quot;:{&quot;code&quot;:&quot;INTERNAL_ERROR&quot;,&quot;errors&quot;:[]}}">HTTP/1.1 500 
+Content-Type: application/json
+
+{"status":500,"msg":"서버에 문제가 생겼습니다. 관리자에게 문의하세요","body":{"code":"INTERNAL_ERROR","errors":[]}}</code></pre></div></div>
+<p>본문 내용은 같은데 500이 왔고, 서버 로그에는 6장의 <code>exUnknown()</code>이 남긴 ERROR 줄이 찍힙니다(접두어와 스택은 뺐습니다).</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code data-code="예상하지 못한 오류
+org.springframework.web.HttpMediaTypeNotSupportedException: Content-Type &#x27;text/plain;charset=UTF-8&#x27; is not supported">예상하지 못한 오류
+org.springframework.web.HttpMediaTypeNotSupportedException: Content-Type 'text/plain;charset=UTF-8' is not supported</code></pre></div></div>
+<p><code>@RequestBody</code>는 <code>Content-Type</code>을 보고 본문을 읽을 변환기를 고릅니다. <code>text/plain</code>을 JSON 객체로 바꿀 변환기가 없으니 Spring이 <code>HttpMediaTypeNotSupportedException</code>을 던졌습니다. 이 예외는 6장 4.2에서 본 <code>ErrorResponse</code>를 구현한 예외이고 상태 코드 415(Unsupported Media Type)를 가지고 있지만, <code>toErrorCode()</code>에 415가 없어서 예상하지 못한 오류로 처리되었습니다. 클라이언트가 형식을 잘못 보낸 것이니 서버 오류인 500은 맞지 않습니다.</p>
+<p>5장의 규칙대로 클라이언트가 다르게 처리할 실패이므로 코드를 하나 더합니다.</p>
+<p><strong>예제 10-9 — 지원하지 않는 본문 형식 코드 더하기</strong></p>
+<p><strong>이어서:</strong> 예제 6-9</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/core/util/ErrorCode.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20</div><pre><code class="language-java" data-code="package com.newtenco.blog.core.util;
+
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+
+@Getter
+@RequiredArgsConstructor
+public enum ErrorCode {
+
+    INVALID_INPUT(HttpStatus.BAD_REQUEST, &quot;입력값을 확인해주세요&quot;),
+    API_NOT_FOUND(HttpStatus.NOT_FOUND, &quot;요청한 주소를 찾을 수 없습니다&quot;),
+    METHOD_NOT_ALLOWED(HttpStatus.METHOD_NOT_ALLOWED, &quot;지원하지 않는 요청 방식입니다&quot;),
+    MEDIA_TYPE_NOT_SUPPORTED(HttpStatus.UNSUPPORTED_MEDIA_TYPE, &quot;지원하지 않는 본문 형식입니다&quot;),
+    BOARD_NOT_FOUND(HttpStatus.NOT_FOUND, &quot;게시글을 찾을 수 없습니다&quot;),
+    INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, &quot;서버에 문제가 생겼습니다. 관리자에게 문의하세요&quot;);
+
+    private final HttpStatus status;
+    private final String message;
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.core.util</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">lombok.Getter</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">lombok.RequiredArgsConstructor</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.http.HttpStatus</span><span class="token punctuation">;</span>
+
+<span class="token annotation punctuation">@Getter</span>
+<span class="token annotation punctuation">@RequiredArgsConstructor</span>
+<span class="token keyword">public</span> <span class="token keyword">enum</span> ErrorCode <span class="token punctuation">{</span>
+
+    INVALID_INPUT<span class="token punctuation">(</span>HttpStatus<span class="token punctuation">.</span><span class="token property">BAD_REQUEST</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">입력값을 확인해주세요</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">,</span>
+    API_NOT_FOUND<span class="token punctuation">(</span>HttpStatus<span class="token punctuation">.</span><span class="token property">NOT_FOUND</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">요청한 주소를 찾을 수 없습니다</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">,</span>
+    METHOD_NOT_ALLOWED<span class="token punctuation">(</span>HttpStatus<span class="token punctuation">.</span><span class="token property">METHOD_NOT_ALLOWED</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">지원하지 않는 요청 방식입니다</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">,</span>
+    MEDIA_TYPE_NOT_SUPPORTED<span class="token punctuation">(</span>HttpStatus<span class="token punctuation">.</span><span class="token property">UNSUPPORTED_MEDIA_TYPE</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">지원하지 않는 본문 형식입니다</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">,</span>
+    BOARD_NOT_FOUND<span class="token punctuation">(</span>HttpStatus<span class="token punctuation">.</span><span class="token property">NOT_FOUND</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">게시글을 찾을 수 없습니다</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">,</span>
+    INTERNAL_ERROR<span class="token punctuation">(</span>HttpStatus<span class="token punctuation">.</span><span class="token property">INTERNAL_SERVER_ERROR</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">서버에 문제가 생겼습니다. 관리자에게 문의하세요</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token keyword">private</span> <span class="token keyword">final</span> HttpStatus status<span class="token punctuation">;</span>
+    <span class="token keyword">private</span> <span class="token keyword">final</span> String message<span class="token punctuation">;</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p>이름은 5장의 <code>대상_상황</code> 규칙에 따라 <code>MEDIA_TYPE_NOT_SUPPORTED</code>로 정했습니다. 처리 메서드는 6장 4.2에서 정한 방법대로 <code>toErrorCode()</code>에 <code>case</code> 한 줄을 더하면 됩니다.</p>
+<p><strong>예제 10-10 — 415에 맞는 코드 고르기</strong></p>
+<p><strong>이어서:</strong> 예제 6-10</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/core/handler/GlobalExceptionHandler.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49</div><pre><code class="language-java" data-code="package com.newtenco.blog.core.handler;
+
+import com.newtenco.blog.core.util.ErrorCode;
+import com.newtenco.blog.core.util.Resp;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.ErrorResponse;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+
+@Slf4j
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    @ExceptionHandler(ApiException.class)
+    public ResponseEntity&lt;Resp&lt;Resp.ErrorBody&gt;&gt; exApi(ApiException e) {
+        return Resp.fail(e.getErrorCode());
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity&lt;Resp&lt;Resp.ErrorBody&gt;&gt; exTypeMismatch(MethodArgumentTypeMismatchException e) {
+        return Resp.fail(ErrorCode.INVALID_INPUT);
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity&lt;Resp&lt;Resp.ErrorBody&gt;&gt; exUnknown(Exception e) {
+        if (e instanceof ErrorResponse er) {
+            ErrorCode errorCode = toErrorCode(er.getStatusCode());
+            if (errorCode != null) {
+                ResponseEntity&lt;Resp&lt;Resp.ErrorBody&gt;&gt; response = Resp.fail(errorCode);
+                return new ResponseEntity&lt;&gt;(response.getBody(), er.getHeaders(), response.getStatusCode());
+            }
+        }
+        log.error(&quot;예상하지 못한 오류&quot;, e);
+        return Resp.fail(ErrorCode.INTERNAL_ERROR);
+    }
+
+    // Spring이 정해 둔 상태 코드에 맞는 ErrorCode. 아직 코드를 정하지 않은 상태면 null
+    private ErrorCode toErrorCode(HttpStatusCode status) {
+        return switch (status.value()) {
+            case 404 -&gt; ErrorCode.API_NOT_FOUND;
+            case 405 -&gt; ErrorCode.METHOD_NOT_ALLOWED;
+            case 415 -&gt; ErrorCode.MEDIA_TYPE_NOT_SUPPORTED;
+            default -&gt; null;
+        };
+    }
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.core.handler</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.util.ErrorCode</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.util.Resp</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">lombok.extern.slf4j.Slf4j</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.http.HttpStatusCode</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.http.ResponseEntity</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.ErrorResponse</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.bind.annotation.ExceptionHandler</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.bind.annotation.RestControllerAdvice</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.method.annotation.MethodArgumentTypeMismatchException</span><span class="token punctuation">;</span>
+
+<span class="token annotation punctuation">@Slf4j</span>
+<span class="token annotation punctuation">@RestControllerAdvice</span>
+<span class="token keyword">public</span> <span class="token keyword">class</span> <span class="token class-name">GlobalExceptionHandler</span> <span class="token punctuation">{</span>
+
+    <span class="token annotation punctuation">@ExceptionHandler</span><span class="token punctuation">(</span>ApiException<span class="token punctuation">.</span><span class="token property">class</span><span class="token punctuation">)</span>
+    <span class="token keyword">public</span> ResponseEntity<span class="token operator">&lt;</span>Resp<span class="token operator">&lt;</span>Resp<span class="token punctuation">.</span><span class="token property">ErrorBody</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span> <span class="token function">exApi</span><span class="token punctuation">(</span>ApiException e<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token keyword">return</span> Resp<span class="token punctuation">.</span><span class="token property">fail</span><span class="token punctuation">(</span>e<span class="token punctuation">.</span><span class="token property">getErrorCode</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token annotation punctuation">@ExceptionHandler</span><span class="token punctuation">(</span>MethodArgumentTypeMismatchException<span class="token punctuation">.</span><span class="token property">class</span><span class="token punctuation">)</span>
+    <span class="token keyword">public</span> ResponseEntity<span class="token operator">&lt;</span>Resp<span class="token operator">&lt;</span>Resp<span class="token punctuation">.</span><span class="token property">ErrorBody</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span> <span class="token function">exTypeMismatch</span><span class="token punctuation">(</span>MethodArgumentTypeMismatchException e<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token keyword">return</span> Resp<span class="token punctuation">.</span><span class="token property">fail</span><span class="token punctuation">(</span>ErrorCode<span class="token punctuation">.</span><span class="token property">INVALID_INPUT</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token annotation punctuation">@ExceptionHandler</span><span class="token punctuation">(</span>Exception<span class="token punctuation">.</span><span class="token property">class</span><span class="token punctuation">)</span>
+    <span class="token keyword">public</span> ResponseEntity<span class="token operator">&lt;</span>Resp<span class="token operator">&lt;</span>Resp<span class="token punctuation">.</span><span class="token property">ErrorBody</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span> <span class="token function">exUnknown</span><span class="token punctuation">(</span>Exception e<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token keyword">if</span> <span class="token punctuation">(</span>e <span class="token keyword">instanceof</span> ErrorResponse er<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+            ErrorCode errorCode <span class="token operator">=</span> toErrorCode<span class="token punctuation">(</span>er<span class="token punctuation">.</span><span class="token property">getStatusCode</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token keyword">if</span> <span class="token punctuation">(</span>errorCode <span class="token operator">!</span><span class="token operator">=</span> <span class="token keyword">null</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+                ResponseEntity<span class="token operator">&lt;</span>Resp<span class="token operator">&lt;</span>Resp<span class="token punctuation">.</span><span class="token property">ErrorBody</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span> response <span class="token operator">=</span> Resp<span class="token punctuation">.</span><span class="token property">fail</span><span class="token punctuation">(</span>errorCode<span class="token punctuation">)</span><span class="token punctuation">;</span>
+                <span class="token keyword">return</span> <span class="token keyword">new</span> ResponseEntity<span class="token operator">&lt;</span><span class="token operator">&gt;</span><span class="token punctuation">(</span>response<span class="token punctuation">.</span><span class="token property">getBody</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">,</span> er<span class="token punctuation">.</span><span class="token property">getHeaders</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">,</span> response<span class="token punctuation">.</span><span class="token property">getStatusCode</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+        <span class="token punctuation">}</span>
+        log<span class="token punctuation">.</span><span class="token property">error</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">예상하지 못한 오류</span><span class="token string">"</span><span class="token punctuation">,</span> e<span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token keyword">return</span> Resp<span class="token punctuation">.</span><span class="token property">fail</span><span class="token punctuation">(</span>ErrorCode<span class="token punctuation">.</span><span class="token property">INTERNAL_ERROR</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// Spring이 정해 둔 상태 코드에 맞는 ErrorCode. 아직 코드를 정하지 않은 상태면 null</span>
+    <span class="token keyword">private</span> ErrorCode <span class="token function">toErrorCode</span><span class="token punctuation">(</span>HttpStatusCode status<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token keyword">return</span> <span class="token keyword">switch</span> <span class="token punctuation">(</span>status<span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+            <span class="token keyword">case</span> <span class="token number">404</span> <span class="token operator">-</span><span class="token operator">&gt;</span> ErrorCode<span class="token punctuation">.</span><span class="token property">API_NOT_FOUND</span><span class="token punctuation">;</span>
+            <span class="token keyword">case</span> <span class="token number">405</span> <span class="token operator">-</span><span class="token operator">&gt;</span> ErrorCode<span class="token punctuation">.</span><span class="token property">METHOD_NOT_ALLOWED</span><span class="token punctuation">;</span>
+            <span class="token keyword">case</span> <span class="token number">415</span> <span class="token operator">-</span><span class="token operator">&gt;</span> ErrorCode<span class="token punctuation">.</span><span class="token property">MEDIA_TYPE_NOT_SUPPORTED</span><span class="token punctuation">;</span>
+            <span class="token keyword">default</span> <span class="token operator">-</span><span class="token operator">&gt;</span> <span class="token keyword">null</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p>같은 요청을 다시 보냅니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5</div><pre><code data-code="HTTP/1.1 415 
+Accept: application/json, application/*+json
+Content-Type: application/json
+
+{&quot;status&quot;:415,&quot;msg&quot;:&quot;지원하지 않는 본문 형식입니다&quot;,&quot;body&quot;:{&quot;code&quot;:&quot;MEDIA_TYPE_NOT_SUPPORTED&quot;,&quot;errors&quot;:[]}}">HTTP/1.1 415 
+Accept: application/json, application/*+json
+Content-Type: application/json
+
+{"status":415,"msg":"지원하지 않는 본문 형식입니다","body":{"code":"MEDIA_TYPE_NOT_SUPPORTED","errors":[]}}</code></pre></div></div>
+<p>상태 코드와 <code>status</code>가 415가 되었고 ERROR 로그도 남지 않습니다. 응답의 <code>Accept</code> 헤더는 6장에서 <code>Allow</code> 헤더를 붙였던 코드가 그대로 붙여 준 것으로, 이 주소가 받을 수 있는 본문 형식을 알려 줍니다.</p>
+<h4>5.2 문법이 깨진 JSON</h4>
+<p>이번에는 <code>Content-Type</code>은 맞게 보내고 JSON을 중간에서 끊습니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5</div><pre><code class="language-http" data-code="POST /join HTTP/1.1
+Host: localhost:8080
+Content-Type: application/json
+
+{&quot;username&quot;:&quot;broken&quot;,&quot;password&quot;:&quot;1234&quot;,"><span class="token function">POST</span> <span class="token namespace">/join</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080
+<span class="token property">Content-Type</span><span class="token operator">:</span> application/json
+
+<span class="token punctuation">{</span><span class="token property">"username"</span><span class="token punctuation">:</span><span class="token string">"broken"</span><span class="token punctuation">,</span><span class="token property">"password"</span><span class="token punctuation">:</span><span class="token string">"1234"</span><span class="token punctuation">,</span></code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code data-code="HTTP/1.1 500 
+Content-Type: application/json
+
+{&quot;status&quot;:500,&quot;msg&quot;:&quot;서버에 문제가 생겼습니다. 관리자에게 문의하세요&quot;,&quot;body&quot;:{&quot;code&quot;:&quot;INTERNAL_ERROR&quot;,&quot;errors&quot;:[]}}">HTTP/1.1 500 
+Content-Type: application/json
+
+{"status":500,"msg":"서버에 문제가 생겼습니다. 관리자에게 문의하세요","body":{"code":"INTERNAL_ERROR","errors":[]}}</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code data-code="예상하지 못한 오류
+org.springframework.http.converter.HttpMessageNotReadableException: JSON parse error: Unexpected end-of-input within/between Object entries">예상하지 못한 오류
+org.springframework.http.converter.HttpMessageNotReadableException: JSON parse error: Unexpected end-of-input within/between Object entries</code></pre></div></div>
+<p>Jackson이 JSON을 끝까지 읽지 못해 <code>HttpMessageNotReadableException</code>이 났습니다. 이 예외는 <code>ErrorResponse</code>가 아니어서 상태 코드를 가지고 있지 않습니다. 그래서 <code>toErrorCode()</code>로는 고를 수 없고, 처리 메서드를 따로 만들어 400 <code>INVALID_INPUT</code>으로 응답합니다.</p>
+<p><strong>예제 10-11 — 읽을 수 없는 본문을 400으로 바꾸기</strong></p>
+<p><strong>이어서:</strong> 예제 10-10</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/core/handler/GlobalExceptionHandler.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56</div><pre><code class="language-java" data-code="package com.newtenco.blog.core.handler;
+
+import com.newtenco.blog.core.util.ErrorCode;
+import com.newtenco.blog.core.util.Resp;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.ErrorResponse;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+
+@Slf4j
+@RestControllerAdvice
+public class GlobalExceptionHandler {
+
+    @ExceptionHandler(ApiException.class)
+    public ResponseEntity&lt;Resp&lt;Resp.ErrorBody&gt;&gt; exApi(ApiException e) {
+        return Resp.fail(e.getErrorCode());
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity&lt;Resp&lt;Resp.ErrorBody&gt;&gt; exTypeMismatch(MethodArgumentTypeMismatchException e) {
+        return Resp.fail(ErrorCode.INVALID_INPUT);
+    }
+
+    // 요청 본문을 JSON으로 읽지 못했다(문법이 깨진 JSON, 본문 없음 등)
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity&lt;Resp&lt;Resp.ErrorBody&gt;&gt; exNotReadable(HttpMessageNotReadableException e) {
+        return Resp.fail(ErrorCode.INVALID_INPUT);
+    }
+
+    @ExceptionHandler(Exception.class)
+    public ResponseEntity&lt;Resp&lt;Resp.ErrorBody&gt;&gt; exUnknown(Exception e) {
+        if (e instanceof ErrorResponse er) {
+            ErrorCode errorCode = toErrorCode(er.getStatusCode());
+            if (errorCode != null) {
+                ResponseEntity&lt;Resp&lt;Resp.ErrorBody&gt;&gt; response = Resp.fail(errorCode);
+                return new ResponseEntity&lt;&gt;(response.getBody(), er.getHeaders(), response.getStatusCode());
+            }
+        }
+        log.error(&quot;예상하지 못한 오류&quot;, e);
+        return Resp.fail(ErrorCode.INTERNAL_ERROR);
+    }
+
+    // Spring이 정해 둔 상태 코드에 맞는 ErrorCode. 아직 코드를 정하지 않은 상태면 null
+    private ErrorCode toErrorCode(HttpStatusCode status) {
+        return switch (status.value()) {
+            case 404 -&gt; ErrorCode.API_NOT_FOUND;
+            case 405 -&gt; ErrorCode.METHOD_NOT_ALLOWED;
+            case 415 -&gt; ErrorCode.MEDIA_TYPE_NOT_SUPPORTED;
+            default -&gt; null;
+        };
+    }
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.core.handler</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.util.ErrorCode</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.util.Resp</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">lombok.extern.slf4j.Slf4j</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.http.HttpStatusCode</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.http.ResponseEntity</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.http.converter.HttpMessageNotReadableException</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.ErrorResponse</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.bind.annotation.ExceptionHandler</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.bind.annotation.RestControllerAdvice</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.method.annotation.MethodArgumentTypeMismatchException</span><span class="token punctuation">;</span>
+
+<span class="token annotation punctuation">@Slf4j</span>
+<span class="token annotation punctuation">@RestControllerAdvice</span>
+<span class="token keyword">public</span> <span class="token keyword">class</span> <span class="token class-name">GlobalExceptionHandler</span> <span class="token punctuation">{</span>
+
+    <span class="token annotation punctuation">@ExceptionHandler</span><span class="token punctuation">(</span>ApiException<span class="token punctuation">.</span><span class="token property">class</span><span class="token punctuation">)</span>
+    <span class="token keyword">public</span> ResponseEntity<span class="token operator">&lt;</span>Resp<span class="token operator">&lt;</span>Resp<span class="token punctuation">.</span><span class="token property">ErrorBody</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span> <span class="token function">exApi</span><span class="token punctuation">(</span>ApiException e<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token keyword">return</span> Resp<span class="token punctuation">.</span><span class="token property">fail</span><span class="token punctuation">(</span>e<span class="token punctuation">.</span><span class="token property">getErrorCode</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token annotation punctuation">@ExceptionHandler</span><span class="token punctuation">(</span>MethodArgumentTypeMismatchException<span class="token punctuation">.</span><span class="token property">class</span><span class="token punctuation">)</span>
+    <span class="token keyword">public</span> ResponseEntity<span class="token operator">&lt;</span>Resp<span class="token operator">&lt;</span>Resp<span class="token punctuation">.</span><span class="token property">ErrorBody</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span> <span class="token function">exTypeMismatch</span><span class="token punctuation">(</span>MethodArgumentTypeMismatchException e<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token keyword">return</span> Resp<span class="token punctuation">.</span><span class="token property">fail</span><span class="token punctuation">(</span>ErrorCode<span class="token punctuation">.</span><span class="token property">INVALID_INPUT</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 요청 본문을 JSON으로 읽지 못했다(문법이 깨진 JSON, 본문 없음 등)</span>
+    <span class="token annotation punctuation">@ExceptionHandler</span><span class="token punctuation">(</span>HttpMessageNotReadableException<span class="token punctuation">.</span><span class="token property">class</span><span class="token punctuation">)</span>
+    <span class="token keyword">public</span> ResponseEntity<span class="token operator">&lt;</span>Resp<span class="token operator">&lt;</span>Resp<span class="token punctuation">.</span><span class="token property">ErrorBody</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span> <span class="token function">exNotReadable</span><span class="token punctuation">(</span>HttpMessageNotReadableException e<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token keyword">return</span> Resp<span class="token punctuation">.</span><span class="token property">fail</span><span class="token punctuation">(</span>ErrorCode<span class="token punctuation">.</span><span class="token property">INVALID_INPUT</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token annotation punctuation">@ExceptionHandler</span><span class="token punctuation">(</span>Exception<span class="token punctuation">.</span><span class="token property">class</span><span class="token punctuation">)</span>
+    <span class="token keyword">public</span> ResponseEntity<span class="token operator">&lt;</span>Resp<span class="token operator">&lt;</span>Resp<span class="token punctuation">.</span><span class="token property">ErrorBody</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span> <span class="token function">exUnknown</span><span class="token punctuation">(</span>Exception e<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token keyword">if</span> <span class="token punctuation">(</span>e <span class="token keyword">instanceof</span> ErrorResponse er<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+            ErrorCode errorCode <span class="token operator">=</span> toErrorCode<span class="token punctuation">(</span>er<span class="token punctuation">.</span><span class="token property">getStatusCode</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token keyword">if</span> <span class="token punctuation">(</span>errorCode <span class="token operator">!</span><span class="token operator">=</span> <span class="token keyword">null</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+                ResponseEntity<span class="token operator">&lt;</span>Resp<span class="token operator">&lt;</span>Resp<span class="token punctuation">.</span><span class="token property">ErrorBody</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span> response <span class="token operator">=</span> Resp<span class="token punctuation">.</span><span class="token property">fail</span><span class="token punctuation">(</span>errorCode<span class="token punctuation">)</span><span class="token punctuation">;</span>
+                <span class="token keyword">return</span> <span class="token keyword">new</span> ResponseEntity<span class="token operator">&lt;</span><span class="token operator">&gt;</span><span class="token punctuation">(</span>response<span class="token punctuation">.</span><span class="token property">getBody</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">,</span> er<span class="token punctuation">.</span><span class="token property">getHeaders</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">,</span> response<span class="token punctuation">.</span><span class="token property">getStatusCode</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+            <span class="token punctuation">}</span>
+        <span class="token punctuation">}</span>
+        log<span class="token punctuation">.</span><span class="token property">error</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">예상하지 못한 오류</span><span class="token string">"</span><span class="token punctuation">,</span> e<span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token keyword">return</span> Resp<span class="token punctuation">.</span><span class="token property">fail</span><span class="token punctuation">(</span>ErrorCode<span class="token punctuation">.</span><span class="token property">INTERNAL_ERROR</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// Spring이 정해 둔 상태 코드에 맞는 ErrorCode. 아직 코드를 정하지 않은 상태면 null</span>
+    <span class="token keyword">private</span> ErrorCode <span class="token function">toErrorCode</span><span class="token punctuation">(</span>HttpStatusCode status<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token keyword">return</span> <span class="token keyword">switch</span> <span class="token punctuation">(</span>status<span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+            <span class="token keyword">case</span> <span class="token number">404</span> <span class="token operator">-</span><span class="token operator">&gt;</span> ErrorCode<span class="token punctuation">.</span><span class="token property">API_NOT_FOUND</span><span class="token punctuation">;</span>
+            <span class="token keyword">case</span> <span class="token number">405</span> <span class="token operator">-</span><span class="token operator">&gt;</span> ErrorCode<span class="token punctuation">.</span><span class="token property">METHOD_NOT_ALLOWED</span><span class="token punctuation">;</span>
+            <span class="token keyword">case</span> <span class="token number">415</span> <span class="token operator">-</span><span class="token operator">&gt;</span> ErrorCode<span class="token punctuation">.</span><span class="token property">MEDIA_TYPE_NOT_SUPPORTED</span><span class="token punctuation">;</span>
+            <span class="token keyword">default</span> <span class="token operator">-</span><span class="token operator">&gt;</span> <span class="token keyword">null</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code data-code="HTTP/1.1 400 
+Content-Type: application/json
+
+{&quot;status&quot;:400,&quot;msg&quot;:&quot;입력값을 확인해주세요&quot;,&quot;body&quot;:{&quot;code&quot;:&quot;INVALID_INPUT&quot;,&quot;errors&quot;:[]}}">HTTP/1.1 400 
+Content-Type: application/json
+
+{"status":400,"msg":"입력값을 확인해주세요","body":{"code":"INVALID_INPUT","errors":[]}}</code></pre></div></div>
+<p>본문을 아예 비워 보내도 같은 예외가 나서 같은 400 응답이 옵니다. <code>errors</code>가 빈 배열인 것은 어느 칸이 틀렸는지가 아니라 본문 전체를 읽지 못했기 때문입니다.</p>
+<h4>5.3 아직 500인 요청</h4>
+<p>2.3의 첫 요청(<code>love</code>)을 한 번 더 보내면 어떻게 될까요?</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code data-code="HTTP/1.1 500 
+Content-Type: application/json
+
+{&quot;status&quot;:500,&quot;msg&quot;:&quot;서버에 문제가 생겼습니다. 관리자에게 문의하세요&quot;,&quot;body&quot;:{&quot;code&quot;:&quot;INTERNAL_ERROR&quot;,&quot;errors&quot;:[]}}">HTTP/1.1 500 
+Content-Type: application/json
+
+{"status":500,"msg":"서버에 문제가 생겼습니다. 관리자에게 문의하세요","body":{"code":"INTERNAL_ERROR","errors":[]}}</code></pre></div></div>
+<p><code>username</code> 열의 <code>unique</code> 제약에 걸려 데이터베이스가 저장을 거절했고, 이 예외도 예상하지 못한 오류로 처리되었습니다. <code>password</code> 키를 빼고 보내도 <code>nullable = false</code>에 걸려 같은 500이 옵니다. 둘 다 클라이언트가 고칠 수 있는 입력값 문제이므로 400으로 알려 줘야 합니다. 이미 있는 유저네임과 빈 값을 미리 검사하는 일은 11장 입력값 검증에서 합니다.</p>
+<h3>6. 테스트로 지키기</h3>
+<h4>6.1 회원가입 테스트</h4>
+<p>회원가입도 8장의 관례대로 통합 테스트로 지킵니다. 회원 기능의 테스트이므로 <code>user</code> 패키지에 <code>UserApiIntegrationTest</code>를 만들고, 테스트 두 개를 둡니다. 하나는 응답을, 하나는 데이터베이스에 저장된 비밀번호를 봅니다.</p>
+<p><strong>예제 10-12 — 회원가입 통합 테스트(첫 버전)</strong></p>
+<p><strong>이어서:</strong> 예제 10-11</p>
+<p><strong>파일명:</strong> <code>src/test/java/com/newtenco/blog/user/UserApiIntegrationTest.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60</div><pre><code class="language-java" data-code="package com.newtenco.blog.user;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class UserApiIntegrationTest {
+
+    private static final String JOIN_JSON = &quot;&quot;&quot;
+            {&quot;username&quot;:&quot;love&quot;,&quot;password&quot;:&quot;1234&quot;,&quot;email&quot;:&quot;love@metacoding.com&quot;}
+            &quot;&quot;&quot;;
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Test
+    @DisplayName(&quot;회원가입은 새 회원의 id·username·email을 돌려주고 비밀번호는 돌려주지 않는다&quot;)
+    void join() throws Exception {
+        mockMvc.perform(post(&quot;/join&quot;)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(JOIN_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(&quot;$.status&quot;).value(200))
+                .andExpect(jsonPath(&quot;$.body.id&quot;).value(3))
+                .andExpect(jsonPath(&quot;$.body.username&quot;).value(&quot;love&quot;))
+                .andExpect(jsonPath(&quot;$.body.email&quot;).value(&quot;love@metacoding.com&quot;))
+                .andExpect(jsonPath(&quot;$.body.password&quot;).doesNotExist());
+    }
+
+    @Test
+    @DisplayName(&quot;회원가입한 비밀번호는 BCrypt 해시로 저장되고 원래 비밀번호와 맞는다&quot;)
+    void join_passwordEncoded() throws Exception {
+        mockMvc.perform(post(&quot;/join&quot;)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(JOIN_JSON))
+                .andExpect(status().isOk());
+
+        User user = userRepository.findByUsername(&quot;love&quot;).orElseThrow();
+        assertThat(user.getPassword()).startsWith(&quot;$2a$10$&quot;).hasSize(60);
+        assertThat(passwordEncoder.matches(&quot;1234&quot;, user.getPassword())).isTrue();
+    }
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.user</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">org.junit.jupiter.api.DisplayName</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.junit.jupiter.api.Test</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.beans.factory.annotation.Autowired</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.boot.test.context.SpringBootTest</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.http.MediaType</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.security.crypto.password.PasswordEncoder</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.test.web.servlet.MockMvc</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import static</span> <span class="token namespace">org.assertj.core.api.Assertions.assertThat</span><span class="token punctuation">;</span>
+<span class="token keyword">import static</span> <span class="token namespace">org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post</span><span class="token punctuation">;</span>
+<span class="token keyword">import static</span> <span class="token namespace">org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath</span><span class="token punctuation">;</span>
+<span class="token keyword">import static</span> <span class="token namespace">org.springframework.test.web.servlet.result.MockMvcResultMatchers.status</span><span class="token punctuation">;</span>
+
+<span class="token annotation punctuation">@SpringBootTest</span>
+<span class="token annotation punctuation">@AutoConfigureMockMvc</span>
+<span class="token keyword">class</span> <span class="token class-name">UserApiIntegrationTest</span> <span class="token punctuation">{</span>
+
+    <span class="token keyword">private</span> <span class="token keyword">static</span> <span class="token keyword">final</span> String JOIN_JSON <span class="token operator">=</span> <span class="token string">"""
+</span><span class="token string">            {</span><span class="token string">"</span><span class="token string">username</span><span class="token string">"</span><span class="token string">:</span><span class="token string">"</span><span class="token string">love</span><span class="token string">"</span><span class="token string">,</span><span class="token string">"</span><span class="token string">password</span><span class="token string">"</span><span class="token string">:</span><span class="token string">"</span><span class="token string">1234</span><span class="token string">"</span><span class="token string">,</span><span class="token string">"</span><span class="token string">email</span><span class="token string">"</span><span class="token string">:</span><span class="token string">"</span><span class="token string">love@metacoding.com</span><span class="token string">"</span><span class="token string">}
+            </span><span class="token string">"""</span><span class="token punctuation">;</span>
+
+    <span class="token annotation punctuation">@Autowired</span>
+    <span class="token keyword">private</span> MockMvc mockMvc<span class="token punctuation">;</span>
+
+    <span class="token annotation punctuation">@Autowired</span>
+    <span class="token keyword">private</span> UserRepository userRepository<span class="token punctuation">;</span>
+
+    <span class="token annotation punctuation">@Autowired</span>
+    <span class="token keyword">private</span> PasswordEncoder passwordEncoder<span class="token punctuation">;</span>
+
+    <span class="token annotation punctuation">@Test</span>
+    <span class="token annotation punctuation">@DisplayName</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">회원가입은 새 회원의 id·username·email을 돌려주고 비밀번호는 돌려주지 않는다</span><span class="token string">"</span><span class="token punctuation">)</span>
+    <span class="token keyword">void</span> <span class="token function">join</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token keyword">throws</span> Exception <span class="token punctuation">{</span>
+        mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>post<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/join</span><span class="token string">"</span><span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">contentType</span><span class="token punctuation">(</span>MediaType<span class="token punctuation">.</span><span class="token property">APPLICATION_JSON</span><span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">content</span><span class="token punctuation">(</span>JOIN_JSON<span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>status<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isOk</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.status</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token number">200</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.id</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token number">3</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.username</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">love</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.email</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">love@metacoding.com</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.password</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">doesNotExist</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token annotation punctuation">@Test</span>
+    <span class="token annotation punctuation">@DisplayName</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">회원가입한 비밀번호는 BCrypt 해시로 저장되고 원래 비밀번호와 맞는다</span><span class="token string">"</span><span class="token punctuation">)</span>
+    <span class="token keyword">void</span> <span class="token function">join_passwordEncoded</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token keyword">throws</span> Exception <span class="token punctuation">{</span>
+        mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>post<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/join</span><span class="token string">"</span><span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">contentType</span><span class="token punctuation">(</span>MediaType<span class="token punctuation">.</span><span class="token property">APPLICATION_JSON</span><span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">content</span><span class="token punctuation">(</span>JOIN_JSON<span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>status<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isOk</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        User user <span class="token operator">=</span> userRepository<span class="token punctuation">.</span><span class="token property">findByUsername</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">love</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">orElseThrow</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        assertThat<span class="token punctuation">(</span>user<span class="token punctuation">.</span><span class="token property">getPassword</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">startsWith</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$2a$10$</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">hasSize</span><span class="token punctuation">(</span><span class="token number">60</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        assertThat<span class="token punctuation">(</span>passwordEncoder<span class="token punctuation">.</span><span class="token property">matches</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">1234</span><span class="token string">"</span><span class="token punctuation">,</span> user<span class="token punctuation">.</span><span class="token property">getPassword</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isTrue</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<table>
+<thead>
+<tr>
+<th>코드</th>
+<th>뜻</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>post(&quot;/join&quot;)</code></td>
+<td><code>POST</code> 요청을 만든다. <code>get()</code>과 같은 클래스에 있다</td>
+</tr>
+<tr>
+<td><code>contentType(MediaType.APPLICATION_JSON)</code></td>
+<td>요청의 <code>Content-Type</code> 헤더</td>
+</tr>
+<tr>
+<td><code>content(JOIN_JSON)</code></td>
+<td>요청 본문. 텍스트 블록(<code>&quot;&quot;&quot;</code>)으로 JSON을 그대로 적었다</td>
+</tr>
+<tr>
+<td><code>jsonPath(&quot;$.body.password&quot;).doesNotExist()</code></td>
+<td>응답에 그 키가 없어야 한다</td>
+</tr>
+<tr>
+<td><code>@Autowired UserRepository</code>, <code>PasswordEncoder</code></td>
+<td>테스트도 컨테이너의 빈을 주입받아 쓸 수 있다</td>
+</tr>
+<tr>
+<td><code>assertThat(...)</code></td>
+<td>AssertJ의 값 검사. 8장 2.1의 테스트 스타터에 들어 있다</td>
+</tr>
+</tbody>
+</table>
+<p><code>join_passwordEncoded()</code>는 응답만으로는 알 수 없는 것, 즉 &quot;저장된 비밀번호가 BCrypt 문자열이고 원래 비밀번호와 맞는지&quot;를 Repository로 회원을 꺼내 직접 봅니다. 4.1의 <code>matches()</code>를 여기서 처음 씁니다.</p>
+<p>8장에서 했듯이 전체 테스트를 실행합니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="powershell"><div class="code-label"><span class="code-label__name">PowerShell</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1</div><pre><code class="language-powershell" data-code=".\gradlew.bat test"><span class="token punctuation">.</span><span class="token punctuation">\</span>gradlew<span class="token punctuation">.</span>bat test</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code data-code="UserApiIntegrationTest &gt; 회원가입한 비밀번호는 BCrypt 해시로 저장되고 원래 비밀번호와 맞는다 FAILED
+    java.lang.AssertionError at UserApiIntegrationTest.java:54
+
+19 tests completed, 1 failed">UserApiIntegrationTest &gt; 회원가입한 비밀번호는 BCrypt 해시로 저장되고 원래 비밀번호와 맞는다 FAILED
+    java.lang.AssertionError at UserApiIntegrationTest.java:54
+
+19 tests completed, 1 failed</code></pre></div></div>
+<p>두 테스트 가운데 하나가 실패했습니다. 실패 메시지와 응답은 다음과 같습니다(응답 가운데 줄은 생략했습니다).</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1</div><pre><code data-code="java.lang.AssertionError: Status expected:&lt;200&gt; but was:&lt;500&gt;">java.lang.AssertionError: Status expected:&lt;200&gt; but was:&lt;500&gt;</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code data-code="MockHttpServletResponse:
+           Status = 500
+...
+             Body = {&quot;status&quot;:500,&quot;msg&quot;:&quot;서버에 문제가 생겼습니다. 관리자에게 문의하세요&quot;,&quot;body&quot;:{&quot;code&quot;:&quot;INTERNAL_ERROR&quot;,&quot;errors&quot;:[]}}">MockHttpServletResponse:
+           Status = 500
+...
+             Body = {"status":500,"msg":"서버에 문제가 생겼습니다. 관리자에게 문의하세요","body":{"code":"INTERNAL_ERROR","errors":[]}}</code></pre></div></div>
+<p>먼저 실행된 <code>join()</code>이 <code>love</code>를 저장했고, 그 회원이 데이터베이스에 그대로 남았습니다. 8장 5.2에서 본 것처럼 설정이 같은 테스트 클래스들은 컨테이너 하나와 그 안의 데이터베이스를 함께 씁니다. 그래서 다음 테스트의 <code>love</code> 가입이 5.3과 같은 유저네임 중복으로 500이 되었습니다. 테스트 하나하나는 맞는데, 실행 순서에 따라 결과가 달라지는 테스트가 된 것입니다.</p>
+<h4>6.2 @Transactional로 되돌리기</h4>
+<p>데이터를 바꾸는 테스트는 끝난 뒤 바꾼 것을 되돌려야 합니다. 테스트 메서드에 <code>@Transactional</code>을 붙이면 됩니다.</p>
+<p><strong>예제 10-13 — 테스트가 끝나면 되돌리기</strong></p>
+<p><strong>이어서:</strong> 예제 10-12</p>
+<p><strong>파일명:</strong> <code>src/test/java/com/newtenco/blog/user/UserApiIntegrationTest.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63</div><pre><code class="language-java" data-code="package com.newtenco.blog.user;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class UserApiIntegrationTest {
+
+    private static final String JOIN_JSON = &quot;&quot;&quot;
+            {&quot;username&quot;:&quot;love&quot;,&quot;password&quot;:&quot;1234&quot;,&quot;email&quot;:&quot;love@metacoding.com&quot;}
+            &quot;&quot;&quot;;
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    @Test
+    @Transactional
+    @DisplayName(&quot;회원가입은 새 회원의 id·username·email을 돌려주고 비밀번호는 돌려주지 않는다&quot;)
+    void join() throws Exception {
+        mockMvc.perform(post(&quot;/join&quot;)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(JOIN_JSON))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath(&quot;$.status&quot;).value(200))
+                .andExpect(jsonPath(&quot;$.body.id&quot;).isNumber())
+                .andExpect(jsonPath(&quot;$.body.username&quot;).value(&quot;love&quot;))
+                .andExpect(jsonPath(&quot;$.body.email&quot;).value(&quot;love@metacoding.com&quot;))
+                .andExpect(jsonPath(&quot;$.body.password&quot;).doesNotExist());
+    }
+
+    @Test
+    @Transactional
+    @DisplayName(&quot;회원가입한 비밀번호는 BCrypt 해시로 저장되고 원래 비밀번호와 맞는다&quot;)
+    void join_passwordEncoded() throws Exception {
+        mockMvc.perform(post(&quot;/join&quot;)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(JOIN_JSON))
+                .andExpect(status().isOk());
+
+        User user = userRepository.findByUsername(&quot;love&quot;).orElseThrow();
+        assertThat(user.getPassword()).startsWith(&quot;$2a$10$&quot;).hasSize(60);
+        assertThat(passwordEncoder.matches(&quot;1234&quot;, user.getPassword())).isTrue();
+    }
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.user</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">org.junit.jupiter.api.DisplayName</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.junit.jupiter.api.Test</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.beans.factory.annotation.Autowired</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.boot.test.context.SpringBootTest</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.http.MediaType</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.security.crypto.password.PasswordEncoder</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.test.web.servlet.MockMvc</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.transaction.annotation.Transactional</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import static</span> <span class="token namespace">org.assertj.core.api.Assertions.assertThat</span><span class="token punctuation">;</span>
+<span class="token keyword">import static</span> <span class="token namespace">org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post</span><span class="token punctuation">;</span>
+<span class="token keyword">import static</span> <span class="token namespace">org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath</span><span class="token punctuation">;</span>
+<span class="token keyword">import static</span> <span class="token namespace">org.springframework.test.web.servlet.result.MockMvcResultMatchers.status</span><span class="token punctuation">;</span>
+
+<span class="token annotation punctuation">@SpringBootTest</span>
+<span class="token annotation punctuation">@AutoConfigureMockMvc</span>
+<span class="token keyword">class</span> <span class="token class-name">UserApiIntegrationTest</span> <span class="token punctuation">{</span>
+
+    <span class="token keyword">private</span> <span class="token keyword">static</span> <span class="token keyword">final</span> String JOIN_JSON <span class="token operator">=</span> <span class="token string">"""
+</span><span class="token string">            {</span><span class="token string">"</span><span class="token string">username</span><span class="token string">"</span><span class="token string">:</span><span class="token string">"</span><span class="token string">love</span><span class="token string">"</span><span class="token string">,</span><span class="token string">"</span><span class="token string">password</span><span class="token string">"</span><span class="token string">:</span><span class="token string">"</span><span class="token string">1234</span><span class="token string">"</span><span class="token string">,</span><span class="token string">"</span><span class="token string">email</span><span class="token string">"</span><span class="token string">:</span><span class="token string">"</span><span class="token string">love@metacoding.com</span><span class="token string">"</span><span class="token string">}
+            </span><span class="token string">"""</span><span class="token punctuation">;</span>
+
+    <span class="token annotation punctuation">@Autowired</span>
+    <span class="token keyword">private</span> MockMvc mockMvc<span class="token punctuation">;</span>
+
+    <span class="token annotation punctuation">@Autowired</span>
+    <span class="token keyword">private</span> UserRepository userRepository<span class="token punctuation">;</span>
+
+    <span class="token annotation punctuation">@Autowired</span>
+    <span class="token keyword">private</span> PasswordEncoder passwordEncoder<span class="token punctuation">;</span>
+
+    <span class="token annotation punctuation">@Test</span>
+    <span class="token annotation punctuation">@Transactional</span>
+    <span class="token annotation punctuation">@DisplayName</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">회원가입은 새 회원의 id·username·email을 돌려주고 비밀번호는 돌려주지 않는다</span><span class="token string">"</span><span class="token punctuation">)</span>
+    <span class="token keyword">void</span> <span class="token function">join</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token keyword">throws</span> Exception <span class="token punctuation">{</span>
+        mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>post<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/join</span><span class="token string">"</span><span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">contentType</span><span class="token punctuation">(</span>MediaType<span class="token punctuation">.</span><span class="token property">APPLICATION_JSON</span><span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">content</span><span class="token punctuation">(</span>JOIN_JSON<span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>status<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isOk</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.status</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token number">200</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.id</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isNumber</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.username</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">love</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.email</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">love@metacoding.com</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.password</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">doesNotExist</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token annotation punctuation">@Test</span>
+    <span class="token annotation punctuation">@Transactional</span>
+    <span class="token annotation punctuation">@DisplayName</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">회원가입한 비밀번호는 BCrypt 해시로 저장되고 원래 비밀번호와 맞는다</span><span class="token string">"</span><span class="token punctuation">)</span>
+    <span class="token keyword">void</span> <span class="token function">join_passwordEncoded</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token keyword">throws</span> Exception <span class="token punctuation">{</span>
+        mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>post<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/join</span><span class="token string">"</span><span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">contentType</span><span class="token punctuation">(</span>MediaType<span class="token punctuation">.</span><span class="token property">APPLICATION_JSON</span><span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">content</span><span class="token punctuation">(</span>JOIN_JSON<span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>status<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isOk</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        User user <span class="token operator">=</span> userRepository<span class="token punctuation">.</span><span class="token property">findByUsername</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">love</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">orElseThrow</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        assertThat<span class="token punctuation">(</span>user<span class="token punctuation">.</span><span class="token property">getPassword</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">startsWith</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$2a$10$</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">hasSize</span><span class="token punctuation">(</span><span class="token number">60</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        assertThat<span class="token punctuation">(</span>passwordEncoder<span class="token punctuation">.</span><span class="token property">matches</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">1234</span><span class="token string">"</span><span class="token punctuation">,</span> user<span class="token punctuation">.</span><span class="token property">getPassword</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isTrue</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p>Service에 붙인 <code>@Transactional</code>은 메서드가 끝나면 커밋합니다. 테스트 메서드에 붙인 <code>@Transactional</code>은 다르게 동작해서, 테스트 메서드가 끝나면 늘 롤백합니다.</p>
+<figure class="book-figure" id="fig-10-3"><div class="figure-scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 350" role="img" aria-label="@Transactional을 붙인 테스트 메서드는 시작할 때 트랜잭션을 연다. MockMvc 요청으로 실행된 UserService는 같은 트랜잭션에 참여해 회원을 저장하고, 테스트가 검사를 마치면 트랜잭션을 롤백해 저장한 회원이 사라진다. id 번호는 되돌아가지 않는다">
+  <defs>
+    <marker id="fig-10-3-arrow10c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" class="f-arrowhead"/>
+    </marker>
+  </defs>
+  <text x="10" y="24" class="f-title">요청까지 테스트의 트랜잭션 안에서 실행하고, 끝나면 되돌린다</text>
+  <rect x="10" y="44" width="780" height="170" rx="10" class="f-card"/>
+  <text x="26" y="68" class="f-label">테스트 메서드의 트랜잭션 (@Transactional, rollback [true])</text>
+  <rect x="25" y="90" width="135" height="90" rx="6" class="f-box"/>
+  <text x="92" y="128" text-anchor="middle" class="f-sub">① 테스트 시작</text>
+  <text x="92" y="150" text-anchor="middle" class="f-sub f-muted">트랜잭션 열기</text>
+  <rect x="180" y="90" width="135" height="90" rx="6" class="f-box"/>
+  <text x="247" y="128" text-anchor="middle" class="f-code">② MockMvc</text>
+  <text x="247" y="150" text-anchor="middle" class="f-code">POST /join</text>
+  <rect x="335" y="90" width="135" height="90" rx="6" class="f-box"/>
+  <text x="402" y="122" text-anchor="middle" class="f-code">③ UserService</text>
+  <text x="402" y="144" text-anchor="middle" class="f-sub f-muted">같은 트랜잭션에</text>
+  <text x="402" y="162" text-anchor="middle" class="f-sub f-muted">참여</text>
+  <rect x="490" y="90" width="135" height="90" rx="6" class="f-box"/>
+  <text x="557" y="128" text-anchor="middle" class="f-code">④ insert</text>
+  <text x="557" y="150" text-anchor="middle" class="f-sub f-muted">love 행 추가</text>
+  <rect x="645" y="90" width="135" height="90" rx="6" class="f-box"/>
+  <text x="712" y="122" text-anchor="middle" class="f-sub">⑤ 검사</text>
+  <text x="712" y="144" text-anchor="middle" class="f-code">andExpect</text>
+  <text x="712" y="162" text-anchor="middle" class="f-code">assertThat</text>
+  <line x1="162" y1="135" x2="177" y2="135" class="f-line" marker-end="url(#fig-10-3-arrow10c)"/>
+  <line x1="317" y1="135" x2="332" y2="135" class="f-line" marker-end="url(#fig-10-3-arrow10c)"/>
+  <line x1="472" y1="135" x2="487" y2="135" class="f-line" marker-end="url(#fig-10-3-arrow10c)"/>
+  <line x1="627" y1="135" x2="642" y2="135" class="f-line" marker-end="url(#fig-10-3-arrow10c)"/>
+  <line x1="712" y1="182" x2="712" y2="246" class="f-line f-line--accent" marker-end="url(#fig-10-3-arrow10c)"/>
+  <rect x="300" y="250" width="490" height="54" rx="6" class="f-box f-box--accent"/>
+  <text x="316" y="273" class="f-sub">⑥ 테스트 끝: 롤백. love 행이 사라진다</text>
+  <text x="316" y="293" class="f-sub f-muted">다음 테스트는 샘플 데이터 그대로에서 시작한다</text>
+  <text x="10" y="334" class="f-sub f-muted">데이터베이스가 매긴 id 번호는 롤백해도 되돌아가지 않는다(6.2).</text>
+</svg></div><figcaption>요청까지 테스트의 트랜잭션 안에서 실행하고, 끝나면 되돌린다</figcaption></figure>
+<p>MockMvc는 요청을 별도 서버로 보내지 않고 테스트와 같은 스레드에서 Controller와 Service를 실행합니다. 그래서 <code>회원가입()</code>의 <code>@Transactional</code>은 새 트랜잭션을 열지 않고 이미 열려 있는 테스트의 트랜잭션에 참여하고, 테스트가 끝날 때 <code>love</code>의 저장까지 함께 롤백됩니다. Spring 테스트의 트랜잭션 로그 레벨을 잠깐 <code>debug</code>로 올려(<code>org.springframework.test.context.transaction: debug</code>) 실행하면 이 과정이 찍힙니다. 확인한 뒤에는 그 줄을 지웁니다. 아래 로그는 클래스 이름과 트랜잭션 관리자 부분을 줄인 것입니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code data-code="Began transaction (1) test method [join]; transaction manager [...]; rollback [true]
+Rolled back transaction (1) test method [join]
+Began transaction (1) test method [join_passwordEncoded]; transaction manager [...]; rollback [true]
+Rolled back transaction (1) test method [join_passwordEncoded]">Began transaction (1) test method [join]; transaction manager [...]; rollback [true]
+Rolled back transaction (1) test method [join]
+Began transaction (1) test method [join_passwordEncoded]; transaction manager [...]; rollback [true]
+Rolled back transaction (1) test method [join_passwordEncoded]</code></pre></div></div>
+<p>두 테스트가 각각 트랜잭션을 열고(<code>rollback [true]</code>), 끝날 때 롤백했습니다.</p>
+<p>예제 10-12와 달라진 곳이 하나 더 있습니다. <code>join()</code>에서 <code>$.body.id</code>를 <code>value(3)</code>이 아니라 <code>isNumber()</code>로 검사합니다. 롤백은 저장한 행을 지우지만, 데이터베이스가 매긴 <code>id</code> 번호까지 되돌리지는 않습니다. 실제로 <code>join_passwordEncoded()</code>에서 꺼낸 회원의 <code>id</code>를 찍어 보면, 앞선 <code>join()</code>이 롤백되었는데도 3이 아니라 4입니다. 실행 순서가 바뀌면 <code>join()</code>이 받는 번호도 달라지므로, 번호 값 대신 &quot;숫자로 매겨졌다&quot;는 사실만 검사합니다.</p>
+<aside class="callout callout--note"><p class="callout__title">참고</p>
+<p><code>BlogApplicationTests</code>(8장)는 <code>@AutoConfigureMockMvc</code>가 없어 컨테이너를 따로 띄웁니다. 그런데 두 컨테이너는 같은 주소 <code>jdbc:h2:mem:test</code>를 쓰므로 데이터베이스는 하나입니다. 그래서 한 컨테이너에서 저장한 회원을 다른 컨테이너에서 꺼낼 수 있습니다. 또 컨테이너가 새로 뜰 때마다 <code>ddl-auto: create</code>가 테이블을 지우고 <code>data.sql</code>을 다시 넣으므로, 앞서 저장한 회원이 사라집니다. 테스트가 저장한 데이터를 테스트 안에서 롤백해 두면 이런 순서 문제가 생기지 않습니다. 데이터를 바꾸는 테스트에는 이 장부터 늘 <code>@Transactional</code>을 붙입니다.</p>
+</aside>
+<p><code>@Transactional</code>을 클래스가 아니라 데이터를 바꾸는 메서드에 붙인 것은 8장 5.2의 관례(테스트 클래스에는 <code>@SpringBootTest</code>와 <code>@AutoConfigureMockMvc</code> 두 개만)를 지키고, 어느 테스트가 데이터를 바꾸는지 메서드에서 바로 보이게 하기 위해서입니다.</p>
+<h4>6.3 본문 오류 테스트와 전체 실행</h4>
+<p>5절에서 바꾼 두 응답은 6장의 다른 실패 응답과 함께 <code>ErrorResponseIntegrationTest</code>에 더합니다. 본문을 받는 주소가 필요하므로 <code>/join</code>으로 보냅니다. 두 요청 모두 Service에 닿기 전에 실패하므로 데이터가 바뀌지 않고, <code>@Transactional</code>도 필요 없습니다.</p>
+<p><strong>예제 10-14 — 본문 오류 응답 테스트 더하기</strong></p>
+<p><strong>이어서:</strong> 예제 8-5</p>
+<p><strong>파일명:</strong> <code>src/test/java/com/newtenco/blog/core/handler/ErrorResponseIntegrationTest.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70</div><pre><code class="language-java" data-code="package com.newtenco.blog.core.handler;
+
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class ErrorResponseIntegrationTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Test
+    @DisplayName(&quot;없는 주소는 404 API_NOT_FOUND이다&quot;)
+    void apiNotFound() throws Exception {
+        mockMvc.perform(get(&quot;/api/hello&quot;))
+                .andExpect(status().isNotFound())
+                .andExpect(content().contentTypeCompatibleWith(MediaType.APPLICATION_JSON))
+                .andExpect(jsonPath(&quot;$.status&quot;).value(404))
+                .andExpect(jsonPath(&quot;$.msg&quot;).value(&quot;요청한 주소를 찾을 수 없습니다&quot;))
+                .andExpect(jsonPath(&quot;$.body.code&quot;).value(&quot;API_NOT_FOUND&quot;))
+                .andExpect(jsonPath(&quot;$.body.errors&quot;).isEmpty());
+    }
+
+    @Test
+    @DisplayName(&quot;지원하지 않는 메서드는 405 METHOD_NOT_ALLOWED이고 Allow 헤더가 붙는다&quot;)
+    void methodNotAllowed() throws Exception {
+        mockMvc.perform(put(&quot;/api/boards&quot;))
+                .andExpect(status().isMethodNotAllowed())
+                .andExpect(header().string(&quot;Allow&quot;, &quot;GET&quot;))
+                .andExpect(jsonPath(&quot;$.status&quot;).value(405))
+                .andExpect(jsonPath(&quot;$.msg&quot;).value(&quot;지원하지 않는 요청 방식입니다&quot;))
+                .andExpect(jsonPath(&quot;$.body.code&quot;).value(&quot;METHOD_NOT_ALLOWED&quot;));
+    }
+
+    @Test
+    @DisplayName(&quot;JSON이 아닌 본문은 415 MEDIA_TYPE_NOT_SUPPORTED이다&quot;)
+    void mediaTypeNotSupported() throws Exception {
+        mockMvc.perform(post(&quot;/join&quot;)
+                        .contentType(MediaType.TEXT_PLAIN)
+                        .content(&quot;love&quot;))
+                .andExpect(status().isUnsupportedMediaType())
+                .andExpect(jsonPath(&quot;$.status&quot;).value(415))
+                .andExpect(jsonPath(&quot;$.body.code&quot;).value(&quot;MEDIA_TYPE_NOT_SUPPORTED&quot;));
+    }
+
+    @Test
+    @DisplayName(&quot;문법이 깨진 JSON 본문은 400 INVALID_INPUT이다&quot;)
+    void brokenJson() throws Exception {
+        mockMvc.perform(post(&quot;/join&quot;)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(&quot;{\&quot;username\&quot;:\&quot;love\&quot;,&quot;))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath(&quot;$.status&quot;).value(400))
+                .andExpect(jsonPath(&quot;$.body.code&quot;).value(&quot;INVALID_INPUT&quot;));
+    }
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.core.handler</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">org.junit.jupiter.api.DisplayName</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.junit.jupiter.api.Test</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.beans.factory.annotation.Autowired</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.boot.test.context.SpringBootTest</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.http.MediaType</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.test.web.servlet.MockMvc</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import static</span> <span class="token namespace">org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get</span><span class="token punctuation">;</span>
+<span class="token keyword">import static</span> <span class="token namespace">org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post</span><span class="token punctuation">;</span>
+<span class="token keyword">import static</span> <span class="token namespace">org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put</span><span class="token punctuation">;</span>
+<span class="token keyword">import static</span> <span class="token namespace">org.springframework.test.web.servlet.result.MockMvcResultMatchers.content</span><span class="token punctuation">;</span>
+<span class="token keyword">import static</span> <span class="token namespace">org.springframework.test.web.servlet.result.MockMvcResultMatchers.header</span><span class="token punctuation">;</span>
+<span class="token keyword">import static</span> <span class="token namespace">org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath</span><span class="token punctuation">;</span>
+<span class="token keyword">import static</span> <span class="token namespace">org.springframework.test.web.servlet.result.MockMvcResultMatchers.status</span><span class="token punctuation">;</span>
+
+<span class="token annotation punctuation">@SpringBootTest</span>
+<span class="token annotation punctuation">@AutoConfigureMockMvc</span>
+<span class="token keyword">class</span> <span class="token class-name">ErrorResponseIntegrationTest</span> <span class="token punctuation">{</span>
+
+    <span class="token annotation punctuation">@Autowired</span>
+    <span class="token keyword">private</span> MockMvc mockMvc<span class="token punctuation">;</span>
+
+    <span class="token annotation punctuation">@Test</span>
+    <span class="token annotation punctuation">@DisplayName</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">없는 주소는 404 API_NOT_FOUND이다</span><span class="token string">"</span><span class="token punctuation">)</span>
+    <span class="token keyword">void</span> <span class="token function">apiNotFound</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token keyword">throws</span> Exception <span class="token punctuation">{</span>
+        mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>get<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/api/hello</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>status<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isNotFound</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>content<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">contentTypeCompatibleWith</span><span class="token punctuation">(</span>MediaType<span class="token punctuation">.</span><span class="token property">APPLICATION_JSON</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.status</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token number">404</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.msg</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">요청한 주소를 찾을 수 없습니다</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.code</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">API_NOT_FOUND</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.errors</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isEmpty</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token annotation punctuation">@Test</span>
+    <span class="token annotation punctuation">@DisplayName</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">지원하지 않는 메서드는 405 METHOD_NOT_ALLOWED이고 Allow 헤더가 붙는다</span><span class="token string">"</span><span class="token punctuation">)</span>
+    <span class="token keyword">void</span> <span class="token function">methodNotAllowed</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token keyword">throws</span> Exception <span class="token punctuation">{</span>
+        mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>put<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/api/boards</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>status<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isMethodNotAllowed</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>header<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">string</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">Allow</span><span class="token string">"</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">GET</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.status</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token number">405</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.msg</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">지원하지 않는 요청 방식입니다</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.code</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">METHOD_NOT_ALLOWED</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token annotation punctuation">@Test</span>
+    <span class="token annotation punctuation">@DisplayName</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">JSON이 아닌 본문은 415 MEDIA_TYPE_NOT_SUPPORTED이다</span><span class="token string">"</span><span class="token punctuation">)</span>
+    <span class="token keyword">void</span> <span class="token function">mediaTypeNotSupported</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token keyword">throws</span> Exception <span class="token punctuation">{</span>
+        mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>post<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/join</span><span class="token string">"</span><span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">contentType</span><span class="token punctuation">(</span>MediaType<span class="token punctuation">.</span><span class="token property">TEXT_PLAIN</span><span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">content</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">love</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>status<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isUnsupportedMediaType</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.status</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token number">415</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.code</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">MEDIA_TYPE_NOT_SUPPORTED</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token annotation punctuation">@Test</span>
+    <span class="token annotation punctuation">@DisplayName</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">문법이 깨진 JSON 본문은 400 INVALID_INPUT이다</span><span class="token string">"</span><span class="token punctuation">)</span>
+    <span class="token keyword">void</span> <span class="token function">brokenJson</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token keyword">throws</span> Exception <span class="token punctuation">{</span>
+        mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>post<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/join</span><span class="token string">"</span><span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">contentType</span><span class="token punctuation">(</span>MediaType<span class="token punctuation">.</span><span class="token property">APPLICATION_JSON</span><span class="token punctuation">)</span>
+                        <span class="token punctuation">.</span><span class="token property">content</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">{</span><span class="token string">\"</span><span class="token string">username</span><span class="token string">\"</span><span class="token string">:</span><span class="token string">\"</span><span class="token string">love</span><span class="token string">\"</span><span class="token string">,</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>status<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isBadRequest</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.status</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token number">400</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.code</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">INVALID_INPUT</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<div class="code-wrap" data-kind="code" data-lang="powershell"><div class="code-label"><span class="code-label__name">PowerShell</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1</div><pre><code class="language-powershell" data-code=".\gradlew.bat cleanTest test"><span class="token punctuation">.</span><span class="token punctuation">\</span>gradlew<span class="token punctuation">.</span>bat cleanTest test</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code data-code="BUILD SUCCESSFUL in 9s
+5 actionable tasks: 3 executed, 2 up-to-date">BUILD SUCCESSFUL in 9s
+5 actionable tasks: 3 executed, 2 up-to-date</code></pre></div></div>
+<p>테스트는 모두 21개(<code>BoardApiIntegrationTest</code> 11, <code>ErrorResponseIntegrationTest</code> 4, <code>SecurityIntegrationTest</code> 3, <code>UserApiIntegrationTest</code> 2, <code>BlogApplicationTests</code> 1)이고 모두 통과합니다. 몇 번을 다시 실행해도, 어떤 순서로 실행되어도 <code>love</code>는 테스트가 끝나면 사라집니다.</p>
+<p>회원가입은 이제 비밀번호를 BCrypt로 저장하지만, 아직 짧은 유저네임이나 빈 이메일도 그대로 받고, 이미 있는 유저네임은 500으로 응답합니다. 11장에서 요청 DTO에 검증 규칙을 붙여 이런 요청을 5장의 필드 오류 목록과 함께 400으로 돌려줍니다.</p>
+<nav class="chapter-nav"><button type="button" class="text" data-prev="true" data-href="09.html">← 이전 장</button><span>10 / 25</span><button type="button" class="text" data-next="true" data-href="11.html">다음 장 →</button></nav></section></main></div><script src="../assets/book.js"></script></body></html>

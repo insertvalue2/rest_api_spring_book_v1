@@ -1,0 +1,1158 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>21장. 환경 변수와 비밀값 · 스프링부트4로배우는 REST API</title><link rel="stylesheet" href="../assets/book.css"><link rel="stylesheet" href="../assets/extra.css"></head><body><div class="reader" data-toc="open"><header class="book-bar"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc">목차</button><span class="book-bar__title">스프링부트4로배우는 REST API</span></header><aside class="toc" id="toc"><p class="caption">목차 / CONTENTS</p><div class="toc-title">스프링부트4로배우는 REST API</div><a href="../index.html" data-chapter="0" title="표지" aria-current="false">표지</a><a href="01.html" data-chapter="1" title="1장. REST API와 프로젝트 준비" aria-current="false">1장. REST API와 프로젝트 준비</a><a href="02.html" data-chapter="2" title="2장. 스프링 핵심 복습" aria-current="false">2장. 스프링 핵심 복습</a><a href="03.html" data-chapter="3" title="3장. JPA 복습" aria-current="false">3장. JPA 복습</a><a href="04.html" data-chapter="4" title="4장. 계층 구조와 DTO" aria-current="false">4장. 계층 구조와 DTO</a><a href="05.html" data-chapter="5" title="5장. 공통 응답 설계" aria-current="false">5장. 공통 응답 설계</a><a href="06.html" data-chapter="6" title="6장. 예외 처리" aria-current="false">6장. 예외 처리</a><a href="07.html" data-chapter="7" title="7장. 페이징과 검색" aria-current="false">7장. 페이징과 검색</a><a href="08.html" data-chapter="8" title="8장. 첫 통합 테스트" aria-current="false">8장. 첫 통합 테스트</a><a href="09.html" data-chapter="9" title="9장. Spring Security 구조" aria-current="false">9장. Spring Security 구조</a><a href="10.html" data-chapter="10" title="10장. 회원가입과 비밀번호 암호화" aria-current="false">10장. 회원가입과 비밀번호 암호화</a><a href="11.html" data-chapter="11" title="11장. 입력값 검증" aria-current="false">11장. 입력값 검증</a><a href="12.html" data-chapter="12" title="12장. JWT 로그인" aria-current="false">12장. JWT 로그인</a><a href="13.html" data-chapter="13" title="13장. 인증 필터와 401·403 공통 응답" aria-current="false">13장. 인증 필터와 401·403 공통 응답</a><a href="14.html" data-chapter="14" title="14장. CORS" aria-current="false">14장. CORS</a><a href="15.html" data-chapter="15" title="15장. 인가" aria-current="false">15장. 인가</a><a href="16.html" data-chapter="16" title="16장. 양방향 연관관계와 댓글" aria-current="false">16장. 양방향 연관관계와 댓글</a><a href="17.html" data-chapter="17" title="17장. 내 글 표시와 내 정보 수정" aria-current="false">17장. 내 글 표시와 내 정보 수정</a><a href="18.html" data-chapter="18" title="18장. 역할 기반 접근 제어" aria-current="false">18장. 역할 기반 접근 제어</a><a href="19.html" data-chapter="19" title="19장. 리프레시 토큰" aria-current="false">19장. 리프레시 토큰</a><a href="20.html" data-chapter="20" title="20장. 보안 점검" aria-current="false">20장. 보안 점검</a><a href="21.html" data-chapter="21" title="21장. 환경 변수와 비밀값" aria-current="true">21장. 환경 변수와 비밀값</a><a href="22.html" data-chapter="22" title="22장. 파일 업로드" aria-current="false">22장. 파일 업로드</a><a href="23.html" data-chapter="23" title="23장. API 문서" aria-current="false">23장. API 문서</a><a href="24.html" data-chapter="24" title="24장. 단위 테스트" aria-current="false">24장. 단위 테스트</a><a href="25.html" data-chapter="25" title="25장. 슬라이스 테스트" aria-current="false">25장. 슬라이스 테스트</a></aside><main class="reading"><section class="chapter" id="chapter-21"><div class="eyebrow">스프링부트4로배우는 REST API / CHAPTER 21</div><span class="chapter-num" aria-hidden="true">21</span><h2>21장. 환경 변수와 비밀값</h2><p>20장 끝에서 남은 문제로 꼽은 것은 설정 파일에 그대로 적혀 있는 JWT 서명 키였습니다. 이 장에서는 서명 키와 데이터베이스 접속 정보처럼 밖으로 새면 안 되는 값을 코드와 설정 파일에서 빼고, 서버를 실행하는 컴퓨터의 환경 변수로 넣습니다. 운영 서버용 설정 파일 <code>application-prod.yml</code>을 만들고, 비밀값이 빠졌거나 약하면 서버가 아예 시작하지 않게 합니다.</p>
+<h3>1. 저장소에 남은 비밀값</h3>
+<h4>1.1 무엇이 비밀값인가</h4>
+<p>비밀값(secret)은 남이 아는 순간 서버의 안전이 무너지는 값입니다. 블로그 API에서는 두 가지입니다.</p>
+<table>
+<thead>
+<tr>
+<th>비밀값</th>
+<th>새면 생기는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JWT 서명 키</td>
+<td>아무 회원 번호와 역할(ADMIN 포함)을 넣은 토큰을 직접 만들 수 있다. 서버는 서명만 확인하므로(13장) 그 토큰을 진짜로 믿는다</td>
+</tr>
+<tr>
+<td>데이터베이스 비밀번호</td>
+<td>API를 거치지 않고 회원 테이블을 통째로 읽고 고칠 수 있다</td>
+</tr>
+</tbody>
+</table>
+<p>지금 서명 키는 12장에서 정한 대로 <code>application-dev.yml</code>에 문자열로 적혀 있습니다. 개발용 설정에 있는 이 키는 문제가 아닙니다. 개발할 때 쓰는 학습용 값이고, 이 책을 읽는 사람 모두가 보는 값이기 때문입니다. 문제는 운영 서버의 키를 어디에 두느냐입니다. 운영용 키를 같은 방식으로 설정 파일에 적으면 세 가지가 걸립니다.</p>
+<ul>
+<li>설정 파일은 코드와 함께 Git 저장소에 올라갑니다. 저장소를 볼 수 있는 사람은 모두 운영 키를 알게 되고, 나중에 파일에서 지워도 예전 커밋에 남습니다.</li>
+<li>키를 바꿔야 할 때 파일을 고치고 다시 빌드해야 합니다.</li>
+<li>실행하는 곳마다 다른 값을 넣기 어렵습니다. 개발 PC와 운영 서버가 같은 파일을 쓰게 됩니다.</li>
+</ul>
+<p>그래서 운영용 비밀값은 설정 파일에 값을 적지 않고, &quot;이 값은 바깥에서 받는다&quot;는 자리만 남깁니다. 실제 값은 서버를 실행하는 컴퓨터가 넣어 줍니다. 그 통로가 환경 변수입니다.</p>
+<h4>1.2 환경 변수</h4>
+<p>환경 변수(environment variable)는 운영체제가 프로그램을 실행할 때 넘겨주는 <code>이름=값</code> 목록입니다. 프로그램은 자기를 실행한 쪽(PowerShell 창, IntelliJ, 나중에는 서버의 실행 환경)에서 이 목록을 물려받습니다. PowerShell에서는 <code>$env:이름=&quot;값&quot;</code>으로 만들고, 그 창에서 실행한 프로그램만 이 값을 봅니다. 창을 닫으면 사라집니다.</p>
+<p>Spring Boot는 설정 파일의 <code>${이름}</code> 자리를 채울 때 환경 변수도 찾아봅니다. 그래서 설정 파일에 다음처럼 적어 두면, 서버가 시작할 때 <code>JWT_SECRET</code> 환경 변수의 값이 그 자리에 들어갑니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="yaml"><div class="code-label"><span class="code-label__name">YAML</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3</div><pre><code class="language-yaml" data-code="app:
+  jwt:
+    secret: ${JWT_SECRET}"><span class="token property">app</span><span class="token punctuation">:</span>
+  <span class="token property">jwt</span><span class="token punctuation">:</span>
+    <span class="token property">secret</span><span class="token punctuation">:</span> ${JWT_SECRET}</code></pre></div></div>
+<p><code>JwtUtil</code>은 12장부터 <code>@Value(&quot;${app.jwt.secret}&quot;)</code>으로 키를 받고 있습니다. 설정 키 <code>app.jwt.secret</code>의 값이 다시 <code>${JWT_SECRET}</code>이면 스프링은 한 번 더 찾아 환경 변수의 값을 넣습니다. 그래서 <code>JwtUtil</code>의 코드는 바꾸지 않고 설정 파일만 바꾸면 됩니다.</p>
+<figure class="book-figure" id="fig-21-1"><div class="figure-scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 470" role="img" aria-label="비밀값이 서버에 들어가는 경로. Git 저장소의 설정 파일에는 운영 서명 키 대신 ${JWT_SECRET}이라는 자리만 있고, 개발용 키는 application-dev.yml에만 있다. 운영 서버 컴퓨터에는 JWT_SECRET, DB_URL, DB_USERNAME, DB_PASSWORD, CORS_ALLOWED_ORIGINS 환경 변수와 prod를 지정한 실행 명령이 있다. 서버 프로세스는 시작할 때 jar 안의 설정 파일과 환경 변수를 함께 읽어 app.jwt.secret의 자리를 환경 변수 값으로 채우고, JwtUtil 생성자의 @Value가 그 값을 받는다">
+  <defs>
+    <marker id="fig-21-1-arrow21a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" class="f-arrowhead"/>
+    </marker>
+  </defs>
+  <text x="10" y="24" class="f-title">비밀값이 서버에 들어가는 경로</text>
+
+  <rect x="10" y="40" width="380" height="190" rx="10" class="f-card"/>
+  <text x="24" y="64" class="f-label">Git 저장소(누구나 볼 수 있다)</text>
+  <rect x="24" y="78" width="352" height="40" rx="6" class="f-box"/>
+  <text x="36" y="103" class="f-code">application.yml</text>
+  <text x="196" y="103" class="f-sub">유효 시간 등 공통 값</text>
+  <rect x="24" y="126" width="352" height="40" rx="6" class="f-box"/>
+  <text x="36" y="151" class="f-code">application-dev.yml</text>
+  <text x="196" y="151" class="f-sub">개발용 키·H2</text>
+  <rect x="24" y="174" width="352" height="44" rx="6" class="f-box f-box--accent"/>
+  <text x="36" y="193" class="f-code">application-prod.yml</text>
+  <text x="36" y="211" class="f-code">secret: ${JWT_SECRET}</text>
+  <text x="236" y="211" class="f-sub">값 없이 자리만</text>
+
+  <rect x="10" y="246" width="380" height="180" rx="10" class="f-card"/>
+  <text x="24" y="270" class="f-label">운영 서버 컴퓨터(저장소에 올라가지 않는다)</text>
+  <rect x="24" y="284" width="352" height="82" rx="6" class="f-box f-box--accent"/>
+  <text x="36" y="304" class="f-sub">환경 변수</text>
+  <text x="36" y="324" class="f-code">JWT_SECRET=6bME/JF1...(88글자)</text>
+  <text x="36" y="342" class="f-code">DB_URL · DB_USERNAME · DB_PASSWORD</text>
+  <text x="36" y="360" class="f-code">CORS_ALLOWED_ORIGINS</text>
+  <rect x="24" y="374" width="352" height="40" rx="6" class="f-box"/>
+  <text x="36" y="399" class="f-code">java -jar ... --spring.profiles.active=prod</text>
+
+  <line x1="392" y1="150" x2="426" y2="150" class="f-line" marker-end="url(#fig-21-1-arrow21a)"/>
+  <line x1="392" y1="330" x2="426" y2="330" class="f-line f-line--accent" marker-end="url(#fig-21-1-arrow21a)"/>
+
+  <rect x="430" y="40" width="380" height="386" rx="10" class="f-card"/>
+  <text x="444" y="64" class="f-label">서버 프로세스(시작할 때 한 번)</text>
+  <rect x="444" y="82" width="352" height="60" rx="6" class="f-box"/>
+  <text x="456" y="104" class="f-sub">jar 안의 설정 파일을 읽는다</text>
+  <text x="456" y="126" class="f-code">app.jwt.secret = ${JWT_SECRET}</text>
+  <line x1="620" y1="144" x2="620" y2="174" class="f-line" marker-end="url(#fig-21-1-arrow21a)"/>
+  <rect x="444" y="178" width="352" height="78" rx="6" class="f-box f-box--accent"/>
+  <text x="456" y="200" class="f-sub">자리의 이름으로 값을 찾는다</text>
+  <text x="456" y="222" class="f-code">JWT_SECRET → 환경 변수의 값</text>
+  <text x="456" y="244" class="f-sub f-muted">찾지 못하면 여기서 시작 실패(4.1)</text>
+  <line x1="620" y1="258" x2="620" y2="288" class="f-line" marker-end="url(#fig-21-1-arrow21a)"/>
+  <rect x="444" y="292" width="352" height="78" rx="6" class="f-box"/>
+  <text x="456" y="314" class="f-code">JwtUtil(@Value("${app.jwt.secret}"))</text>
+  <text x="456" y="336" class="f-sub">채워진 값으로 서명 객체를 만든다</text>
+  <text x="456" y="358" class="f-sub f-muted">64바이트보다 짧으면 시작 실패(4.2)</text>
+  <text x="444" y="404" class="f-sub f-muted">시작한 뒤에 바꾼 환경 변수는 보지 못한다</text>
+
+  <text x="10" y="456" class="f-sub">저장소에는 값이 들어갈 자리만, 실제 값은 서버를 실행하는 쪽에만 둔다</text>
+</svg></div><figcaption>비밀값이 서버에 들어가는 경로</figcaption></figure>
+<p>저장소에는 자리만 올라가고, 실제 값은 운영 서버 컴퓨터에만 있습니다. 같은 jar 파일을 어디서 실행하든, 그 컴퓨터의 환경 변수가 값을 정합니다.</p>
+<h3>2. 운영 설정 파일</h3>
+<h4>2.1 application-prod.yml</h4>
+<p>운영 서버용 설정 파일을 만듭니다. 비밀값과 실행 환경마다 달라지는 값은 모두 <code>${이름}</code>으로 받습니다.</p>
+<p><strong>예제 21-1 — 운영 설정</strong></p>
+<p><strong>이어서:</strong> 예제 12-10</p>
+<p><strong>파일명:</strong> <code>src/main/resources/application-prod.yml</code></p>
+<div class="code-wrap" data-kind="code" data-lang="yaml"><div class="code-label"><span class="code-label__name">YAML</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13</div><pre><code class="language-yaml" data-code="spring:
+  datasource:
+    url: ${DB_URL}
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+app:
+  jwt:
+    secret: ${JWT_SECRET}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS}"><span class="token property">spring</span><span class="token punctuation">:</span>
+  <span class="token property">datasource</span><span class="token punctuation">:</span>
+    <span class="token property">url</span><span class="token punctuation">:</span> ${DB_URL}
+    <span class="token property">username</span><span class="token punctuation">:</span> ${DB_USERNAME}
+    <span class="token property">password</span><span class="token punctuation">:</span> ${DB_PASSWORD}
+  <span class="token property">jpa</span><span class="token punctuation">:</span>
+    <span class="token property">hibernate</span><span class="token punctuation">:</span>
+      <span class="token property">ddl-auto</span><span class="token punctuation">:</span> validate
+<span class="token property">app</span><span class="token punctuation">:</span>
+  <span class="token property">jwt</span><span class="token punctuation">:</span>
+    <span class="token property">secret</span><span class="token punctuation">:</span> ${JWT_SECRET}
+  <span class="token property">cors</span><span class="token punctuation">:</span>
+    <span class="token property">allowed-origins</span><span class="token punctuation">:</span> ${CORS_ALLOWED_ORIGINS}</code></pre></div></div>
+<p>3장에서 정한 대로 이 파일에는 개발용 값(H2 메모리 DB, H2 콘솔, <code>ddl-auto: create</code>, SQL 출력, <code>data.sql</code>, 필터 목록 로그)을 하나도 두지 않습니다. 공통 파일 <code>application.yml</code>은 그대로이므로, 토큰 유효 시간(30분, 14일)과 <code>open-in-view: false</code>는 운영에서도 같은 값을 씁니다. 유효 시간은 알려져도 위험하지 않고 환경마다 달라질 이유도 없어서 환경 변수로 빼지 않습니다.</p>
+<table>
+<thead>
+<tr>
+<th>값</th>
+<th>개발(<code>application-dev.yml</code>)</th>
+<th>운영(<code>application-prod.yml</code>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>JWT 서명 키</td>
+<td>개발용 문자열</td>
+<td><code>${JWT_SECRET}</code></td>
+</tr>
+<tr>
+<td>DB 주소·계정·비밀번호</td>
+<td>H2 메모리 DB, <code>sa</code>, 빈 비밀번호</td>
+<td><code>${DB_URL}</code>, <code>${DB_USERNAME}</code>, <code>${DB_PASSWORD}</code></td>
+</tr>
+<tr>
+<td>CORS 허용 출처</td>
+<td><code>http://localhost:5173</code></td>
+<td><code>${CORS_ALLOWED_ORIGINS}</code></td>
+</tr>
+<tr>
+<td><code>ddl-auto</code></td>
+<td><code>create</code>(시작할 때마다 새로 만듦)</td>
+<td><code>validate</code>(검사만 함)</td>
+</tr>
+<tr>
+<td>H2 콘솔·SQL 출력·<code>data.sql</code>·필터 목록 로그</td>
+<td>켬</td>
+<td>없음</td>
+</tr>
+</tbody>
+</table>
+<p>데이터베이스 접속 정보는 주소까지 환경 변수로 받습니다. 운영 데이터베이스를 옮기더라도 이 파일은 그대로 두고 <code>DB_URL</code> 값만 바꿉니다. 드라이버 클래스는 적지 않았습니다. Spring Boot가 주소의 <code>jdbc:h2:</code> 같은 앞부분을 보고 드라이버를 고릅니다.</p>
+<p><code>ddl-auto</code>는 Hibernate가 시작할 때 테이블을 어떻게 다룰지 정합니다. 개발용 <code>create</code>는 서버를 켤 때마다 테이블을 지우고 다시 만듭니다. 운영에서 이 값이 쓰이면 서버를 다시 켤 때마다 회원과 글이 모두 사라집니다. 운영 설정의 <code>validate</code>는 테이블을 고치지 않고, 테이블이 엔티티와 맞는지 검사만 합니다. 맞지 않으면 서버를 시작하지 않습니다(3.2에서 실제로 봅니다).</p>
+<h4>2.2 CORS 허용 출처를 설정값으로</h4>
+<p>14장에서 허용 출처 <code>http://localhost:5173</code>을 <code>SecurityConfig</code> 코드에 직접 적었습니다. 이 주소는 개발할 때 쓰는 화면 서버의 주소입니다. 운영에서는 실제 화면의 주소를 허용해야 하므로, 서명 키처럼 설정값으로 받게 바꿉니다.</p>
+<p><strong>예제 21-2 — 허용 출처를 설정값으로 받기</strong></p>
+<p><strong>이어서:</strong> 예제 20-1</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/core/security/SecurityConfig.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20</div><pre><code class="language-java" data-code="package com.newtenco.blog.core.security;
+
+import com.newtenco.blog.core.util.JwtUtil;
+import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
+// ...
+    private CorsConfigurationSource corsConfigurationSource(List&lt;String&gt; allowedOrigins) {
+        CorsConfiguration config = new CorsConfiguration();
+        // 응답을 읽어도 되는 출처. 실행 환경마다 화면 주소가 달라 설정값으로 받는다
+        config.setAllowedOrigins(allowedOrigins);
+        // ...
+    }
+
+    // ...
+    public SecurityFilterChain filterChain(HttpSecurity http,
+                                           @Value(&quot;${app.cors.allowed-origins}&quot;) List&lt;String&gt; allowedOrigins) throws Exception {
+        // CORS 규칙을 적용하는 필터. 사전 요청은 인증 필터보다 먼저 여기서 답한다
+        // http.cors()가 만드는 것과 같은 필터를 직접 만들어, 거절 응답을 쓰는 처리기만 바꿔 끼운다
+        CorsFilter corsFilter = new CorsFilter(corsConfigurationSource(allowedOrigins));
+        // ..."><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.core.security</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.util.JwtUtil</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">lombok.RequiredArgsConstructor</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.beans.factory.annotation.Value</span><span class="token punctuation">;</span>
+<span class="token comment">// ...</span>
+    <span class="token keyword">private</span> CorsConfigurationSource <span class="token function">corsConfigurationSource</span><span class="token punctuation">(</span>List<span class="token operator">&lt;</span>String<span class="token operator">&gt;</span> allowedOrigins<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        CorsConfiguration config <span class="token operator">=</span> <span class="token keyword">new</span> CorsConfiguration<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token comment">// 응답을 읽어도 되는 출처. 실행 환경마다 화면 주소가 달라 설정값으로 받는다</span>
+        config<span class="token punctuation">.</span><span class="token property">setAllowedOrigins</span><span class="token punctuation">(</span>allowedOrigins<span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token comment">// ...</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// ...</span>
+    <span class="token keyword">public</span> SecurityFilterChain <span class="token function">filterChain</span><span class="token punctuation">(</span>HttpSecurity http<span class="token punctuation">,</span>
+                                           <span class="token annotation punctuation">@Value</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">${app.cors.allowed-origins}</span><span class="token string">"</span><span class="token punctuation">)</span> List<span class="token operator">&lt;</span>String<span class="token operator">&gt;</span> allowedOrigins<span class="token punctuation">)</span> <span class="token keyword">throws</span> Exception <span class="token punctuation">{</span>
+        <span class="token comment">// CORS 규칙을 적용하는 필터. 사전 요청은 인증 필터보다 먼저 여기서 답한다</span>
+        <span class="token comment">// http.cors()가 만드는 것과 같은 필터를 직접 만들어, 거절 응답을 쓰는 처리기만 바꿔 끼운다</span>
+        CorsFilter corsFilter <span class="token operator">=</span> <span class="token keyword">new</span> CorsFilter<span class="token punctuation">(</span>corsConfigurationSource<span class="token punctuation">(</span>allowedOrigins<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token operator">/</span><span class="token operator">/</span> <span class="token punctuation">.</span><span class="token punctuation">.</span><span class="token punctuation">.</span></code></pre></div></div>
+<p><code>@Value</code>는 필드나 생성자뿐 아니라 <code>@Bean</code> 메서드의 매개변수에도 붙일 수 있습니다. 허용 출처는 <code>filterChain()</code>에서만 쓰므로 그 매개변수로 받아 <code>corsConfigurationSource()</code>에 넘깁니다. 타입을 <code>List&lt;String&gt;</code>으로 두면 설정값에 출처를 쉼표로 여러 개 적었을 때 스프링이 나눠서 목록으로 넣어 줍니다. 바뀐 곳은 예제에 보인 부분(<code>@Value</code> 가져오기, 두 메서드의 매개변수, 그 값을 쓰는 두 줄)뿐이고, 메서드·헤더 규칙과 나머지 보안 설정은 20장 예제 20-1 그대로입니다.</p>
+<p>개발용 설정에는 지금까지 쓰던 값을 적습니다.</p>
+<p><strong>예제 21-3 — 개발용 허용 출처</strong></p>
+<p><strong>이어서:</strong> 예제 12-10</p>
+<p><strong>파일명:</strong> <code>src/main/resources/application-dev.yml</code></p>
+<div class="code-wrap" data-kind="code" data-lang="yaml"><div class="code-label"><span class="code-label__name">YAML</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30</div><pre><code class="language-yaml" data-code="spring:
+  web:
+    error:
+      include-stacktrace: never
+  datasource:
+    url: jdbc:h2:mem:test
+    username: sa
+    password:
+  h2:
+    console:
+      enabled: true
+  jpa:
+    defer-datasource-initialization: true
+    hibernate:
+      ddl-auto: create
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+  sql:
+    init:
+      data-locations: classpath:db/data.sql
+app:
+  jwt:
+    secret: newtenco-blog-dev-only-jwt-secret-key-do-not-use-in-prod-0123456789
+  cors:
+    allowed-origins: http://localhost:5173
+logging:
+  level:
+    org.springframework.security.web.DefaultSecurityFilterChain: debug"><span class="token property">spring</span><span class="token punctuation">:</span>
+  <span class="token property">web</span><span class="token punctuation">:</span>
+    <span class="token property">error</span><span class="token punctuation">:</span>
+      <span class="token property">include-stacktrace</span><span class="token punctuation">:</span> never
+  <span class="token property">datasource</span><span class="token punctuation">:</span>
+    <span class="token property">url</span><span class="token punctuation">:</span> jdbc:h2:mem:test
+    <span class="token property">username</span><span class="token punctuation">:</span> sa
+    <span class="token property">password</span><span class="token punctuation">:</span>
+  <span class="token property">h2</span><span class="token punctuation">:</span>
+    <span class="token property">console</span><span class="token punctuation">:</span>
+      <span class="token property">enabled</span><span class="token punctuation">:</span> true
+  <span class="token property">jpa</span><span class="token punctuation">:</span>
+    <span class="token property">defer-datasource-initialization</span><span class="token punctuation">:</span> true
+    <span class="token property">hibernate</span><span class="token punctuation">:</span>
+      <span class="token property">ddl-auto</span><span class="token punctuation">:</span> create
+    <span class="token property">show-sql</span><span class="token punctuation">:</span> true
+    <span class="token property">properties</span><span class="token punctuation">:</span>
+      <span class="token property">hibernate</span><span class="token punctuation">:</span>
+        <span class="token property">format_sql</span><span class="token punctuation">:</span> true
+  <span class="token property">sql</span><span class="token punctuation">:</span>
+    <span class="token property">init</span><span class="token punctuation">:</span>
+      <span class="token property">data-locations</span><span class="token punctuation">:</span> classpath:db/data.sql
+<span class="token property">app</span><span class="token punctuation">:</span>
+  <span class="token property">jwt</span><span class="token punctuation">:</span>
+    <span class="token property">secret</span><span class="token punctuation">:</span> newtenco-blog-dev-only-jwt-secret-key-do-not-use-in-prod-0123456789
+  <span class="token property">cors</span><span class="token punctuation">:</span>
+    <span class="token property">allowed-origins</span><span class="token punctuation">:</span> http://localhost:5173
+<span class="token property">logging</span><span class="token punctuation">:</span>
+  <span class="token property">level</span><span class="token punctuation">:</span>
+    <span class="token property">org.springframework.security.web.DefaultSecurityFilterChain</span><span class="token punctuation">:</span> debug</code></pre></div></div>
+<p>값이 14장과 같으므로 개발할 때의 동작은 바뀌지 않습니다. 14장의 CORS 통합 테스트 5개도 고치지 않고 통과합니다(6절).</p>
+<h3>3. 환경 변수를 넣고 prod로 실행하기</h3>
+<h4>3.1 서명 키 만들기</h4>
+<p>운영용 서명 키는 사람이 지어내지 않고 무작위로 만듭니다. 12장 3.2에서 본 것처럼 HS512 서명 키는 64바이트 이상이어야 합니다. PowerShell에서 다음 명령을 실행하면 무작위 64바이트를 Base64 문자열로 바꿔 출력합니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="powershell"><div class="code-label"><span class="code-label__name">PowerShell</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3</div><pre><code class="language-powershell" data-code="$bytes = New-Object byte[] 64
+[System.Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($bytes)
+[Convert]::ToBase64String($bytes)">$bytes <span class="token punctuation">=</span> New-Object byte<span class="token punctuation">[</span><span class="token punctuation">]</span> 64
+[System.Security.Cryptography.RandomNumberGenerator]<span class="token punctuation">:</span><span class="token punctuation">:</span>Create<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span>GetBytes<span class="token punctuation">(</span>$bytes<span class="token punctuation">)</span>
+[Convert]<span class="token punctuation">:</span><span class="token punctuation">:</span>ToBase64String<span class="token punctuation">(</span>$bytes<span class="token punctuation">)</span></code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1</div><pre><code data-code="6bME/JF1UVwc82jl5E0arAnjRC9sKDjRIP9Yzm18+WAfVwcZrv9bodQHrgsSl0rv4VbV+w0ZE6JJ1jLCZwjf4Q==">6bME/JF1UVwc82jl5E0arAnjRC9sKDjRIP9Yzm18+WAfVwcZrv9bodQHrgsSl0rv4VbV+w0ZE6JJ1jLCZwjf4Q==</code></pre></div></div>
+<p>출력은 88글자이고 실행할 때마다 다릅니다. Base64 글자는 영문자·숫자·<code>+</code>·<code>/</code>·<code>=</code>뿐이라 한 글자가 1바이트이므로, 이 문자열을 그대로 키로 쓰면 88바이트입니다. 책에 실린 값은 이제 누구나 아는 값이므로 실제 운영 서버에는 직접 만든 값을 씁니다.</p>
+<h4>3.2 jar로 운영 서버 띄우기</h4>
+<p>운영 서버는 IntelliJ가 아니라 빌드한 jar 파일로 실행합니다. 프로젝트 폴더에서 jar를 만듭니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="powershell"><div class="code-label"><span class="code-label__name">PowerShell</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1</div><pre><code class="language-powershell" data-code=".\gradlew.bat bootJar"><span class="token punctuation">.</span><span class="token punctuation">\</span>gradlew<span class="token punctuation">.</span>bat bootJar</code></pre></div></div>
+<p><code>build\libs\blog-0.0.1-SNAPSHOT.jar</code>가 생깁니다. 1장에서 <code>developmentOnly</code>로 넣은 devtools는 이 jar에 들어가지 않으므로, 개발 도구가 운영 서버에서 돌지 않습니다.</p>
+<p>연습용 운영 데이터베이스로는 H2 파일 DB를 씁니다. 메모리 DB와 달리 데이터를 프로젝트 폴더 아래 <code>db</code> 폴더의 파일에 저장하므로, 서버를 껐다 켜도 데이터가 남습니다. 다른 드라이버를 더하지 않고 운영 설정을 연습할 수 있습니다. 이 파일이 저장소에 올라가지 않게 <code>.gitignore</code>에 폴더를 더합니다.</p>
+<p><strong>예제 21-4 — 파일 DB 폴더 제외</strong></p>
+<p><strong>파일명:</strong> <code>.gitignore</code></p>
+<div class="code-wrap" data-kind="code" data-lang="text"><div class="code-label"><span class="code-label__name">Text</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5</div><pre><code class="language-text" data-code="### VS Code ###
+.vscode/
+
+### H2 파일 데이터베이스(21장, 운영 설정 연습) ###
+db/">### VS Code ###
+.vscode/
+
+### H2 파일 데이터베이스(21장, 운영 설정 연습) ###
+db/</code></pre></div></div>
+<p>같은 PowerShell 창에서 환경 변수 다섯 개를 넣고 prod를 지정해 실행합니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="powershell"><div class="code-label"><span class="code-label__name">PowerShell</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6</div><pre><code class="language-powershell" data-code="$env:JWT_SECRET=&quot;6bME/JF1UVwc82jl5E0arAnjRC9sKDjRIP9Yzm18+WAfVwcZrv9bodQHrgsSl0rv4VbV+w0ZE6JJ1jLCZwjf4Q==&quot;
+$env:DB_URL=&quot;jdbc:h2:file:./db/blog&quot;
+$env:DB_USERNAME=&quot;sa&quot;
+$env:DB_PASSWORD=&quot;prod1234&quot;
+$env:CORS_ALLOWED_ORIGINS=&quot;https://blog.example.com&quot;
+java -jar build\libs\blog-0.0.1-SNAPSHOT.jar --spring.profiles.active=prod">$env:JWT_SECRET<span class="token punctuation">=</span><span class="token string">"</span><span class="token string">6bME/JF1UVwc82jl5E0arAnjRC9sKDjRIP9Yzm18+WAfVwcZrv9bodQHrgsSl0rv4VbV+w0ZE6JJ1jLCZwjf4Q==</span><span class="token string">"</span>
+$env:DB_URL<span class="token punctuation">=</span><span class="token string">"</span><span class="token string">jdbc:h2:file:./db/blog</span><span class="token string">"</span>
+$env:DB_USERNAME<span class="token punctuation">=</span><span class="token string">"</span><span class="token string">sa</span><span class="token string">"</span>
+$env:DB_PASSWORD<span class="token punctuation">=</span><span class="token string">"</span><span class="token string">prod1234</span><span class="token string">"</span>
+$env:CORS_ALLOWED_ORIGINS<span class="token punctuation">=</span><span class="token string">"</span><span class="token string">https://blog.example.com</span><span class="token string">"</span>
+java -jar build<span class="token punctuation">\</span>libs<span class="token punctuation">\</span>blog<span class="token punctuation">-</span>0<span class="token punctuation">.</span>0<span class="token punctuation">.</span>1-SNAPSHOT<span class="token punctuation">.</span>jar <span class="token punctuation">-</span>-spring<span class="token punctuation">.</span>profiles<span class="token punctuation">.</span>active<span class="token punctuation">=</span>prod</code></pre></div></div>
+<p><code>https://blog.example.com</code>은 실제 화면 주소가 들어갈 자리를 표시한 값입니다. 서버가 뜨지 않고 멈춥니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5</div><pre><code data-code="The following 1 profile is active: &quot;prod&quot;
+...
+Application run failed
+...
+Caused by: org.hibernate.tool.schema.spi.SchemaManagementException: Schema validation: missing table [board_tb]">The following 1 profile is active: "prod"
+...
+Application run failed
+...
+Caused by: org.hibernate.tool.schema.spi.SchemaManagementException: Schema validation: missing table [board_tb]</code></pre></div></div>
+<p>첫 줄은 prod 설정으로 실행되었다는 뜻입니다. 마지막 줄이 멈춘 이유입니다. 새로 만든 파일 DB에는 테이블이 하나도 없는데 <code>ddl-auto: validate</code>가 <code>board_tb</code> 테이블을 찾지 못했습니다. 2.1에서 말한 대로 <code>validate</code>는 테이블을 만들지 않고, 엔티티와 맞지 않으면 서버를 시작하지 않습니다.</p>
+<p>실제 운영 데이터베이스의 테이블은 SQL로 직접 만들고 관리합니다. 이 연습에서는 처음 한 번만 명령줄 인수로 <code>ddl-auto</code>를 <code>update</code>로 덮어써서 Hibernate가 테이블을 만들게 합니다. 명령줄 인수는 설정 파일보다 앞섭니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="powershell"><div class="code-label"><span class="code-label__name">PowerShell</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1</div><pre><code class="language-powershell" data-code="java -jar build\libs\blog-0.0.1-SNAPSHOT.jar --spring.profiles.active=prod --spring.jpa.hibernate.ddl-auto=update">java -jar build<span class="token punctuation">\</span>libs<span class="token punctuation">\</span>blog<span class="token punctuation">-</span>0<span class="token punctuation">.</span>0<span class="token punctuation">.</span>1-SNAPSHOT<span class="token punctuation">.</span>jar <span class="token punctuation">-</span>-spring<span class="token punctuation">.</span>profiles<span class="token punctuation">.</span>active<span class="token punctuation">=</span>prod <span class="token punctuation">-</span>-spring<span class="token punctuation">.</span>jpa<span class="token punctuation">.</span>hibernate<span class="token punctuation">.</span>ddl-auto<span class="token punctuation">=</span>update</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3</div><pre><code data-code="The following 1 profile is active: &quot;prod&quot;
+Tomcat started on port 8080 (http) with context path &#x27;/&#x27;
+Started BlogApplication in 5.739 seconds (process running for 6.358)">The following 1 profile is active: "prod"
+Tomcat started on port 8080 (http) with context path '/'
+Started BlogApplication in 5.739 seconds (process running for 6.358)</code></pre></div></div>
+<p>서버가 떴고, 프로젝트 폴더에 <code>db\blog.mv.db</code> 파일이 생겼습니다. 개발 설정에서 보던 SQL 출력, H2 콘솔 안내, 필터 목록 줄은 보이지 않습니다. 그 설정들은 <code>application-dev.yml</code>에만 있기 때문입니다. prod에서는 <code>data.sql</code>도 실행되지 않으므로 글 목록이 비어 있습니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code data-code="HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{&quot;status&quot;:200,&quot;msg&quot;:&quot;성공&quot;,&quot;body&quot;:{&quot;boards&quot;:[],&quot;number&quot;:0,&quot;totalPage&quot;:0,&quot;isFirst&quot;:true,&quot;isLast&quot;:true}}">HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{"status":200,"msg":"성공","body":{"boards":[],"number":0,"totalPage":0,"isFirst":true,"isLast":true}}</code></pre></div></div>
+<p>회원도 없으므로 ssar를 새로 가입시킵니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5</div><pre><code class="language-http" data-code="POST /join HTTP/1.1
+Host: localhost:8080
+Content-Type: application/json
+
+{&quot;username&quot;:&quot;ssar&quot;,&quot;password&quot;:&quot;1234&quot;,&quot;email&quot;:&quot;ssar@nate.com&quot;}"><span class="token function">POST</span> <span class="token namespace">/join</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080
+<span class="token property">Content-Type</span><span class="token operator">:</span> application/json
+
+<span class="token punctuation">{</span><span class="token property">"username"</span><span class="token punctuation">:</span><span class="token string">"ssar"</span><span class="token punctuation">,</span><span class="token property">"password"</span><span class="token punctuation">:</span><span class="token string">"1234"</span><span class="token punctuation">,</span><span class="token property">"email"</span><span class="token punctuation">:</span><span class="token string">"ssar@nate.com"</span><span class="token punctuation">}</span></code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code data-code="HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{&quot;status&quot;:200,&quot;msg&quot;:&quot;성공&quot;,&quot;body&quot;:{&quot;id&quot;:1,&quot;username&quot;:&quot;ssar&quot;,&quot;email&quot;:&quot;ssar@nate.com&quot;}}">HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{"status":200,"msg":"성공","body":{"id":1,"username":"ssar","email":"ssar@nate.com"}}</code></pre></div></div>
+<p>서버를 끄고(PowerShell 창에서 Ctrl+C) 이번에는 <code>update</code> 없이 처음 명령으로 다시 실행합니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3</div><pre><code data-code="The following 1 profile is active: &quot;prod&quot;
+Tomcat started on port 8080 (http) with context path &#x27;/&#x27;
+Started BlogApplication in 5.32 seconds (process running for 5.918)">The following 1 profile is active: "prod"
+Tomcat started on port 8080 (http) with context path '/'
+Started BlogApplication in 5.32 seconds (process running for 5.918)</code></pre></div></div>
+<p>테이블이 파일에 남아 있으므로 <code>validate</code>를 통과했습니다. 앞으로 엔티티에 필드를 더했는데 테이블에 열을 더하는 것을 잊으면, 사용자가 오류를 만나기 전에 서버 시작 단계에서 알 수 있습니다.</p>
+<aside class="callout callout--note"><p class="callout__title">참고</p>
+<p>환경 변수는 프로그램이 시작할 때 한 번 물려받습니다. 서버를 띄운 뒤에 <code>$env:</code>로 값을 바꿔도 이미 떠 있는 서버는 보지 못하므로, 값을 바꿨다면 서버를 다시 실행합니다. 다른 PowerShell 창에서 넣은 값도 보이지 않습니다.</p>
+</aside>
+<h4>3.3 운영 서버에 요청 보내기</h4>
+<p>파일 DB에 남은 ssar로 로그인하면 운영 키로 서명한 토큰이 발급되고, 그 토큰으로 내 정보를 부를 수 있습니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code data-code="HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{&quot;status&quot;:200,&quot;msg&quot;:&quot;성공&quot;,&quot;body&quot;:{&quot;id&quot;:1,&quot;username&quot;:&quot;ssar&quot;,&quot;email&quot;:&quot;ssar@nate.com&quot;}}">HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{"status":200,"msg":"성공","body":{"id":1,"username":"ssar","email":"ssar@nate.com"}}</code></pre></div></div>
+<p>서명 키가 정말 바뀌었는지는 개발 서버에서 받은 토큰으로 확인합니다. 운영 서버를 띄우기 전에 IntelliJ에서 개발 설정으로 서버를 띄워 ssar로 로그인하고, 응답의 <code>Authorization</code> 헤더 값을 복사해 둡니다. 개발 서버를 끄고 운영 서버를 띄운 뒤 그 토큰을 보냅니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3</div><pre><code class="language-http" data-code="GET /api/users/me HTTP/1.1
+Host: localhost:8080
+Authorization: Bearer eyJhbGciOiJIUzUxMiIs...(개발 서버에서 받은 ssar의 토큰)"><span class="token function">GET</span> <span class="token namespace">/api/users/me</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080
+<span class="token property">Authorization</span><span class="token operator">:</span> Bearer eyJhbGciOiJIUzUxMiIs...(개발 서버에서 받은 ssar의 토큰)</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code data-code="HTTP/1.1 401 
+Content-Type: application/json;charset=UTF-8
+
+{&quot;status&quot;:401,&quot;msg&quot;:&quot;로그인이 필요합니다&quot;,&quot;body&quot;:{&quot;code&quot;:&quot;LOGIN_REQUIRED&quot;,&quot;errors&quot;:[]}}">HTTP/1.1 401 
+Content-Type: application/json;charset=UTF-8
+
+{"status":401,"msg":"로그인이 필요합니다","body":{"code":"LOGIN_REQUIRED","errors":[]}}</code></pre></div></div>
+<p>두 토큰은 페이로드가 거의 같습니다. 둘 다 회원 번호 1, 유저네임 ssar, 역할 USER입니다. 그런데도 401입니다. 개발 키로 만든 서명이 운영 키의 검증을 통과하지 못해, 인증 필터가 이 요청을 익명으로 넘겼기 때문입니다(13장 2.3). 저장소에 공개된 개발용 키로는 운영 서버에서 통하는 토큰을 만들 수 없습니다.</p>
+<p>CORS 허용 출처도 운영 값으로 바뀌었습니다. 운영 화면의 주소에서 온 요청은 허용됩니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3</div><pre><code class="language-http" data-code="GET /api/boards HTTP/1.1
+Host: localhost:8080
+Origin: https://blog.example.com"><span class="token function">GET</span> <span class="token namespace">/api/boards</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080
+<span class="token property">Origin</span><span class="token operator">:</span> https://blog.example.com</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5</div><pre><code data-code="HTTP/1.1 200 
+Access-Control-Allow-Origin: https://blog.example.com
+Content-Type: application/json;charset=UTF-8
+
+{&quot;status&quot;:200,&quot;msg&quot;:&quot;성공&quot;,&quot;body&quot;:{&quot;boards&quot;:[],&quot;number&quot;:0,&quot;totalPage&quot;:0,&quot;isFirst&quot;:true,&quot;isLast&quot;:true}}">HTTP/1.1 200 
+Access-Control-Allow-Origin: https://blog.example.com
+Content-Type: application/json;charset=UTF-8
+
+{"status":200,"msg":"성공","body":{"boards":[],"number":0,"totalPage":0,"isFirst":true,"isLast":true}}</code></pre></div></div>
+<p>개발할 때 허용하던 <code>http://localhost:5173</code>은 이제 거절됩니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code data-code="HTTP/1.1 403 
+Content-Type: application/json;charset=UTF-8
+
+{&quot;status&quot;:403,&quot;msg&quot;:&quot;허용되지 않은 출처의 요청입니다&quot;,&quot;body&quot;:{&quot;code&quot;:&quot;CORS_REJECTED&quot;,&quot;errors&quot;:[]}}">HTTP/1.1 403 
+Content-Type: application/json;charset=UTF-8
+
+{"status":403,"msg":"허용되지 않은 출처의 요청입니다","body":{"code":"CORS_REJECTED","errors":[]}}</code></pre></div></div>
+<p>H2 콘솔도 열리지 않습니다. 콘솔 전용 체인은 <code>@Profile(&quot;dev&quot;)</code>라 prod에서는 등록되지 않으므로(9장), <code>/h2-console</code>은 마지막 체인의 <code>denyAll()</code>에 걸립니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code data-code="HTTP/1.1 401 
+Content-Type: application/json;charset=UTF-8
+
+{&quot;status&quot;:401,&quot;msg&quot;:&quot;로그인이 필요합니다&quot;,&quot;body&quot;:{&quot;code&quot;:&quot;LOGIN_REQUIRED&quot;,&quot;errors&quot;:[]}}">HTTP/1.1 401 
+Content-Type: application/json;charset=UTF-8
+
+{"status":401,"msg":"로그인이 필요합니다","body":{"code":"LOGIN_REQUIRED","errors":[]}}</code></pre></div></div>
+<p>주소 규칙은 설정 파일이 아니라 <code>SecurityConfig</code> 코드에 있으므로 prod에서도 20장 1.3의 여섯 줄 그대로입니다. 설정에 따라 달라지는 것은 dev에서만 등록되는 H2 콘솔 체인과, 방금 설정값으로 바꾼 허용 출처입니다.</p>
+<h3>4. 비밀값이 없거나 약하면 시작하지 않기</h3>
+<h4>4.1 JWT_SECRET이 없을 때</h4>
+<p>운영 설정의 <code>${JWT_SECRET}</code>에는 기본값이 없습니다. 환경 변수를 빠뜨리면 어떻게 되는지 봅니다. 새 PowerShell 창을 열고 DB와 CORS 환경 변수 네 개만 넣은 뒤 prod로 실행합니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5</div><pre><code data-code="The following 1 profile is active: &quot;prod&quot;
+...
+Application run failed
+...
+Caused by: org.springframework.util.PlaceholderResolutionException: Could not resolve placeholder &#x27;JWT_SECRET&#x27; in value &quot;${JWT_SECRET}&quot; &lt;-- &quot;${app.jwt.secret}&quot;">The following 1 profile is active: "prod"
+...
+Application run failed
+...
+Caused by: org.springframework.util.PlaceholderResolutionException: Could not resolve placeholder 'JWT_SECRET' in value "${JWT_SECRET}" &lt;-- "${app.jwt.secret}"</code></pre></div></div>
+<p>12장 3.2에서 설정 키가 없을 때 본 것과 같은 예외입니다. 메시지 끝의 <code>&lt;--</code>는 값을 찾아간 경로입니다. <code>@Value</code>가 <code>${app.jwt.secret}</code>을 찾았고, 그 값 <code>${JWT_SECRET}</code>을 다시 찾다가 어디에서도 값을 찾지 못했습니다. <code>JwtUtil</code> 빈을 만들 수 없으니 서버 전체가 시작하지 않습니다.</p>
+<p>이것이 운영 설정에 기본값을 두지 않은 이유입니다. <code>${JWT_SECRET:어떤값}</code>처럼 콜론 뒤에 기본값을 적으면 환경 변수를 빠뜨려도 서버가 그 값으로 조용히 뜹니다. 기본값은 파일에 적혀 저장소에 올라가므로, 결국 공개된 키로 운영 서버가 서명하게 됩니다. 비밀값이 빠졌다면 잘못된 상태로 요청을 받는 것보다 시작 단계에서 멈추는 편이 안전합니다. 무엇이 빠졌는지도 로그 한 줄로 알 수 있습니다.</p>
+<h4>4.2 키가 짧거나 비어 있을 때</h4>
+<p>이번에는 환경 변수를 넣되 값을 짧게 넣어 봅니다. <code>JwtUtil</code>은 아직 12장에서 만든 그대로입니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="powershell"><div class="code-label"><span class="code-label__name">PowerShell</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code class="language-powershell" data-code="$env:JWT_SECRET=&quot;1234&quot;
+java -jar build\libs\blog-0.0.1-SNAPSHOT.jar --spring.profiles.active=prod">$env:JWT_SECRET<span class="token punctuation">=</span><span class="token string">"</span><span class="token string">1234</span><span class="token string">"</span>
+java -jar build<span class="token punctuation">\</span>libs<span class="token punctuation">\</span>blog<span class="token punctuation">-</span>0<span class="token punctuation">.</span>0<span class="token punctuation">.</span>1-SNAPSHOT<span class="token punctuation">.</span>jar <span class="token punctuation">-</span>-spring<span class="token punctuation">.</span>profiles<span class="token punctuation">.</span>active<span class="token punctuation">=</span>prod</code></pre></div></div>
+<p>서버가 아무 경고 없이 뜨고, 로그인하면 이 키로 서명한 토큰이 나옵니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5</div><pre><code data-code="HTTP/1.1 200 
+Authorization: Bearer eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJzc2FyIiwiaWQiOjEsInVzZXJuYW1lIjoic3NhciIsInJvbGVzIjpbIlVTRVIiXSwiaWF0IjoxNzk1NzkxODUwLCJleHAiOjE3OTU3OTM2NTB9.wbZXJWRqXZ9_q3aimT5iBapRlhacaQ4rNFrD1_f-oXfRdt8RNR3Z6v1XJmQFewDSEM_Pa1YzAPBmtjM8uuJ3rw
+Content-Type: application/json;charset=UTF-8
+
+{&quot;status&quot;:200,&quot;msg&quot;:&quot;성공&quot;,&quot;body&quot;:{&quot;id&quot;:1,&quot;username&quot;:&quot;ssar&quot;,&quot;email&quot;:&quot;ssar@nate.com&quot;}}">HTTP/1.1 200 
+Authorization: Bearer eyJhbGciOiJIUzUxMiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJzc2FyIiwiaWQiOjEsInVzZXJuYW1lIjoic3NhciIsInJvbGVzIjpbIlVTRVIiXSwiaWF0IjoxNzk1NzkxODUwLCJleHAiOjE3OTU3OTM2NTB9.wbZXJWRqXZ9_q3aimT5iBapRlhacaQ4rNFrD1_f-oXfRdt8RNR3Z6v1XJmQFewDSEM_Pa1YzAPBmtjM8uuJ3rw
+Content-Type: application/json;charset=UTF-8
+
+{"status":200,"msg":"성공","body":{"id":1,"username":"ssar","email":"ssar@nate.com"}}</code></pre></div></div>
+<p>12장 3.2에서 본 것처럼 java-jwt는 <code>&quot;1234&quot;</code> 같은 짧은 키도 거절하지 않습니다. 짧은 키는 하나씩 대입해 보는 방법으로 금방 알아낼 수 있고, 키를 알아낸 사람은 이 서버가 믿는 토큰을 마음대로 만듭니다. 환경 변수가 &quot;있기만 하면&quot; 통과하는 지금의 검사로는 이런 실수를 막지 못합니다.</p>
+<p>값이 아예 비어 있는 경우도 있습니다. PowerShell에서는 <code>$env:JWT_SECRET=&quot;&quot;</code>이라고 쓰면 변수가 지워지므로 4.1과 같은 실패가 됩니다. 하지만 다른 실행 환경에서는 빈 값이 그대로 넘어올 수 있고, java-jwt는 빈 문자열 키로도 예외 없이 서명 객체를 만듭니다.</p>
+<p>길이는 라이브러리가 지켜 주지 않으므로 <code>JwtUtil</code>의 생성자에서 직접 검사합니다.</p>
+<p><strong>예제 21-5 — 짧은 서명 키 막기</strong></p>
+<p><strong>이어서:</strong> 예제 18-5</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/core/util/JwtUtil.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68</div><pre><code class="language-java" data-code="package com.newtenco.blog.core.util;
+
+import com.auth0.jwt.JWT;
+import com.auth0.jwt.algorithms.Algorithm;
+import com.auth0.jwt.interfaces.DecodedJWT;
+import com.newtenco.blog.core.security.LoginUser;
+import com.newtenco.blog.user.Role;
+import com.newtenco.blog.user.User;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.List;
+
+@Component
+public class JwtUtil {
+
+    // 토큰을 담는 헤더 이름과 토큰 앞에 붙이는 말. HTTP 규칙이라 실행 환경마다 바뀌지 않는다
+    public static final String HEADER = &quot;Authorization&quot;;
+    public static final String TOKEN_PREFIX = &quot;Bearer &quot;;
+
+    // HS512 서명 키의 최소 길이(RFC 7518). java-jwt는 이보다 짧은 키도 받아 주므로 직접 검사한다
+    private static final int MIN_SECRET_BYTES = 64;
+
+    private final Algorithm algorithm;
+    private final Duration accessTokenExpiration;
+
+    // 서명 키와 유효 시간은 설정 파일에서 받는다
+    public JwtUtil(@Value(&quot;${app.jwt.secret}&quot;) String secret,
+                   @Value(&quot;${app.jwt.access-token-expiration}&quot;) Duration accessTokenExpiration) {
+        // 키가 짧거나 비어 있으면 빈을 만들지 않는다. 서버가 시작하지 않으므로 약한 키로 토큰을 만드는 일이 없다
+        int length = secret.getBytes(StandardCharsets.UTF_8).length;
+        if (length &lt; MIN_SECRET_BYTES) {
+            throw new IllegalArgumentException(
+                    &quot;app.jwt.secret은 &quot; + MIN_SECRET_BYTES + &quot;바이트 이상이어야 합니다(지금 &quot; + length + &quot;바이트)&quot;);
+        }
+        this.algorithm = Algorithm.HMAC512(secret);
+        this.accessTokenExpiration = accessTokenExpiration;
+    }
+
+    // 로그인한 회원의 액세스 토큰을 만든다. 페이로드는 누구나 읽을 수 있으므로 비밀번호·이메일은 넣지 않는다
+    public String create(User user) {
+        Instant now = Instant.now();
+        String jwt = JWT.create()
+                .withSubject(user.getUsername())
+                .withClaim(&quot;id&quot;, user.getId())
+                .withClaim(&quot;username&quot;, user.getUsername())
+                .withClaim(&quot;roles&quot;, user.roleList().stream().map(Role::name).toList())
+                .withIssuedAt(now)
+                .withExpiresAt(now.plus(accessTokenExpiration))
+                .sign(algorithm);
+        return TOKEN_PREFIX + jwt;
+    }
+
+    // 받은 토큰(&quot;Bearer &quot;를 뗀 것)의 서명과 만료 시각을 create()와 같은 algorithm으로 확인한다
+    // 확인에 실패하면 JWTVerificationException 계열 예외를 그대로 던진다. 실패를 어떻게 다룰지는 부른 쪽이 정한다
+    public LoginUser verify(String jwt) {
+        DecodedJWT decoded = JWT.require(algorithm).build().verify(jwt);
+        Integer id = decoded.getClaim(&quot;id&quot;).asInt();
+        String username = decoded.getSubject();
+        // 역할을 담기 전(17장까지)에 발급한 토큰에는 roles가 없다. 역할이 없는 회원으로 본다
+        List&lt;String&gt; roles = decoded.getClaim(&quot;roles&quot;).asList(String.class);
+        List&lt;Role&gt; roleList = roles == null ? List.of() : roles.stream().map(Role::valueOf).toList();
+        return new LoginUser(id, username, roleList);
+    }
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.core.util</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">com.auth0.jwt.JWT</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">com.auth0.jwt.algorithms.Algorithm</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">com.auth0.jwt.interfaces.DecodedJWT</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.security.LoginUser</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.user.Role</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.user.User</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.beans.factory.annotation.Value</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.stereotype.Component</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">java.nio.charset.StandardCharsets</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">java.time.Duration</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">java.time.Instant</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">java.util.List</span><span class="token punctuation">;</span>
+
+<span class="token annotation punctuation">@Component</span>
+<span class="token keyword">public</span> <span class="token keyword">class</span> <span class="token class-name">JwtUtil</span> <span class="token punctuation">{</span>
+
+    <span class="token comment">// 토큰을 담는 헤더 이름과 토큰 앞에 붙이는 말. HTTP 규칙이라 실행 환경마다 바뀌지 않는다</span>
+    <span class="token keyword">public</span> <span class="token keyword">static</span> <span class="token keyword">final</span> String HEADER <span class="token operator">=</span> <span class="token string">"</span><span class="token string">Authorization</span><span class="token string">"</span><span class="token punctuation">;</span>
+    <span class="token keyword">public</span> <span class="token keyword">static</span> <span class="token keyword">final</span> String TOKEN_PREFIX <span class="token operator">=</span> <span class="token string">"</span><span class="token string">Bearer </span><span class="token string">"</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// HS512 서명 키의 최소 길이(RFC 7518). java-jwt는 이보다 짧은 키도 받아 주므로 직접 검사한다</span>
+    <span class="token keyword">private</span> <span class="token keyword">static</span> <span class="token keyword">final</span> <span class="token keyword">int</span> MIN_SECRET_BYTES <span class="token operator">=</span> <span class="token number">64</span><span class="token punctuation">;</span>
+
+    <span class="token keyword">private</span> <span class="token keyword">final</span> Algorithm algorithm<span class="token punctuation">;</span>
+    <span class="token keyword">private</span> <span class="token keyword">final</span> Duration accessTokenExpiration<span class="token punctuation">;</span>
+
+    <span class="token comment">// 서명 키와 유효 시간은 설정 파일에서 받는다</span>
+    <span class="token keyword">public</span> <span class="token function">JwtUtil</span><span class="token punctuation">(</span><span class="token annotation punctuation">@Value</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">${app.jwt.secret}</span><span class="token string">"</span><span class="token punctuation">)</span> String secret<span class="token punctuation">,</span>
+                   <span class="token annotation punctuation">@Value</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">${app.jwt.access-token-expiration}</span><span class="token string">"</span><span class="token punctuation">)</span> Duration accessTokenExpiration<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token comment">// 키가 짧거나 비어 있으면 빈을 만들지 않는다. 서버가 시작하지 않으므로 약한 키로 토큰을 만드는 일이 없다</span>
+        <span class="token keyword">int</span> length <span class="token operator">=</span> secret<span class="token punctuation">.</span><span class="token property">getBytes</span><span class="token punctuation">(</span>StandardCharsets<span class="token punctuation">.</span><span class="token property">UTF_8</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">length</span><span class="token punctuation">;</span>
+        <span class="token keyword">if</span> <span class="token punctuation">(</span>length <span class="token operator">&lt;</span> MIN_SECRET_BYTES<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+            <span class="token keyword">throw</span> <span class="token keyword">new</span> IllegalArgumentException<span class="token punctuation">(</span>
+                    <span class="token string">"</span><span class="token string">app.jwt.secret은 </span><span class="token string">"</span> <span class="token operator">+</span> MIN_SECRET_BYTES <span class="token operator">+</span> <span class="token string">"</span><span class="token string">바이트 이상이어야 합니다(지금 </span><span class="token string">"</span> <span class="token operator">+</span> length <span class="token operator">+</span> <span class="token string">"</span><span class="token string">바이트)</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+        <span class="token keyword">this</span><span class="token punctuation">.</span><span class="token property">algorithm</span> <span class="token operator">=</span> Algorithm<span class="token punctuation">.</span><span class="token property">HMAC512</span><span class="token punctuation">(</span>secret<span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token keyword">this</span><span class="token punctuation">.</span><span class="token property">accessTokenExpiration</span> <span class="token operator">=</span> accessTokenExpiration<span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 로그인한 회원의 액세스 토큰을 만든다. 페이로드는 누구나 읽을 수 있으므로 비밀번호·이메일은 넣지 않는다</span>
+    <span class="token keyword">public</span> String <span class="token function">create</span><span class="token punctuation">(</span>User user<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        Instant now <span class="token operator">=</span> Instant<span class="token punctuation">.</span><span class="token property">now</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        String jwt <span class="token operator">=</span> JWT<span class="token punctuation">.</span><span class="token property">create</span><span class="token punctuation">(</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">withSubject</span><span class="token punctuation">(</span>user<span class="token punctuation">.</span><span class="token property">getUsername</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">withClaim</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">id</span><span class="token string">"</span><span class="token punctuation">,</span> user<span class="token punctuation">.</span><span class="token property">getId</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">withClaim</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">username</span><span class="token string">"</span><span class="token punctuation">,</span> user<span class="token punctuation">.</span><span class="token property">getUsername</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">withClaim</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">roles</span><span class="token string">"</span><span class="token punctuation">,</span> user<span class="token punctuation">.</span><span class="token property">roleList</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">stream</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">map</span><span class="token punctuation">(</span>Role<span class="token punctuation">:</span><span class="token punctuation">:</span>name<span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">toList</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">withIssuedAt</span><span class="token punctuation">(</span>now<span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">withExpiresAt</span><span class="token punctuation">(</span>now<span class="token punctuation">.</span><span class="token property">plus</span><span class="token punctuation">(</span>accessTokenExpiration<span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">sign</span><span class="token punctuation">(</span>algorithm<span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token keyword">return</span> TOKEN_PREFIX <span class="token operator">+</span> jwt<span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 받은 토큰("Bearer "를 뗀 것)의 서명과 만료 시각을 create()와 같은 algorithm으로 확인한다</span>
+    <span class="token comment">// 확인에 실패하면 JWTVerificationException 계열 예외를 그대로 던진다. 실패를 어떻게 다룰지는 부른 쪽이 정한다</span>
+    <span class="token keyword">public</span> LoginUser <span class="token function">verify</span><span class="token punctuation">(</span>String jwt<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        DecodedJWT decoded <span class="token operator">=</span> JWT<span class="token punctuation">.</span><span class="token property">require</span><span class="token punctuation">(</span>algorithm<span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">build</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">verify</span><span class="token punctuation">(</span>jwt<span class="token punctuation">)</span><span class="token punctuation">;</span>
+        Integer id <span class="token operator">=</span> decoded<span class="token punctuation">.</span><span class="token property">getClaim</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">id</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">asInt</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        String username <span class="token operator">=</span> decoded<span class="token punctuation">.</span><span class="token property">getSubject</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token comment">// 역할을 담기 전(17장까지)에 발급한 토큰에는 roles가 없다. 역할이 없는 회원으로 본다</span>
+        List<span class="token operator">&lt;</span>String<span class="token operator">&gt;</span> roles <span class="token operator">=</span> decoded<span class="token punctuation">.</span><span class="token property">getClaim</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">roles</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">asList</span><span class="token punctuation">(</span>String<span class="token punctuation">.</span><span class="token property">class</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        List<span class="token operator">&lt;</span>Role<span class="token operator">&gt;</span> roleList <span class="token operator">=</span> roles <span class="token operator">=</span><span class="token operator">=</span> <span class="token keyword">null</span> <span class="token operator">?</span> List<span class="token punctuation">.</span><span class="token property">of</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token punctuation">:</span> roles<span class="token punctuation">.</span><span class="token property">stream</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">map</span><span class="token punctuation">(</span>Role<span class="token punctuation">:</span><span class="token punctuation">:</span>valueOf<span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">toList</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token keyword">return</span> <span class="token keyword">new</span> LoginUser<span class="token punctuation">(</span>id<span class="token punctuation">,</span> username<span class="token punctuation">,</span> roleList<span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p>키를 UTF-8 바이트로 바꿔 길이를 재고, 64바이트보다 짧으면 <code>IllegalArgumentException</code>을 던집니다. 빈 문자열은 0바이트이므로 같은 검사에 걸립니다. 생성자에서 예외가 나면 스프링이 <code>JwtUtil</code> 빈을 만들지 못하므로 4.1처럼 서버가 시작하지 않습니다. 메시지에는 키 자체가 아니라 길이만 적어, 로그에 비밀값이 남지 않게 했습니다. 개발용 키는 67바이트라 개발 서버와 테스트는 그대로 동작합니다.</p>
+<p>jar를 다시 만들고 같은 창에서 다시 실행합니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5</div><pre><code data-code="The following 1 profile is active: &quot;prod&quot;
+...
+Application run failed
+...
+Caused by: java.lang.IllegalArgumentException: app.jwt.secret은 64바이트 이상이어야 합니다(지금 4바이트)">The following 1 profile is active: "prod"
+...
+Application run failed
+...
+Caused by: java.lang.IllegalArgumentException: app.jwt.secret은 64바이트 이상이어야 합니다(지금 4바이트)</code></pre></div></div>
+<p>이제 prod 서버는 다음 세 곳 가운데 하나라도 걸리면 요청을 받기 전에 멈춥니다.</p>
+<figure class="book-figure" id="fig-21-2"><div class="figure-scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 420" role="img" aria-label="prod로 실행한 서버가 시작 단계에서 멈추는 곳 세 가지. 설정값 자리 채우기에서 JWT_SECRET 같은 값이 없으면 PlaceholderResolutionException, JwtUtil 생성자에서 키가 64바이트보다 짧거나 비어 있으면 IllegalArgumentException, 데이터베이스 연결 뒤 ddl-auto validate에서 테이블이 없거나 엔티티와 다르면 SchemaManagementException이 나고, 하나라도 걸리면 Application run failed로 요청을 하나도 받지 않고 끝난다. 모두 통과해야 Started BlogApplication이 찍힌다">
+  <defs>
+    <marker id="fig-21-2-arrow21b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" class="f-arrowhead"/>
+    </marker>
+  </defs>
+  <text x="10" y="24" class="f-title">prod 서버가 시작 단계에서 멈추는 곳</text>
+
+  <rect x="10" y="40" width="800" height="44" rx="8" class="f-box"/>
+  <text x="24" y="67" class="f-code">java -jar build\libs\blog-0.0.1-SNAPSHOT.jar --spring.profiles.active=prod</text>
+
+  <line x1="140" y1="86" x2="140" y2="112" class="f-line" marker-end="url(#fig-21-2-arrow21b)"/>
+  <line x1="410" y1="86" x2="410" y2="112" class="f-line" marker-end="url(#fig-21-2-arrow21b)"/>
+  <line x1="680" y1="86" x2="680" y2="112" class="f-line" marker-end="url(#fig-21-2-arrow21b)"/>
+
+  <rect x="10" y="116" width="260" height="132" rx="8" class="f-card"/>
+  <text x="24" y="140" class="f-label">설정값 자리 채우기</text>
+  <text x="24" y="164" class="f-sub">${JWT_SECRET}의 값이 없음</text>
+  <text x="24" y="190" class="f-code">PlaceholderResolution</text>
+  <text x="24" y="208" class="f-code">Exception</text>
+  <text x="24" y="234" class="f-sub f-muted">4.1</text>
+
+  <rect x="280" y="116" width="260" height="132" rx="8" class="f-card"/>
+  <text x="294" y="140" class="f-label">JwtUtil 생성자</text>
+  <text x="294" y="164" class="f-sub">키가 64바이트 미만(빈 값 포함)</text>
+  <text x="294" y="190" class="f-code">IllegalArgumentException</text>
+  <text x="294" y="234" class="f-sub f-muted">4.2</text>
+
+  <rect x="550" y="116" width="260" height="132" rx="8" class="f-card"/>
+  <text x="564" y="140" class="f-label">DB 연결과 ddl-auto: validate</text>
+  <text x="564" y="164" class="f-sub">테이블이 없거나 엔티티와 다름</text>
+  <text x="564" y="190" class="f-code">SchemaManagement</text>
+  <text x="564" y="208" class="f-code">Exception</text>
+  <text x="564" y="234" class="f-sub f-muted">3.2</text>
+
+  <line x1="140" y1="250" x2="140" y2="278" class="f-line f-line--accent" marker-end="url(#fig-21-2-arrow21b)"/>
+  <line x1="410" y1="250" x2="410" y2="278" class="f-line f-line--accent" marker-end="url(#fig-21-2-arrow21b)"/>
+  <line x1="680" y1="250" x2="680" y2="278" class="f-line f-line--accent" marker-end="url(#fig-21-2-arrow21b)"/>
+
+  <rect x="10" y="282" width="800" height="56" rx="8" class="f-box f-box--accent"/>
+  <text x="24" y="306" class="f-code">Application run failed</text>
+  <text x="24" y="326" class="f-sub">하나라도 걸리면 요청을 하나도 받지 않고 프로세스가 끝난다</text>
+
+  <rect x="10" y="350" width="800" height="56" rx="8" class="f-box"/>
+  <text x="24" y="374" class="f-code">Started BlogApplication</text>
+  <text x="24" y="394" class="f-sub">세 곳을 모두 통과해야 서버가 요청을 받는다</text>
+</svg></div><figcaption>prod 서버가 시작 단계에서 멈추는 곳</figcaption></figure>
+<table>
+<thead>
+<tr>
+<th><code>JWT_SECRET</code></th>
+<th>dev로 실행</th>
+<th>prod로 실행</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>없음</td>
+<td>개발용 키(<code>application-dev.yml</code>)</td>
+<td>시작하지 않음(<code>PlaceholderResolutionException</code>)</td>
+</tr>
+<tr>
+<td>64바이트 미만·빈 값</td>
+<td>영향 없음</td>
+<td>시작하지 않음(<code>IllegalArgumentException</code>)</td>
+</tr>
+<tr>
+<td>64바이트 이상</td>
+<td>영향 없음</td>
+<td>그 값으로 서명</td>
+</tr>
+</tbody>
+</table>
+<p>dev 칸이 &quot;영향 없음&quot;인 것은 개발용 설정이 <code>${JWT_SECRET}</code>을 쓰지 않고 키를 직접 적었기 때문입니다. 개발할 때는 환경 변수를 넣을 필요가 없습니다.</p>
+<h3>5. prod 지정을 빠뜨리면</h3>
+<p>1장에서 IntelliJ에서 그냥 실행하면 개발 설정이 쓰이도록 <code>spring.profiles.default: dev</code>를 두었습니다. 개발할 때는 편하지만 운영 서버를 띄울 때는 반대로 위험합니다. 환경 변수 다섯 개를 모두 넣고 <code>--spring.profiles.active=prod</code>만 빠뜨려 실행해 봅니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="powershell"><div class="code-label"><span class="code-label__name">PowerShell</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1</div><pre><code class="language-powershell" data-code="java -jar build\libs\blog-0.0.1-SNAPSHOT.jar">java -jar build<span class="token punctuation">\</span>libs<span class="token punctuation">\</span>blog<span class="token punctuation">-</span>0<span class="token punctuation">.</span>0<span class="token punctuation">.</span>1-SNAPSHOT<span class="token punctuation">.</span>jar</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4</div><pre><code data-code="No active profile set, falling back to 1 default profile: &quot;dev&quot;
+H2 console available at &#x27;/h2-console&#x27;. Database available at &#x27;jdbc:h2:mem:test&#x27;
+Tomcat started on port 8080 (http) with context path &#x27;/&#x27;
+Started BlogApplication in 5.696 seconds (process running for 6.254)">No active profile set, falling back to 1 default profile: "dev"
+H2 console available at '/h2-console'. Database available at 'jdbc:h2:mem:test'
+Tomcat started on port 8080 (http) with context path '/'
+Started BlogApplication in 5.696 seconds (process running for 6.254)</code></pre></div></div>
+<p>서버는 오류 없이 떴지만 개발 설정으로 떴습니다. 넣어 둔 환경 변수는 하나도 쓰이지 않았습니다. 개발 설정에는 <code>${JWT_SECRET}</code>이나 <code>${DB_URL}</code> 같은 자리가 없기 때문입니다.</p>
+<aside class="callout callout--warn"><p class="callout__title">주의</p>
+<p>운영 서버를 띄울 때 <code>--spring.profiles.active=prod</code>를 빠뜨리면 서버는 멈추지 않고 dev로 뜹니다. 그러면 저장소에 공개된 개발용 키로 토큰에 서명하고, 데이터는 서버를 끄면 사라지는 H2 메모리 DB에 저장되며, <code>data.sql</code>의 샘플 회원 ssar·cos(비밀번호 1234, cos는 관리자)로 누구나 로그인할 수 있고, H2 콘솔이 열립니다. 4절의 검사도 dev에서는 걸리지 않습니다. 운영 서버를 실행하는 명령에는 반드시 <code>--spring.profiles.active=prod</code>를 넣고, 서버가 뜬 뒤 로그 첫머리에 <code>The following 1 profile is active: &quot;prod&quot;</code>가 찍혔는지 확인합니다. <code>No active profile set</code>이 보이면 바로 서버를 끕니다.</p>
+</aside>
+<h3>6. 운영 설정 테스트</h3>
+<p>운영 설정으로 서버가 뜨는지, 비밀값이 없거나 짧으면 멈추는지를 통합 테스트로 남깁니다. 지금까지의 통합 테스트는 개발 설정으로 만든 서버 하나를 여러 테스트가 함께 썼습니다. 이 테스트는 설정이 다른 서버를 테스트마다 직접 띄워야 하므로, <code>@SpringBootTest</code> 대신 <code>SpringApplication.run()</code>으로 서버를 띄우고 닫습니다.</p>
+<p><strong>예제 21-6 — 운영 설정 통합 테스트</strong></p>
+<p><strong>이어서:</strong> 예제 20-4</p>
+<p><strong>파일명:</strong> <code>src/test/java/com/newtenco/blog/ProdConfigIntegrationTest.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60
+61
+62
+63
+64
+65
+66
+67
+68
+69
+70
+71
+72
+73
+74
+75
+76
+77
+78
+79
+80
+81</div><pre><code class="language-java" data-code="package com.newtenco.blog;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.web.server.context.WebServerApplicationContext;
+import org.springframework.context.ConfigurableApplicationContext;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.util.ArrayList;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
+
+// 운영 설정(application-prod.yml)으로 서버를 직접 띄워 본다. 테스트마다 서버를 하나씩 새로 띄우고 닫는다
+class ProdConfigIntegrationTest {
+
+    private static final String SECRET = &quot;test-only-jwt-secret-key-that-is-long-enough-for-hs512-0123456789&quot;;
+
+    // 운영 설정이 찾는 값을 명령줄 인수로 넘긴다. 환경 변수가 아니어도 ${JWT_SECRET}은 같은 이름의 값을 찾는다
+    // 테스트용 메모리 DB는 비어 있으므로 테이블은 Hibernate가 만들게 한다(운영 설정의 validate를 덮어씀)
+    private static String[] prodArgs(String... more) {
+        List&lt;String&gt; args = new ArrayList&lt;&gt;(List.of(
+                &quot;--spring.profiles.active=prod&quot;,
+                &quot;--server.port=0&quot;,
+                &quot;--spring.jpa.hibernate.ddl-auto=create-drop&quot;,
+                &quot;--DB_URL=jdbc:h2:mem:prodtest&quot;,
+                &quot;--DB_USERNAME=sa&quot;,
+                &quot;--DB_PASSWORD=prod1234&quot;,
+                &quot;--CORS_ALLOWED_ORIGINS=https://blog.example.com&quot;));
+        args.addAll(List.of(more));
+        return args.toArray(String[]::new);
+    }
+
+    @Test
+    void prod_startsWithAllValues() throws Exception {
+        try (ConfigurableApplicationContext context =
+                     SpringApplication.run(BlogApplication.class, prodArgs(&quot;--JWT_SECRET=&quot; + SECRET))) {
+            // H2 콘솔 체인은 dev에서만 등록된다
+            assertThat(context.containsBean(&quot;h2ConsoleFilterChain&quot;)).isFalse();
+
+            // 허용 출처는 운영 값 하나뿐이다
+            int port = ((WebServerApplicationContext) context).getWebServer().getPort();
+            assertThat(statusWithOrigin(port, &quot;https://blog.example.com&quot;)).isEqualTo(200);
+            assertThat(statusWithOrigin(port, &quot;http://localhost:5173&quot;)).isEqualTo(403);
+        }
+    }
+
+    @Test
+    void prod_failsWithoutJwtSecret() {
+        // JWT_SECRET 환경 변수를 넣어 둔 창에서 테스트를 실행하면 이 테스트는 의미가 없으므로 건너뛴다
+        assumeTrue(System.getenv(&quot;JWT_SECRET&quot;) == null);
+
+        assertThatThrownBy(() -&gt; SpringApplication.run(BlogApplication.class, prodArgs()))
+                .rootCause()
+                .hasMessageContaining(&quot;Could not resolve placeholder &#x27;JWT_SECRET&#x27;&quot;);
+    }
+
+    // 빈 값과 짧은 키는 JwtUtil이 막는다
+    @ParameterizedTest
+    @ValueSource(strings = {&quot;&quot;, &quot;1234&quot;})
+    void prod_failsWithShortJwtSecret(String secret) {
+        assertThatThrownBy(() -&gt; SpringApplication.run(BlogApplication.class, prodArgs(&quot;--JWT_SECRET=&quot; + secret)))
+                .rootCause()
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining(&quot;64바이트 이상이어야 합니다&quot;);
+    }
+
+    private static int statusWithOrigin(int port, String origin) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder(URI.create(&quot;http://localhost:&quot; + port + &quot;/api/boards&quot;))
+                .header(&quot;Origin&quot;, origin)
+                .build();
+        return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.discarding()).statusCode();
+    }
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">org.junit.jupiter.api.Test</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.junit.jupiter.params.ParameterizedTest</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.junit.jupiter.params.provider.ValueSource</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.boot.SpringApplication</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.boot.web.server.context.WebServerApplicationContext</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.context.ConfigurableApplicationContext</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">java.net.URI</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">java.net.http.HttpClient</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">java.net.http.HttpRequest</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">java.net.http.HttpResponse</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">java.util.ArrayList</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">java.util.List</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import static</span> <span class="token namespace">org.assertj.core.api.Assertions.assertThat</span><span class="token punctuation">;</span>
+<span class="token keyword">import static</span> <span class="token namespace">org.assertj.core.api.Assertions.assertThatThrownBy</span><span class="token punctuation">;</span>
+<span class="token keyword">import static</span> <span class="token namespace">org.junit.jupiter.api.Assumptions.assumeTrue</span><span class="token punctuation">;</span>
+
+<span class="token comment">// 운영 설정(application-prod.yml)으로 서버를 직접 띄워 본다. 테스트마다 서버를 하나씩 새로 띄우고 닫는다</span>
+<span class="token keyword">class</span> <span class="token class-name">ProdConfigIntegrationTest</span> <span class="token punctuation">{</span>
+
+    <span class="token keyword">private</span> <span class="token keyword">static</span> <span class="token keyword">final</span> String SECRET <span class="token operator">=</span> <span class="token string">"</span><span class="token string">test-only-jwt-secret-key-that-is-long-enough-for-hs512-0123456789</span><span class="token string">"</span><span class="token punctuation">;</span>
+
+    <span class="token comment">// 운영 설정이 찾는 값을 명령줄 인수로 넘긴다. 환경 변수가 아니어도 ${JWT_SECRET}은 같은 이름의 값을 찾는다</span>
+    <span class="token comment">// 테스트용 메모리 DB는 비어 있으므로 테이블은 Hibernate가 만들게 한다(운영 설정의 validate를 덮어씀)</span>
+    <span class="token keyword">private</span> <span class="token keyword">static</span> String<span class="token operator">[</span><span class="token operator">]</span> <span class="token function">prodArgs</span><span class="token punctuation">(</span>String<span class="token punctuation">.</span><span class="token punctuation">.</span><span class="token punctuation">.</span> more<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        List<span class="token operator">&lt;</span>String<span class="token operator">&gt;</span> args <span class="token operator">=</span> <span class="token keyword">new</span> ArrayList<span class="token operator">&lt;</span><span class="token operator">&gt;</span><span class="token punctuation">(</span>List<span class="token punctuation">.</span><span class="token property">of</span><span class="token punctuation">(</span>
+                <span class="token string">"</span><span class="token string">--spring.profiles.active=prod</span><span class="token string">"</span><span class="token punctuation">,</span>
+                <span class="token string">"</span><span class="token string">--server.port=0</span><span class="token string">"</span><span class="token punctuation">,</span>
+                <span class="token string">"</span><span class="token string">--spring.jpa.hibernate.ddl-auto=create-drop</span><span class="token string">"</span><span class="token punctuation">,</span>
+                <span class="token string">"</span><span class="token string">--DB_URL=jdbc:h2:mem:prodtest</span><span class="token string">"</span><span class="token punctuation">,</span>
+                <span class="token string">"</span><span class="token string">--DB_USERNAME=sa</span><span class="token string">"</span><span class="token punctuation">,</span>
+                <span class="token string">"</span><span class="token string">--DB_PASSWORD=prod1234</span><span class="token string">"</span><span class="token punctuation">,</span>
+                <span class="token string">"</span><span class="token string">--CORS_ALLOWED_ORIGINS=https://blog.example.com</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        args<span class="token punctuation">.</span><span class="token property">addAll</span><span class="token punctuation">(</span>List<span class="token punctuation">.</span><span class="token property">of</span><span class="token punctuation">(</span>more<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token keyword">return</span> args<span class="token punctuation">.</span><span class="token property">toArray</span><span class="token punctuation">(</span>String<span class="token operator">[</span><span class="token operator">]</span><span class="token punctuation">:</span><span class="token punctuation">:</span><span class="token keyword">new</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token annotation punctuation">@Test</span>
+    <span class="token keyword">void</span> <span class="token function">prod_startsWithAllValues</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token keyword">throws</span> Exception <span class="token punctuation">{</span>
+        <span class="token keyword">try</span> <span class="token punctuation">(</span>ConfigurableApplicationContext context <span class="token operator">=</span>
+                     SpringApplication<span class="token punctuation">.</span><span class="token property">run</span><span class="token punctuation">(</span>BlogApplication<span class="token punctuation">.</span><span class="token property">class</span><span class="token punctuation">,</span> prodArgs<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">--JWT_SECRET=</span><span class="token string">"</span> <span class="token operator">+</span> SECRET<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+            <span class="token comment">// H2 콘솔 체인은 dev에서만 등록된다</span>
+            assertThat<span class="token punctuation">(</span>context<span class="token punctuation">.</span><span class="token property">containsBean</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">h2ConsoleFilterChain</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isFalse</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+            <span class="token comment">// 허용 출처는 운영 값 하나뿐이다</span>
+            <span class="token keyword">int</span> port <span class="token operator">=</span> <span class="token punctuation">(</span><span class="token punctuation">(</span>WebServerApplicationContext<span class="token punctuation">)</span> context<span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">getWebServer</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">getPort</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+            assertThat<span class="token punctuation">(</span>statusWithOrigin<span class="token punctuation">(</span>port<span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">https://blog.example.com</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isEqualTo</span><span class="token punctuation">(</span><span class="token number">200</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+            assertThat<span class="token punctuation">(</span>statusWithOrigin<span class="token punctuation">(</span>port<span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">http://localhost:5173</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isEqualTo</span><span class="token punctuation">(</span><span class="token number">403</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token annotation punctuation">@Test</span>
+    <span class="token keyword">void</span> <span class="token function">prod_failsWithoutJwtSecret</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token comment">// JWT_SECRET 환경 변수를 넣어 둔 창에서 테스트를 실행하면 이 테스트는 의미가 없으므로 건너뛴다</span>
+        assumeTrue<span class="token punctuation">(</span>System<span class="token punctuation">.</span><span class="token property">getenv</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">JWT_SECRET</span><span class="token string">"</span><span class="token punctuation">)</span> <span class="token operator">=</span><span class="token operator">=</span> <span class="token keyword">null</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+        assertThatThrownBy<span class="token punctuation">(</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">-</span><span class="token operator">&gt;</span> SpringApplication<span class="token punctuation">.</span><span class="token property">run</span><span class="token punctuation">(</span>BlogApplication<span class="token punctuation">.</span><span class="token property">class</span><span class="token punctuation">,</span> prodArgs<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">rootCause</span><span class="token punctuation">(</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">hasMessageContaining</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">Could not resolve placeholder 'JWT_SECRET'</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 빈 값과 짧은 키는 JwtUtil이 막는다</span>
+    <span class="token annotation punctuation">@ParameterizedTest</span>
+    <span class="token annotation punctuation">@ValueSource</span><span class="token punctuation">(</span>strings <span class="token operator">=</span> <span class="token punctuation">{</span><span class="token string">"</span><span class="token string">"</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">1234</span><span class="token string">"</span><span class="token punctuation">}</span><span class="token punctuation">)</span>
+    <span class="token keyword">void</span> <span class="token function">prod_failsWithShortJwtSecret</span><span class="token punctuation">(</span>String secret<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        assertThatThrownBy<span class="token punctuation">(</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">-</span><span class="token operator">&gt;</span> SpringApplication<span class="token punctuation">.</span><span class="token property">run</span><span class="token punctuation">(</span>BlogApplication<span class="token punctuation">.</span><span class="token property">class</span><span class="token punctuation">,</span> prodArgs<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">--JWT_SECRET=</span><span class="token string">"</span> <span class="token operator">+</span> secret<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">rootCause</span><span class="token punctuation">(</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">isInstanceOf</span><span class="token punctuation">(</span>IllegalArgumentException<span class="token punctuation">.</span><span class="token property">class</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">hasMessageContaining</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">64바이트 이상이어야 합니다</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token keyword">private</span> <span class="token keyword">static</span> <span class="token keyword">int</span> <span class="token function">statusWithOrigin</span><span class="token punctuation">(</span><span class="token keyword">int</span> port<span class="token punctuation">,</span> String origin<span class="token punctuation">)</span> <span class="token keyword">throws</span> Exception <span class="token punctuation">{</span>
+        HttpRequest request <span class="token operator">=</span> HttpRequest<span class="token punctuation">.</span><span class="token property">newBuilder</span><span class="token punctuation">(</span>URI<span class="token punctuation">.</span><span class="token property">create</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">http://localhost:</span><span class="token string">"</span> <span class="token operator">+</span> port <span class="token operator">+</span> <span class="token string">"</span><span class="token string">/api/boards</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">header</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">Origin</span><span class="token string">"</span><span class="token punctuation">,</span> origin<span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">build</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token keyword">return</span> HttpClient<span class="token punctuation">.</span><span class="token property">newHttpClient</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">send</span><span class="token punctuation">(</span>request<span class="token punctuation">,</span> HttpResponse<span class="token punctuation">.</span><span class="token property">BodyHandlers</span><span class="token punctuation">.</span><span class="token property">discarding</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">statusCode</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<ul>
+<li><code>prodArgs()</code>는 운영 설정이 찾는 값을 명령줄 인수로 넘깁니다. <code>${JWT_SECRET}</code>은 환경 변수만이 아니라 명령줄 인수처럼 스프링이 설정값을 찾는 모든 곳에서 같은 이름을 찾으므로, 테스트는 환경 변수를 건드리지 않고도 운영 설정을 채울 수 있습니다. <code>--server.port=0</code>은 비어 있는 아무 포트나 쓰라는 뜻이라 8080을 다른 프로그램이 쓰고 있어도 테스트가 돕니다.</li>
+<li>테스트용 메모리 DB는 비어 있으므로 <code>ddl-auto</code>를 <code>create-drop</code>으로 덮어씁니다. 3.2에서 본 것처럼 <code>validate</code>로는 빈 DB에서 시작할 수 없기 때문입니다. 이 테스트가 지키려는 것은 비밀값과 출처 설정입니다.</li>
+<li><code>prod_startsWithAllValues()</code>는 서버가 뜬 것만 보지 않고, H2 콘솔 체인이 없는지와 허용 출처가 운영 값 하나뿐인지를 실제 HTTP 요청으로 확인합니다.</li>
+<li><code>prod_failsWithoutJwtSecret()</code>은 4.1의 실패를 검사합니다. <code>JWT_SECRET</code> 환경 변수를 넣어 둔 PowerShell 창에서 테스트를 실행하면 그 값이 쓰여 서버가 떠 버리므로, 그때는 <code>assumeTrue()</code>로 이 테스트를 건너뜁니다.</li>
+<li><code>prod_failsWithShortJwtSecret()</code>은 <code>@ValueSource</code>로 빈 값과 <code>&quot;1234&quot;</code>를 한 번씩 넣어 4.2의 검사를 확인합니다. <code>rootCause()</code>는 4.1·4.2의 출력에서 본 <code>Caused by</code> 사슬의 맨 끝 예외를 꺼내 검사합니다.</li>
+</ul>
+<div class="code-wrap" data-kind="code" data-lang="powershell"><div class="code-label"><span class="code-label__name">PowerShell</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1</div><pre><code class="language-powershell" data-code=".\gradlew.bat cleanTest test"><span class="token punctuation">.</span><span class="token punctuation">\</span>gradlew<span class="token punctuation">.</span>bat cleanTest test</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code data-code="BUILD SUCCESSFUL in 17s
+5 actionable tasks: 3 executed, 2 up-to-date">BUILD SUCCESSFUL in 17s
+5 actionable tasks: 3 executed, 2 up-to-date</code></pre></div></div>
+<p>테스트는 모두 124개(<code>BlogApplicationTests</code> 1, <code>ProdConfigIntegrationTest</code> 4, <code>AdminApiIntegrationTest</code> 12, <code>RefreshTokenApiIntegrationTest</code> 12, <code>BoardApiIntegrationTest</code> 11, <code>BoardOwnerIntegrationTest</code> 5, <code>BoardWriteApiIntegrationTest</code> 7, <code>ErrorResponseIntegrationTest</code> 5, <code>AccessRuleIntegrationTest</code> 22, <code>AuthenticationIntegrationTest</code> 8, <code>CorsIntegrationTest</code> 5, <code>SecurityIntegrationTest</code> 3, <code>ReplyApiIntegrationTest</code> 9, <code>BlogScenarioIntegrationTest</code> 1, <code>LoginApiIntegrationTest</code> 5, <code>UserApiIntegrationTest</code> 7, <code>UserUpdateApiIntegrationTest</code> 7)이고 모두 통과합니다. 20장까지의 120개는 고치지 않았습니다. 허용 출처를 설정값으로 바꾼 뒤에도 <code>CorsIntegrationTest</code>가 그대로 통과하므로, 개발 설정의 <code>http://localhost:5173</code>이 전과 같이 쓰인다는 것도 확인됩니다.</p>
+<p>이제 저장소에 남은 서명 키는 개발용 키 하나뿐이고, 운영 서버의 비밀값은 그 서버를 실행하는 컴퓨터에만 있습니다. 22장에서는 이 운영 설정 위에 파일 업로드를 더합니다.</p>
+<nav class="chapter-nav"><button type="button" class="text" data-prev="true" data-href="20.html">← 이전 장</button><span>21 / 25</span><button type="button" class="text" data-next="true" data-href="22.html">다음 장 →</button></nav></section></main></div><script src="../assets/book.js"></script></body></html>

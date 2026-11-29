@@ -1,0 +1,2467 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>7장. 페이징과 검색 · 스프링부트4로배우는 REST API</title><link rel="stylesheet" href="../assets/book.css"><link rel="stylesheet" href="../assets/extra.css"></head><body><div class="reader" data-toc="open"><header class="book-bar"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc">목차</button><span class="book-bar__title">스프링부트4로배우는 REST API</span></header><aside class="toc" id="toc"><p class="caption">목차 / CONTENTS</p><div class="toc-title">스프링부트4로배우는 REST API</div><a href="../index.html" data-chapter="0" title="표지" aria-current="false">표지</a><a href="01.html" data-chapter="1" title="1장. REST API와 프로젝트 준비" aria-current="false">1장. REST API와 프로젝트 준비</a><a href="02.html" data-chapter="2" title="2장. 스프링 핵심 복습" aria-current="false">2장. 스프링 핵심 복습</a><a href="03.html" data-chapter="3" title="3장. JPA 복습" aria-current="false">3장. JPA 복습</a><a href="04.html" data-chapter="4" title="4장. 계층 구조와 DTO" aria-current="false">4장. 계층 구조와 DTO</a><a href="05.html" data-chapter="5" title="5장. 공통 응답 설계" aria-current="false">5장. 공통 응답 설계</a><a href="06.html" data-chapter="6" title="6장. 예외 처리" aria-current="false">6장. 예외 처리</a><a href="07.html" data-chapter="7" title="7장. 페이징과 검색" aria-current="true">7장. 페이징과 검색</a><a href="08.html" data-chapter="8" title="8장. 첫 통합 테스트" aria-current="false">8장. 첫 통합 테스트</a><a href="09.html" data-chapter="9" title="9장. Spring Security 구조" aria-current="false">9장. Spring Security 구조</a><a href="10.html" data-chapter="10" title="10장. 회원가입과 비밀번호 암호화" aria-current="false">10장. 회원가입과 비밀번호 암호화</a><a href="11.html" data-chapter="11" title="11장. 입력값 검증" aria-current="false">11장. 입력값 검증</a><a href="12.html" data-chapter="12" title="12장. JWT 로그인" aria-current="false">12장. JWT 로그인</a><a href="13.html" data-chapter="13" title="13장. 인증 필터와 401·403 공통 응답" aria-current="false">13장. 인증 필터와 401·403 공통 응답</a><a href="14.html" data-chapter="14" title="14장. CORS" aria-current="false">14장. CORS</a><a href="15.html" data-chapter="15" title="15장. 인가" aria-current="false">15장. 인가</a><a href="16.html" data-chapter="16" title="16장. 양방향 연관관계와 댓글" aria-current="false">16장. 양방향 연관관계와 댓글</a><a href="17.html" data-chapter="17" title="17장. 내 글 표시와 내 정보 수정" aria-current="false">17장. 내 글 표시와 내 정보 수정</a><a href="18.html" data-chapter="18" title="18장. 역할 기반 접근 제어" aria-current="false">18장. 역할 기반 접근 제어</a><a href="19.html" data-chapter="19" title="19장. 리프레시 토큰" aria-current="false">19장. 리프레시 토큰</a><a href="20.html" data-chapter="20" title="20장. 보안 점검" aria-current="false">20장. 보안 점검</a><a href="21.html" data-chapter="21" title="21장. 환경 변수와 비밀값" aria-current="false">21장. 환경 변수와 비밀값</a><a href="22.html" data-chapter="22" title="22장. 파일 업로드" aria-current="false">22장. 파일 업로드</a><a href="23.html" data-chapter="23" title="23장. API 문서" aria-current="false">23장. API 문서</a><a href="24.html" data-chapter="24" title="24장. 단위 테스트" aria-current="false">24장. 단위 테스트</a><a href="25.html" data-chapter="25" title="25장. 슬라이스 테스트" aria-current="false">25장. 슬라이스 테스트</a></aside><main class="reading"><section class="chapter" id="chapter-7"><div class="eyebrow">스프링부트4로배우는 REST API / CHAPTER 07</div><span class="chapter-num" aria-hidden="true">07</span><h2>7장. 페이징과 검색</h2><p>지금 글 목록 API는 <code>board_tb</code>에 있는 글을 한 번에 모두 돌려줍니다. 이 장에서는 글 목록을 정해진 개수씩 쪽(page)으로 나눠 돌려주고, 제목에 검색어가 들어간 글만 고르는 기능을 더합니다. 그러면서 Spring Data JPA가 쪽을 나눌 때 실행하는 두 쿼리, 쪽 정보를 응답에 담는 DTO, 쪽 번호와 검색어를 쿼리 스트링으로 받는 방법을 봅니다.</p>
+<p>이 장이 끝나면 <code>GET /api/boards?page=1&amp;keyword=제목</code>처럼 쪽 번호와 검색어를 함께 보낼 수 있고, 응답에는 그 쪽의 글과 함께 전체 쪽 수, 첫 쪽·마지막 쪽 여부가 들어갑니다.</p>
+<h3>1. 목록을 쪽으로 나누기</h3>
+<h4>1.1 목록을 나눠서 주는 이유</h4>
+<p>지금은 샘플 글이 5개뿐이라 전부 돌려줘도 문제가 없습니다. 글이 만 개로 늘면 요청 한 번마다 글 만 개를 조회해 DTO로 바꾸고, 그 JSON을 모두 네트워크로 보내야 합니다. 화면에 한 번에 보이는 글은 열 개 남짓이니 나머지는 쓰이지 않는 데이터입니다.</p>
+<p>페이징(paging)은 목록을 정해진 개수씩 쪽으로 나누고, 요청받은 쪽의 데이터만 조회해 돌려주는 방법입니다. 데이터베이스에서 가져오는 행 수, 서버가 만드는 객체 수, 응답 크기가 모두 쪽 크기만큼으로 줄어듭니다.</p>
+<p>이 장에서는 최신 글이 먼저 오도록 글 번호 내림차순으로 늘어놓은 뒤 3개씩 자릅니다. 쪽 번호는 0부터 셉니다.</p>
+<figure class="book-figure" id="fig-07-1"><div class="figure-scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 220" role="img" aria-label="글 번호 내림차순으로 늘어놓은 글 5개를 3개씩 자르면 0번 쪽은 글 5·4·3, 1번 쪽은 글 2·1, 2번 쪽은 비어 있다. 1번 쪽은 앞의 3개를 건너뛰고 가져온다">
+  <text x="10" y="24" class="f-title">글 번호 내림차순으로 늘어놓고 3개씩 자르기</text>
+  <rect x="10" y="40" width="348" height="96" rx="12" class="f-card"/>
+  <text x="24" y="62" class="f-key">0번 쪽</text>
+  <rect x="22" y="76" width="100" height="46" rx="8" class="f-box f-box--accent"/>
+  <text x="72" y="104" text-anchor="middle" class="f-title">글 5</text>
+  <rect x="134" y="76" width="100" height="46" rx="8" class="f-box f-box--accent"/>
+  <text x="184" y="104" text-anchor="middle" class="f-title">글 4</text>
+  <rect x="246" y="76" width="100" height="46" rx="8" class="f-box f-box--accent"/>
+  <text x="296" y="104" text-anchor="middle" class="f-title">글 3</text>
+  <rect x="370" y="40" width="236" height="96" rx="12" class="f-card"/>
+  <text x="384" y="62" class="f-key">1번 쪽</text>
+  <rect x="382" y="76" width="100" height="46" rx="8" class="f-box"/>
+  <text x="432" y="104" text-anchor="middle" class="f-title">글 2</text>
+  <rect x="494" y="76" width="100" height="46" rx="8" class="f-box"/>
+  <text x="544" y="104" text-anchor="middle" class="f-title">글 1</text>
+  <rect x="618" y="40" width="132" height="96" rx="12" class="f-card"/>
+  <text x="632" y="62" class="f-key">2번 쪽</text>
+  <rect x="634" y="76" width="100" height="46" rx="8" class="f-box" stroke-dasharray="4 4"/>
+  <text x="684" y="104" text-anchor="middle" class="f-sub f-muted">글 없음</text>
+  <text x="184" y="166" text-anchor="middle" class="f-code">PageRequest.of(0, 3)</text>
+  <text x="184" y="192" text-anchor="middle" class="f-sub">건너뛰기 0 · 3개 가져옴</text>
+  <text x="488" y="166" text-anchor="middle" class="f-code">PageRequest.of(1, 3)</text>
+  <text x="488" y="192" text-anchor="middle" class="f-sub">건너뛰기 3 · 2개 가져옴</text>
+  <text x="684" y="166" text-anchor="middle" class="f-code">of(2, 3)</text>
+  <text x="684" y="192" text-anchor="middle" class="f-sub">건너뛰기 6 · 0개</text>
+</svg></div><figcaption>글 5개를 3개씩 나눈 쪽</figcaption></figure>
+<p>0번 쪽은 앞에서 3개를 가져오고, 1번 쪽은 앞의 3개를 건너뛴 뒤 3개를 가져옵니다. 남은 글이 2개뿐이라 1번 쪽에는 2개만 담깁니다. 건너뛸 개수(offset)는 쪽 번호 × 쪽 크기입니다. H2에서는 이 일을 SQL의 <code>offset</code>과 <code>fetch first</code> 구문으로 처리하는데, Spring Data JPA로 페이징하면 이 SQL을 직접 쓰지 않아도 됩니다.</p>
+<h4>1.2 Pageable과 PageRequest</h4>
+<p>Spring Data JPA는 페이징 요청을 <code>Pageable</code> 인터페이스로 나타냅니다. <code>Pageable</code>에는 쪽 번호, 쪽 크기, 정렬 조건이 들어 있습니다. Repository 메서드가 <code>Pageable</code>을 매개변수로 받으면 Spring Data JPA가 이 정보를 읽어 쿼리에 정렬과 쪽 나누기를 덧붙입니다.</p>
+<p><code>Pageable</code> 객체는 구현 클래스 <code>PageRequest</code>의 정적 메서드 <code>of()</code>로 만듭니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code class="language-java" data-code="Pageable pageable = PageRequest.of(쪽번호, 쪽크기);
+Pageable pageable = PageRequest.of(쪽번호, 쪽크기, 정렬);">Pageable pageable <span class="token operator">=</span> PageRequest<span class="token punctuation">.</span><span class="token property">of</span><span class="token punctuation">(</span>쪽번호<span class="token punctuation">,</span> 쪽크기<span class="token punctuation">)</span><span class="token punctuation">;</span>
+Pageable pageable <span class="token operator">=</span> PageRequest<span class="token punctuation">.</span><span class="token property">of</span><span class="token punctuation">(</span>쪽번호<span class="token punctuation">,</span> 쪽크기<span class="token punctuation">,</span> 정렬<span class="token punctuation">)</span><span class="token punctuation">;</span></code></pre></div></div>
+<table>
+<thead>
+<tr>
+<th>매개변수</th>
+<th>뜻</th>
+<th>이 장에서 쓰는 값</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>쪽번호</td>
+<td>가져올 쪽. 0부터 센다</td>
+<td>요청에서 받은 <code>page</code></td>
+</tr>
+<tr>
+<td>쪽크기</td>
+<td>한 쪽에 담을 개수</td>
+<td>3</td>
+</tr>
+<tr>
+<td>정렬</td>
+<td><code>Sort</code> 객체</td>
+<td>글 번호 내림차순</td>
+</tr>
+</tbody>
+</table>
+<p>정렬 조건은 <code>Sort.by(방향, &quot;필드명&quot;)</code>으로 만듭니다. <code>Sort.by(Sort.Direction.DESC, &quot;id&quot;)</code>는 <code>id</code> 내림차순, <code>Sort.Direction.ASC</code>는 오름차순입니다. <code>&quot;id&quot;</code>는 테이블의 열 이름이 아니라 엔티티 <code>Board</code>의 필드 이름입니다. Spring Data JPA는 정렬 조건을 JPQL에 덧붙이기 때문에 JPQL처럼 엔티티의 필드로 적습니다(4장 5.2).</p>
+<p>데이터베이스는 전체 글을 먼저 정렬한 뒤 그 순서대로 자릅니다. 그래서 정렬 기준이 바뀌면 0번 쪽에 들어가는 글도 바뀝니다.</p>
+<h3>2. Page로 조회하기</h3>
+<h4>2.1 Repository가 Page를 돌려주게 하기</h4>
+<p><code>Pageable</code>을 받는 Repository 메서드는 반환 타입을 <code>List</code> 대신 <code>Page</code>로 둘 수 있습니다. <code>Page</code>는 요청한 쪽의 데이터에 전체 개수, 전체 쪽 수 같은 쪽 정보를 더한 객체입니다.</p>
+<p>4장에서 만든 <code>findAllJoinUser()</code>를 <code>Pageable</code>을 받도록 바꿉니다. JPQL 끝의 <code>order by b.id desc</code>는 지웁니다. 이제 정렬은 <code>Pageable</code>에 담아 넘기므로, JPQL에도 남겨 두면 정렬 조건을 두 곳에서 관리하게 됩니다. 6장에서 만든 <code>findByIdJoinUser()</code>는 그대로 둡니다.</p>
+<p><strong>예제 7-1 — Pageable을 받는 글 목록 쿼리</strong></p>
+<p><strong>이어서:</strong> 예제 6-1</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/board/BoardRepository.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18</div><pre><code class="language-java" data-code="package com.newtenco.blog.board;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.Optional;
+
+public interface BoardRepository extends JpaRepository&lt;Board, Integer&gt; {
+
+    @Query(&quot;select b from Board b join fetch b.user&quot;)
+    Page&lt;Board&gt; findAllJoinUser(Pageable pageable);
+
+    @Query(&quot;select b from Board b join fetch b.user where b.id = :id&quot;)
+    Optional&lt;Board&gt; findByIdJoinUser(@Param(&quot;id&quot;) Integer id);
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.board</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.domain.Page</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.domain.Pageable</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.jpa.repository.JpaRepository</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.jpa.repository.Query</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.repository.query.Param</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">java.util.Optional</span><span class="token punctuation">;</span>
+
+<span class="token keyword">public</span> <span class="token keyword">interface</span> <span class="token class-name">BoardRepository</span> <span class="token keyword">extends</span> JpaRepository<span class="token operator">&lt;</span>Board<span class="token punctuation">,</span> Integer<span class="token operator">&gt;</span> <span class="token punctuation">{</span>
+
+    <span class="token annotation punctuation">@Query</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">select b from Board b join fetch b.user</span><span class="token string">"</span><span class="token punctuation">)</span>
+    Page<span class="token operator">&lt;</span>Board<span class="token operator">&gt;</span> <span class="token function">findAllJoinUser</span><span class="token punctuation">(</span>Pageable pageable<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token annotation punctuation">@Query</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">select b from Board b join fetch b.user where b.id = :id</span><span class="token string">"</span><span class="token punctuation">)</span>
+    Optional<span class="token operator">&lt;</span>Board<span class="token operator">&gt;</span> <span class="token function">findByIdJoinUser</span><span class="token punctuation">(</span><span class="token annotation punctuation">@Param</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">id</span><span class="token string">"</span><span class="token punctuation">)</span> Integer id<span class="token punctuation">)</span><span class="token punctuation">;</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p>Service는 요청받은 쪽 번호로 <code>PageRequest</code>를 만들어 넘깁니다. <code>Page</code>의 <code>map()</code>은 쪽 정보는 그대로 두고 안의 데이터만 바꾼 새 <code>Page</code>를 돌려줍니다. 여기서는 <code>Page&lt;Board&gt;</code>를 <code>Page&lt;BoardResponse.ListDTO&gt;</code>로 바꿉니다. 4장처럼 DTO 변환은 트랜잭션이 열린 Service 안에서 끝납니다.</p>
+<p><strong>예제 7-2 — 쪽 번호로 글 목록 조회하기</strong></p>
+<p><strong>이어서:</strong> 예제 6-7</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/board/BoardService.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30</div><pre><code class="language-java" data-code="package com.newtenco.blog.board;
+
+import com.newtenco.blog.core.handler.ApiException;
+import com.newtenco.blog.core.util.ErrorCode;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+@Service
+public class BoardService {
+
+    private final BoardRepository boardRepository;
+
+    public Page&lt;BoardResponse.ListDTO&gt; 글목록(Integer page) {
+        Pageable pageable = PageRequest.of(page, 3, Sort.by(Sort.Direction.DESC, &quot;id&quot;));
+        return boardRepository.findAllJoinUser(pageable).map(BoardResponse.ListDTO::new);
+    }
+
+    public BoardResponse.DetailDTO 글상세(Integer id) {
+        Board board = boardRepository.findByIdJoinUser(id)
+                .orElseThrow(() -&gt; new ApiException(ErrorCode.BOARD_NOT_FOUND));
+        return new BoardResponse.DetailDTO(board);
+    }
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.board</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.handler.ApiException</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.util.ErrorCode</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">lombok.RequiredArgsConstructor</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.domain.Page</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.domain.PageRequest</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.domain.Pageable</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.domain.Sort</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.stereotype.Service</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.transaction.annotation.Transactional</span><span class="token punctuation">;</span>
+
+<span class="token annotation punctuation">@RequiredArgsConstructor</span>
+<span class="token annotation punctuation">@Transactional</span><span class="token punctuation">(</span>readOnly <span class="token operator">=</span> <span class="token keyword">true</span><span class="token punctuation">)</span>
+<span class="token annotation punctuation">@Service</span>
+<span class="token keyword">public</span> <span class="token keyword">class</span> <span class="token class-name">BoardService</span> <span class="token punctuation">{</span>
+
+    <span class="token keyword">private</span> <span class="token keyword">final</span> BoardRepository boardRepository<span class="token punctuation">;</span>
+
+    <span class="token keyword">public</span> Page<span class="token operator">&lt;</span>BoardResponse<span class="token punctuation">.</span><span class="token property">ListDTO</span><span class="token operator">&gt;</span> <span class="token function">글목록</span><span class="token punctuation">(</span>Integer page<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        Pageable pageable <span class="token operator">=</span> PageRequest<span class="token punctuation">.</span><span class="token property">of</span><span class="token punctuation">(</span>page<span class="token punctuation">,</span> <span class="token number">3</span><span class="token punctuation">,</span> Sort<span class="token punctuation">.</span><span class="token property">by</span><span class="token punctuation">(</span>Sort<span class="token punctuation">.</span><span class="token property">Direction</span><span class="token punctuation">.</span><span class="token property">DESC</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">id</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token keyword">return</span> boardRepository<span class="token punctuation">.</span><span class="token property">findAllJoinUser</span><span class="token punctuation">(</span>pageable<span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">map</span><span class="token punctuation">(</span>BoardResponse<span class="token punctuation">.</span><span class="token property">ListDTO</span><span class="token punctuation">:</span><span class="token punctuation">:</span><span class="token keyword">new</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token keyword">public</span> BoardResponse<span class="token punctuation">.</span><span class="token property">DetailDTO</span> <span class="token function">글상세</span><span class="token punctuation">(</span>Integer id<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        Board board <span class="token operator">=</span> boardRepository<span class="token punctuation">.</span><span class="token property">findByIdJoinUser</span><span class="token punctuation">(</span>id<span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">orElseThrow</span><span class="token punctuation">(</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">-</span><span class="token operator">&gt;</span> <span class="token keyword">new</span> ApiException<span class="token punctuation">(</span>ErrorCode<span class="token punctuation">.</span><span class="token property">BOARD_NOT_FOUND</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token keyword">return</span> <span class="token keyword">new</span> BoardResponse<span class="token punctuation">.</span><span class="token property">DetailDTO</span><span class="token punctuation">(</span>board<span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<h4>2.2 쿼리 스트링으로 쪽 번호 받기</h4>
+<p>쪽 번호는 자원을 가리키는 값이 아니라 목록을 어떻게 보여 줄지 정하는 조건이므로 쿼리 스트링으로 받습니다(1장 1.2). <code>/api/boards?page=1</code>의 <code>page=1</code>이 그 부분입니다.</p>
+<p><code>@RequestParam</code>은 쿼리 스트링의 값을 Controller 메서드의 매개변수로 받는 애너테이션입니다. 6장의 <code>@PathVariable</code>이 주소 경로에서 값을 꺼냈다면, <code>@RequestParam</code>은 <code>?</code> 뒤에서 꺼냅니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1</div><pre><code class="language-java" data-code="@RequestParam(value = &quot;파라미터이름&quot;, defaultValue = &quot;기본값&quot;) 타입 매개변수명"><span class="token annotation punctuation">@RequestParam</span><span class="token punctuation">(</span>value <span class="token operator">=</span> <span class="token string">"</span><span class="token string">파라미터이름</span><span class="token string">"</span><span class="token punctuation">,</span> defaultValue <span class="token operator">=</span> <span class="token string">"</span><span class="token string">기본값</span><span class="token string">"</span><span class="token punctuation">)</span> 타입 매개변수명</code></pre></div></div>
+<p><code>@RequestParam</code>으로 받는 값은 기본적으로 꼭 있어야 합니다. 값이 없어도 되게 하려면 <code>defaultValue</code>를 줍니다. <code>defaultValue = &quot;0&quot;</code>이면 <code>page</code> 없이 <code>/api/boards</code>로 요청하거나 <code>?page=</code>처럼 값을 비워 보내도 문자열 <code>&quot;0&quot;</code>을 쓰고, Spring이 이 문자열을 <code>Integer</code> 0으로 바꿔 넣습니다. 그래서 쪽 번호를 빼고 요청하면 첫 쪽이 옵니다.</p>
+<p>Controller의 반환 타입도 Service가 돌려주는 타입에 맞춰 바꿉니다.</p>
+<p><strong>예제 7-3 — 쿼리 스트링으로 쪽 번호 받기</strong></p>
+<p><strong>이어서:</strong> 예제 6-4</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/board/BoardController.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28</div><pre><code class="language-java" data-code="package com.newtenco.blog.board;
+
+import com.newtenco.blog.core.util.Resp;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RequiredArgsConstructor
+@RestController
+public class BoardController {
+
+    private final BoardService boardService;
+
+    @GetMapping(&quot;/api/boards&quot;)
+    public ResponseEntity&lt;Resp&lt;Page&lt;BoardResponse.ListDTO&gt;&gt;&gt; list(
+            @RequestParam(value = &quot;page&quot;, defaultValue = &quot;0&quot;) Integer page) {
+        return Resp.ok(boardService.글목록(page));
+    }
+
+    @GetMapping(&quot;/api/boards/{id}&quot;)
+    public ResponseEntity&lt;Resp&lt;BoardResponse.DetailDTO&gt;&gt; detail(@PathVariable(&quot;id&quot;) Integer id) {
+        return Resp.ok(boardService.글상세(id));
+    }
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.board</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.util.Resp</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">lombok.RequiredArgsConstructor</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.domain.Page</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.http.ResponseEntity</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.bind.annotation.GetMapping</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.bind.annotation.PathVariable</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.bind.annotation.RequestParam</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.bind.annotation.RestController</span><span class="token punctuation">;</span>
+
+<span class="token annotation punctuation">@RequiredArgsConstructor</span>
+<span class="token annotation punctuation">@RestController</span>
+<span class="token keyword">public</span> <span class="token keyword">class</span> <span class="token class-name">BoardController</span> <span class="token punctuation">{</span>
+
+    <span class="token keyword">private</span> <span class="token keyword">final</span> BoardService boardService<span class="token punctuation">;</span>
+
+    <span class="token annotation punctuation">@GetMapping</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/api/boards</span><span class="token string">"</span><span class="token punctuation">)</span>
+    <span class="token keyword">public</span> ResponseEntity<span class="token operator">&lt;</span>Resp<span class="token operator">&lt;</span>Page<span class="token operator">&lt;</span>BoardResponse<span class="token punctuation">.</span><span class="token property">ListDTO</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span> <span class="token function">list</span><span class="token punctuation">(</span>
+            <span class="token annotation punctuation">@RequestParam</span><span class="token punctuation">(</span>value <span class="token operator">=</span> <span class="token string">"</span><span class="token string">page</span><span class="token string">"</span><span class="token punctuation">,</span> defaultValue <span class="token operator">=</span> <span class="token string">"</span><span class="token string">0</span><span class="token string">"</span><span class="token punctuation">)</span> Integer page<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token keyword">return</span> Resp<span class="token punctuation">.</span><span class="token property">ok</span><span class="token punctuation">(</span>boardService<span class="token punctuation">.</span><span class="token property">글목록</span><span class="token punctuation">(</span>page<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token annotation punctuation">@GetMapping</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/api/boards/{id}</span><span class="token string">"</span><span class="token punctuation">)</span>
+    <span class="token keyword">public</span> ResponseEntity<span class="token operator">&lt;</span>Resp<span class="token operator">&lt;</span>BoardResponse<span class="token punctuation">.</span><span class="token property">DetailDTO</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span> <span class="token function">detail</span><span class="token punctuation">(</span><span class="token annotation punctuation">@PathVariable</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">id</span><span class="token string">"</span><span class="token punctuation">)</span> Integer id<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token keyword">return</span> Resp<span class="token punctuation">.</span><span class="token property">ok</span><span class="token punctuation">(</span>boardService<span class="token punctuation">.</span><span class="token property">글상세</span><span class="token punctuation">(</span>id<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<h4>2.3 Page를 그대로 내보내면</h4>
+<p>서버를 다시 띄우고 쪽 번호 없이 글 목록을 요청합니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code class="language-http" data-code="GET /api/boards HTTP/1.1
+Host: localhost:8080"><span class="token function">GET</span> <span class="token namespace">/api/boards</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57</div><pre><code data-code="HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{
+  &quot;status&quot;: 200,
+  &quot;msg&quot;: &quot;성공&quot;,
+  &quot;body&quot;: {
+    &quot;content&quot;: [
+      {
+        &quot;id&quot;: 5,
+        &quot;title&quot;: &quot;제목5&quot;,
+        &quot;content&quot;: &quot;내용5&quot;,
+        &quot;username&quot;: &quot;cos&quot;,
+        &quot;createdAt&quot;: &quot;2026-11-27T11:15:12.669Z&quot;
+      },
+      {
+        &quot;id&quot;: 4,
+        &quot;title&quot;: &quot;제목4&quot;,
+        &quot;content&quot;: &quot;내용4&quot;,
+        &quot;username&quot;: &quot;cos&quot;,
+        &quot;createdAt&quot;: &quot;2026-11-27T11:15:12.669Z&quot;
+      },
+      {
+        &quot;id&quot;: 3,
+        &quot;title&quot;: &quot;제목3&quot;,
+        &quot;content&quot;: &quot;내용3&quot;,
+        &quot;username&quot;: &quot;ssar&quot;,
+        &quot;createdAt&quot;: &quot;2026-11-27T11:15:12.668Z&quot;
+      }
+    ],
+    &quot;empty&quot;: false,
+    &quot;first&quot;: true,
+    &quot;last&quot;: false,
+    &quot;number&quot;: 0,
+    &quot;numberOfElements&quot;: 3,
+    &quot;pageable&quot;: {
+      &quot;offset&quot;: 0,
+      &quot;pageNumber&quot;: 0,
+      &quot;pageSize&quot;: 3,
+      &quot;paged&quot;: true,
+      &quot;sort&quot;: {
+        &quot;empty&quot;: false,
+        &quot;sorted&quot;: true,
+        &quot;unsorted&quot;: false
+      },
+      &quot;unpaged&quot;: false
+    },
+    &quot;size&quot;: 3,
+    &quot;sort&quot;: {
+      &quot;empty&quot;: false,
+      &quot;sorted&quot;: true,
+      &quot;unsorted&quot;: false
+    },
+    &quot;totalElements&quot;: 5,
+    &quot;totalPages&quot;: 2
+  }
+}">HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{
+  "status": 200,
+  "msg": "성공",
+  "body": {
+    "content": [
+      {
+        "id": 5,
+        "title": "제목5",
+        "content": "내용5",
+        "username": "cos",
+        "createdAt": "2026-11-27T11:15:12.669Z"
+      },
+      {
+        "id": 4,
+        "title": "제목4",
+        "content": "내용4",
+        "username": "cos",
+        "createdAt": "2026-11-27T11:15:12.669Z"
+      },
+      {
+        "id": 3,
+        "title": "제목3",
+        "content": "내용3",
+        "username": "ssar",
+        "createdAt": "2026-11-27T11:15:12.668Z"
+      }
+    ],
+    "empty": false,
+    "first": true,
+    "last": false,
+    "number": 0,
+    "numberOfElements": 3,
+    "pageable": {
+      "offset": 0,
+      "pageNumber": 0,
+      "pageSize": 3,
+      "paged": true,
+      "sort": {
+        "empty": false,
+        "sorted": true,
+        "unsorted": false
+      },
+      "unpaged": false
+    },
+    "size": 3,
+    "sort": {
+      "empty": false,
+      "sorted": true,
+      "unsorted": false
+    },
+    "totalElements": 5,
+    "totalPages": 2
+  }
+}</code></pre></div></div>
+<p>글 5개 가운데 번호가 큰 3개만 왔습니다. <code>createdAt</code>에는 서버를 띄운 시각이 들어가므로 책과 값이 다릅니다. 그런데 <code>body</code> 안에 <code>content</code>, <code>pageable</code>, <code>sort</code> 같은 키가 열 개 넘게 들어 있습니다. <code>Page</code> 구현 객체(<code>PageImpl</code>)의 getter가 전부 JSON 키가 된 것입니다. 서버 로그에는 다음 WARN 로그가 남았습니다(로그 접두어는 뗐습니다).</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3</div><pre><code data-code="Serializing PageImpl instances as-is is not supported, meaning that there is no guarantee about the stability of the resulting JSON structure!
+For a stable JSON structure, please use Spring Data&#x27;s PagedModel (globally via @EnableSpringDataWebSupport(pageSerializationMode = VIA_DTO))
+or Spring HATEOAS and Spring Data&#x27;s PagedResourcesAssembler as documented in https://docs.spring.io/spring-data/commons/reference/repositories/core-extensions.html#core.web.pageables.">Serializing PageImpl instances as-is is not supported, meaning that there is no guarantee about the stability of the resulting JSON structure!
+For a stable JSON structure, please use Spring Data's PagedModel (globally via @EnableSpringDataWebSupport(pageSerializationMode = VIA_DTO))
+or Spring HATEOAS and Spring Data's PagedResourcesAssembler as documented in https://docs.spring.io/spring-data/commons/reference/repositories/core-extensions.html#core.web.pageables.</code></pre></div></div>
+<p><code>PageImpl</code>을 그대로 JSON으로 바꾸는 것은 지원하지 않는 방식이라 JSON 구조가 유지된다는 보장이 없다는 경고입니다. Spring Data의 버전이 바뀌면 키가 바뀔 수 있다는 뜻입니다. 응답 모양을 우리가 정하고 지키기로 한 5장의 원칙과 맞지 않습니다. 화면에 필요하지 않은 <code>pageable</code>, <code>sort</code> 같은 내부 정보가 나가는 것도 문제입니다. 4장 3.3에서 엔티티를 그대로 내보내지 않은 것과 같은 이유로, 쪽 정보도 필요한 값만 골라 DTO에 담습니다. 이 일은 4절에서 합니다.</p>
+<h3>3. count 쿼리</h3>
+<h4>3.1 쿼리가 두 번 실행된다</h4>
+<p>같은 요청을 보낸 뒤 SQL 로그를 보면 쿼리가 두 번 실행되었습니다. 줄 끝 공백은 지웠습니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28</div><pre><code data-code="Hibernate:
+    select
+        b1_0.id,
+        b1_0.content,
+        b1_0.created_at,
+        b1_0.title,
+        u1_0.id,
+        u1_0.created_at,
+        u1_0.email,
+        u1_0.password,
+        u1_0.username
+    from
+        board_tb b1_0
+    join
+        user_tb u1_0
+            on u1_0.id=b1_0.user_id
+    order by
+        b1_0.id desc
+    fetch
+        first ? rows only
+Hibernate:
+    select
+        count(*)
+    from
+        board_tb b1_0
+    join
+        user_tb u1_0
+            on u1_0.id=b1_0.user_id">Hibernate:
+    select
+        b1_0.id,
+        b1_0.content,
+        b1_0.created_at,
+        b1_0.title,
+        u1_0.id,
+        u1_0.created_at,
+        u1_0.email,
+        u1_0.password,
+        u1_0.username
+    from
+        board_tb b1_0
+    join
+        user_tb u1_0
+            on u1_0.id=b1_0.user_id
+    order by
+        b1_0.id desc
+    fetch
+        first ? rows only
+Hibernate:
+    select
+        count(*)
+    from
+        board_tb b1_0
+    join
+        user_tb u1_0
+            on u1_0.id=b1_0.user_id</code></pre></div></div>
+<p>첫 번째 쿼리가 쪽 데이터를 가져옵니다. <code>Pageable</code>에 담은 정렬이 <code>order by b1_0.id desc</code>로, 쪽 크기가 <code>fetch first ? rows only</code>로 붙었습니다. 0번 쪽은 건너뛸 글이 없어서 <code>offset</code>이 없습니다.</p>
+<p>두 번째 쿼리는 전체 글 개수를 셉니다. 응답의 <code>totalElements</code>(5)와 <code>totalPages</code>(2)는 이 쿼리의 결과로 계산했습니다. 전체 쪽 수를 알려면 전체 개수가 필요하므로, <code>Page</code>를 돌려주는 메서드는 쪽 데이터를 가져온 뒤 이 count 쿼리를 한 번 더 실행합니다.</p>
+<h4>3.2 countQuery</h4>
+<p>예제 7-1에는 count 쿼리를 적지 않았습니다. 그러면 Spring Data JPA가 <code>@Query</code>의 JPQL을 고쳐서 count 쿼리를 스스로 만듭니다. 3.1의 두 번째 쿼리가 그렇게 만든 것인데, <code>fetch</code>만 떼고 <code>user_tb</code>와의 <code>join</code>은 그대로 남겼습니다. 글 개수는 <code>board_tb</code>만 세면 되므로 이 <code>join</code>은 쓸모없는 일입니다. 그래서 <code>@Query</code>의 <code>countQuery</code> 속성에 개수를 세는 JPQL을 직접 적습니다. 어떤 쿼리로 개수를 세는지 코드에 드러나는 장점도 있습니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3</div><pre><code class="language-java" data-code="@Query(value = &quot;데이터를 가져오는 JPQL&quot;,
+        countQuery = &quot;개수를 세는 JPQL&quot;)
+Page&lt;엔티티&gt; 메서드명(Pageable pageable);"><span class="token annotation punctuation">@Query</span><span class="token punctuation">(</span>value <span class="token operator">=</span> <span class="token string">"</span><span class="token string">데이터를 가져오는 JPQL</span><span class="token string">"</span><span class="token punctuation">,</span>
+        countQuery <span class="token operator">=</span> <span class="token string">"</span><span class="token string">개수를 세는 JPQL</span><span class="token string">"</span><span class="token punctuation">)</span>
+Page<span class="token operator">&lt;</span>엔티티<span class="token operator">&gt;</span> <span class="token function">메서드명</span><span class="token punctuation">(</span>Pageable pageable<span class="token punctuation">)</span><span class="token punctuation">;</span></code></pre></div></div>
+<p><strong>예제 7-4 — count 쿼리 직접 적기</strong></p>
+<p><strong>이어서:</strong> 예제 7-1</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/board/BoardRepository.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19</div><pre><code class="language-java" data-code="package com.newtenco.blog.board;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.Optional;
+
+public interface BoardRepository extends JpaRepository&lt;Board, Integer&gt; {
+
+    @Query(value = &quot;select b from Board b join fetch b.user&quot;,
+            countQuery = &quot;select count(b) from Board b&quot;)
+    Page&lt;Board&gt; findAllJoinUser(Pageable pageable);
+
+    @Query(&quot;select b from Board b join fetch b.user where b.id = :id&quot;)
+    Optional&lt;Board&gt; findByIdJoinUser(@Param(&quot;id&quot;) Integer id);
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.board</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.domain.Page</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.domain.Pageable</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.jpa.repository.JpaRepository</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.jpa.repository.Query</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.repository.query.Param</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">java.util.Optional</span><span class="token punctuation">;</span>
+
+<span class="token keyword">public</span> <span class="token keyword">interface</span> <span class="token class-name">BoardRepository</span> <span class="token keyword">extends</span> JpaRepository<span class="token operator">&lt;</span>Board<span class="token punctuation">,</span> Integer<span class="token operator">&gt;</span> <span class="token punctuation">{</span>
+
+    <span class="token annotation punctuation">@Query</span><span class="token punctuation">(</span>value <span class="token operator">=</span> <span class="token string">"</span><span class="token string">select b from Board b join fetch b.user</span><span class="token string">"</span><span class="token punctuation">,</span>
+            countQuery <span class="token operator">=</span> <span class="token string">"</span><span class="token string">select count(b) from Board b</span><span class="token string">"</span><span class="token punctuation">)</span>
+    Page<span class="token operator">&lt;</span>Board<span class="token operator">&gt;</span> <span class="token function">findAllJoinUser</span><span class="token punctuation">(</span>Pageable pageable<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token annotation punctuation">@Query</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">select b from Board b join fetch b.user where b.id = :id</span><span class="token string">"</span><span class="token punctuation">)</span>
+    Optional<span class="token operator">&lt;</span>Board<span class="token operator">&gt;</span> <span class="token function">findByIdJoinUser</span><span class="token punctuation">(</span><span class="token annotation punctuation">@Param</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">id</span><span class="token string">"</span><span class="token punctuation">)</span> Integer id<span class="token punctuation">)</span><span class="token punctuation">;</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p>서버를 다시 띄우고 같은 요청을 보내면 두 번째 쿼리가 <code>board_tb</code>만 셉니다. JPQL의 <code>count(b)</code>는 SQL에서 기본 키 열을 세는 <code>count(b1_0.id)</code>가 되었습니다.</p>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5</div><pre><code data-code="Hibernate:
+    select
+        count(b1_0.id)
+    from
+        board_tb b1_0">Hibernate:
+    select
+        count(b1_0.id)
+    from
+        board_tb b1_0</code></pre></div></div>
+<h4>3.3 count 쿼리를 건너뛰는 경우</h4>
+<p>count 쿼리가 늘 실행되지는 않습니다. 이번에는 1번 쪽을 요청합니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code class="language-http" data-code="GET /api/boards?page=1 HTTP/1.1
+Host: localhost:8080"><span class="token function">GET</span> <span class="token namespace">/api/boards?page=1</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22</div><pre><code data-code="Hibernate:
+    select
+        b1_0.id,
+        b1_0.content,
+        b1_0.created_at,
+        b1_0.title,
+        u1_0.id,
+        u1_0.created_at,
+        u1_0.email,
+        u1_0.password,
+        u1_0.username
+    from
+        board_tb b1_0
+    join
+        user_tb u1_0
+            on u1_0.id=b1_0.user_id
+    order by
+        b1_0.id desc
+    offset
+        ? rows
+    fetch
+        first ? rows only">Hibernate:
+    select
+        b1_0.id,
+        b1_0.content,
+        b1_0.created_at,
+        b1_0.title,
+        u1_0.id,
+        u1_0.created_at,
+        u1_0.email,
+        u1_0.password,
+        u1_0.username
+    from
+        board_tb b1_0
+    join
+        user_tb u1_0
+            on u1_0.id=b1_0.user_id
+    order by
+        b1_0.id desc
+    offset
+        ? rows
+    fetch
+        first ? rows only</code></pre></div></div>
+<p>앞의 3개를 건너뛰는 <code>offset ? rows</code>가 붙었고, count 쿼리는 실행되지 않았습니다. 1번 쪽에서 가져온 글은 2개로 쪽 크기 3보다 적습니다. 그렇다면 이 쪽이 마지막 쪽이고, 전체 개수는 건너뛴 3개에 이번에 가져온 2개를 더한 5개라고 계산할 수 있습니다. 이럴 때 Spring Data JPA는 count 쿼리를 건너뜁니다.</p>
+<p>없는 쪽인 5번 쪽을 요청하면 다시 두 번 실행됩니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code class="language-http" data-code="GET /api/boards?page=5 HTTP/1.1
+Host: localhost:8080"><span class="token function">GET</span> <span class="token namespace">/api/boards?page=5</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27</div><pre><code data-code="Hibernate:
+    select
+        b1_0.id,
+        b1_0.content,
+        b1_0.created_at,
+        b1_0.title,
+        u1_0.id,
+        u1_0.created_at,
+        u1_0.email,
+        u1_0.password,
+        u1_0.username
+    from
+        board_tb b1_0
+    join
+        user_tb u1_0
+            on u1_0.id=b1_0.user_id
+    order by
+        b1_0.id desc
+    offset
+        ? rows
+    fetch
+        first ? rows only
+Hibernate:
+    select
+        count(b1_0.id)
+    from
+        board_tb b1_0">Hibernate:
+    select
+        b1_0.id,
+        b1_0.content,
+        b1_0.created_at,
+        b1_0.title,
+        u1_0.id,
+        u1_0.created_at,
+        u1_0.email,
+        u1_0.password,
+        u1_0.username
+    from
+        board_tb b1_0
+    join
+        user_tb u1_0
+            on u1_0.id=b1_0.user_id
+    order by
+        b1_0.id desc
+    offset
+        ? rows
+    fetch
+        first ? rows only
+Hibernate:
+    select
+        count(b1_0.id)
+    from
+        board_tb b1_0</code></pre></div></div>
+<p>5번 쪽은 빈 목록이므로 앞에 몇 개가 있었는지 알 수 없어서 count 쿼리로 셉니다. 정리하면 다음과 같습니다.</p>
+<figure class="book-figure" id="fig-07-2"><div class="figure-scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 290" role="img" aria-label="0번 쪽에서 3개를 꽉 채워 가져오면 전체 개수를 알 수 없어 count 쿼리를 실행한다. 1번 쪽에서 2개를 가져오면 마지막 쪽이므로 3 더하기 2로 5개라고 계산하고 count 쿼리를 건너뛴다. 5번 쪽에서 0개를 가져오면 앞에 몇 개가 있었는지 몰라 count 쿼리를 실행한다">
+  <defs>
+    <marker id="fig-07-2-arrow07" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" class="f-arrowhead"/>
+    </marker>
+  </defs>
+  <text x="10" y="24" class="f-title">쪽 데이터를 먼저 가져온 뒤, 전체 개수를 알 수 없을 때만 센다</text>
+  <text x="85" y="56" text-anchor="middle" class="f-sub f-muted">요청</text>
+  <text x="315" y="56" text-anchor="middle" class="f-sub f-muted">① 쪽 데이터 쿼리 결과</text>
+  <text x="605" y="56" text-anchor="middle" class="f-sub f-muted">② count 쿼리</text>
+  <rect x="10" y="70" width="150" height="56" rx="8" class="f-box"/>
+  <text x="85" y="104" text-anchor="middle" class="f-code">?page=0</text>
+  <line x1="162" y1="98" x2="196" y2="98" class="f-line" marker-end="url(#fig-07-2-arrow07)"/>
+  <rect x="200" y="70" width="230" height="56" rx="8" class="f-box"/>
+  <text x="315" y="94" text-anchor="middle" class="f-title">글 3개</text>
+  <text x="315" y="114" text-anchor="middle" class="f-sub">쪽 크기만큼 꽉 참</text>
+  <line x1="432" y1="98" x2="466" y2="98" class="f-line f-line--accent" marker-end="url(#fig-07-2-arrow07)"/>
+  <rect x="470" y="70" width="280" height="56" rx="8" class="f-box f-box--accent"/>
+  <text x="610" y="94" text-anchor="middle" class="f-title">실행</text>
+  <text x="610" y="114" text-anchor="middle" class="f-sub">뒤에 글이 더 있는지 모른다</text>
+  <rect x="10" y="140" width="150" height="56" rx="8" class="f-box"/>
+  <text x="85" y="174" text-anchor="middle" class="f-code">?page=1</text>
+  <line x1="162" y1="168" x2="196" y2="168" class="f-line" marker-end="url(#fig-07-2-arrow07)"/>
+  <rect x="200" y="140" width="230" height="56" rx="8" class="f-box"/>
+  <text x="315" y="164" text-anchor="middle" class="f-title">글 2개</text>
+  <text x="315" y="184" text-anchor="middle" class="f-sub">쪽 크기보다 적음</text>
+  <line x1="432" y1="168" x2="466" y2="168" class="f-line" marker-end="url(#fig-07-2-arrow07)"/>
+  <rect x="470" y="140" width="280" height="56" rx="8" class="f-box" stroke-dasharray="4 4"/>
+  <text x="610" y="164" text-anchor="middle" class="f-title">건너뜀</text>
+  <text x="610" y="184" text-anchor="middle" class="f-sub">마지막 쪽: 3 + 2 = 5개</text>
+  <rect x="10" y="210" width="150" height="56" rx="8" class="f-box"/>
+  <text x="85" y="244" text-anchor="middle" class="f-code">?page=5</text>
+  <line x1="162" y1="238" x2="196" y2="238" class="f-line" marker-end="url(#fig-07-2-arrow07)"/>
+  <rect x="200" y="210" width="230" height="56" rx="8" class="f-box"/>
+  <text x="315" y="234" text-anchor="middle" class="f-title">글 0개</text>
+  <text x="315" y="254" text-anchor="middle" class="f-sub">앞에 몇 개였는지 모름</text>
+  <line x1="432" y1="238" x2="466" y2="238" class="f-line f-line--accent" marker-end="url(#fig-07-2-arrow07)"/>
+  <rect x="470" y="210" width="280" height="56" rx="8" class="f-box f-box--accent"/>
+  <text x="610" y="234" text-anchor="middle" class="f-title">실행</text>
+  <text x="610" y="254" text-anchor="middle" class="f-sub">건너뛴 15개가 다 있었는지 모른다</text>
+</svg></div><figcaption>count 쿼리를 실행하는 경우와 건너뛰는 경우</figcaption></figure>
+<table>
+<thead>
+<tr>
+<th>가져온 데이터</th>
+<th>count 쿼리</th>
+<th>전체 개수</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>쪽 크기만큼 꽉 참(0번 쪽, 3개)</td>
+<td>실행</td>
+<td>count 결과</td>
+</tr>
+<tr>
+<td>1개 이상, 쪽 크기보다 적음(1번 쪽, 2개)</td>
+<td>건너뜀</td>
+<td>건너뛴 개수 + 가져온 개수</td>
+</tr>
+<tr>
+<td>0번 쪽에서 쪽 크기보다 적음(0개 포함)</td>
+<td>건너뜀</td>
+<td>가져온 개수</td>
+</tr>
+<tr>
+<td>0번이 아닌 쪽에서 0개(5번 쪽)</td>
+<td>실행</td>
+<td>count 결과</td>
+</tr>
+</tbody>
+</table>
+<p>count 쿼리를 건너뛰는 일은 5절에서 검색 조건을 넣을 때 실수를 숨기기도 합니다.</p>
+<h3>4. 쪽 정보 응답 PageDTO</h3>
+<h4>4.1 Page가 알려 주는 값</h4>
+<p><code>Page</code>에는 쪽 데이터와 함께 쪽을 나눈 결과가 들어 있습니다. 2.3 응답의 키도 이 메서드들에서 나왔습니다. 오른쪽 열은 0번 쪽을 요청했을 때의 값입니다.</p>
+<table>
+<thead>
+<tr>
+<th>메서드</th>
+<th>돌려주는 값</th>
+<th>0번 쪽의 값</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>getContent()</code></td>
+<td>이 쪽의 데이터 목록</td>
+<td>글 5·4·3</td>
+</tr>
+<tr>
+<td><code>getNumber()</code></td>
+<td>현재 쪽 번호(0부터)</td>
+<td>0</td>
+</tr>
+<tr>
+<td><code>getSize()</code></td>
+<td>쪽 크기</td>
+<td>3</td>
+</tr>
+<tr>
+<td><code>getTotalElements()</code></td>
+<td>전체 데이터 개수</td>
+<td>5</td>
+</tr>
+<tr>
+<td><code>getTotalPages()</code></td>
+<td>전체 쪽 수</td>
+<td>2</td>
+</tr>
+<tr>
+<td><code>isFirst()</code></td>
+<td>첫 쪽인지</td>
+<td>true</td>
+</tr>
+<tr>
+<td><code>isLast()</code></td>
+<td>마지막 쪽인지</td>
+<td>false</td>
+</tr>
+</tbody>
+</table>
+<p>전체 쪽 수는 전체 개수를 쪽 크기로 나누고 올림한 값입니다. 5를 3으로 나누면 1.67이므로 2쪽입니다. 화면은 이 값들로 쪽 번호 버튼을 그리고, <code>isFirst()</code>가 true면 이전 버튼을, <code>isLast()</code>가 true면 다음 버튼을 끕니다.</p>
+<h4>4.2 PageDTO 만들기</h4>
+<p>화면에 필요한 값만 골라 <code>BoardResponse</code> 안에 record를 하나 더 둡니다. 글 목록은 이미 있는 <code>ListDTO</code>로 바꾸고, 쪽 정보로는 현재 쪽 번호, 전체 쪽 수, 첫 쪽 여부, 마지막 쪽 여부를 담습니다. <code>ListDTO</code>에 <code>Board</code>를 받는 생성자를 두었듯이 <code>Page&lt;Board&gt;</code>를 받는 생성자를 두면 Service에서 DTO를 한 줄로 만들 수 있습니다.</p>
+<p><strong>예제 7-5 — 쪽 정보를 담는 PageDTO</strong></p>
+<p><strong>이어서:</strong> 예제 6-2</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/board/BoardResponse.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34</div><pre><code class="language-java" data-code="package com.newtenco.blog.board;
+
+import org.springframework.data.domain.Page;
+
+import java.sql.Timestamp;
+import java.util.List;
+
+public class BoardResponse {
+
+    public record ListDTO(Integer id, String title, String content, String username, Timestamp createdAt) {
+
+        public ListDTO(Board board) {
+            this(board.getId(), board.getTitle(), board.getContent(), board.getUser().getUsername(), board.getCreatedAt());
+        }
+    }
+
+    public record PageDTO(List&lt;ListDTO&gt; boards, int number, int totalPage, boolean isFirst, boolean isLast) {
+
+        public PageDTO(Page&lt;Board&gt; boardPage) {
+            this(boardPage.getContent().stream().map(ListDTO::new).toList(),
+                    boardPage.getNumber(),
+                    boardPage.getTotalPages(),
+                    boardPage.isFirst(),
+                    boardPage.isLast());
+        }
+    }
+
+    public record DetailDTO(Integer id, String title, String content, Integer userId, String username) {
+
+        public DetailDTO(Board board) {
+            this(board.getId(), board.getTitle(), board.getContent(), board.getUser().getId(), board.getUser().getUsername());
+        }
+    }
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.board</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.domain.Page</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">java.sql.Timestamp</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">java.util.List</span><span class="token punctuation">;</span>
+
+<span class="token keyword">public</span> <span class="token keyword">class</span> <span class="token class-name">BoardResponse</span> <span class="token punctuation">{</span>
+
+    <span class="token keyword">public</span> <span class="token keyword">record</span> <span class="token class-name">ListDTO</span><span class="token punctuation">(</span>Integer id<span class="token punctuation">,</span> String title<span class="token punctuation">,</span> String content<span class="token punctuation">,</span> String username<span class="token punctuation">,</span> Timestamp createdAt<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+
+        <span class="token keyword">public</span> <span class="token function">ListDTO</span><span class="token punctuation">(</span>Board board<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+            <span class="token keyword">this</span><span class="token punctuation">(</span>board<span class="token punctuation">.</span><span class="token property">getId</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">,</span> board<span class="token punctuation">.</span><span class="token property">getTitle</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">,</span> board<span class="token punctuation">.</span><span class="token property">getContent</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">,</span> board<span class="token punctuation">.</span><span class="token property">getUser</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">getUsername</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">,</span> board<span class="token punctuation">.</span><span class="token property">getCreatedAt</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token keyword">public</span> <span class="token keyword">record</span> <span class="token class-name">PageDTO</span><span class="token punctuation">(</span>List<span class="token operator">&lt;</span>ListDTO<span class="token operator">&gt;</span> boards<span class="token punctuation">,</span> <span class="token keyword">int</span> number<span class="token punctuation">,</span> <span class="token keyword">int</span> totalPage<span class="token punctuation">,</span> <span class="token keyword">boolean</span> isFirst<span class="token punctuation">,</span> <span class="token keyword">boolean</span> isLast<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+
+        <span class="token keyword">public</span> <span class="token function">PageDTO</span><span class="token punctuation">(</span>Page<span class="token operator">&lt;</span>Board<span class="token operator">&gt;</span> boardPage<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+            <span class="token keyword">this</span><span class="token punctuation">(</span>boardPage<span class="token punctuation">.</span><span class="token property">getContent</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">stream</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">map</span><span class="token punctuation">(</span>ListDTO<span class="token punctuation">:</span><span class="token punctuation">:</span><span class="token keyword">new</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">toList</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">,</span>
+                    boardPage<span class="token punctuation">.</span><span class="token property">getNumber</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">,</span>
+                    boardPage<span class="token punctuation">.</span><span class="token property">getTotalPages</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">,</span>
+                    boardPage<span class="token punctuation">.</span><span class="token property">isFirst</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">,</span>
+                    boardPage<span class="token punctuation">.</span><span class="token property">isLast</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token keyword">public</span> <span class="token keyword">record</span> <span class="token class-name">DetailDTO</span><span class="token punctuation">(</span>Integer id<span class="token punctuation">,</span> String title<span class="token punctuation">,</span> String content<span class="token punctuation">,</span> Integer userId<span class="token punctuation">,</span> String username<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+
+        <span class="token keyword">public</span> <span class="token function">DetailDTO</span><span class="token punctuation">(</span>Board board<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+            <span class="token keyword">this</span><span class="token punctuation">(</span>board<span class="token punctuation">.</span><span class="token property">getId</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">,</span> board<span class="token punctuation">.</span><span class="token property">getTitle</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">,</span> board<span class="token punctuation">.</span><span class="token property">getContent</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">,</span> board<span class="token punctuation">.</span><span class="token property">getUser</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">getId</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">,</span> board<span class="token punctuation">.</span><span class="token property">getUser</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">getUsername</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p><code>PageDTO</code>의 생성자가 <code>ListDTO::new</code>로 부르는 <code>ListDTO</code> 생성자는 <code>board.getUser().getUsername()</code>을 호출합니다. 쿼리가 <code>join fetch</code>로 작성자를 함께 가져왔으므로 지연 로딩이 일어나지 않고, 이 변환도 Service의 트랜잭션 안에서 끝납니다(4장 4.3).</p>
+<p>Service는 <code>Page&lt;Board&gt;</code>를 <code>PageDTO</code>로 바꿔 돌려줍니다. <code>map()</code>은 이제 필요 없습니다.</p>
+<p><strong>예제 7-6 — PageDTO로 응답하기</strong></p>
+<p><strong>이어서:</strong> 예제 7-2</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/board/BoardService.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29</div><pre><code class="language-java" data-code="package com.newtenco.blog.board;
+
+import com.newtenco.blog.core.handler.ApiException;
+import com.newtenco.blog.core.util.ErrorCode;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+@Service
+public class BoardService {
+
+    private final BoardRepository boardRepository;
+
+    public BoardResponse.PageDTO 글목록(Integer page) {
+        Pageable pageable = PageRequest.of(page, 3, Sort.by(Sort.Direction.DESC, &quot;id&quot;));
+        return new BoardResponse.PageDTO(boardRepository.findAllJoinUser(pageable));
+    }
+
+    public BoardResponse.DetailDTO 글상세(Integer id) {
+        Board board = boardRepository.findByIdJoinUser(id)
+                .orElseThrow(() -&gt; new ApiException(ErrorCode.BOARD_NOT_FOUND));
+        return new BoardResponse.DetailDTO(board);
+    }
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.board</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.handler.ApiException</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.util.ErrorCode</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">lombok.RequiredArgsConstructor</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.domain.PageRequest</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.domain.Pageable</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.domain.Sort</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.stereotype.Service</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.transaction.annotation.Transactional</span><span class="token punctuation">;</span>
+
+<span class="token annotation punctuation">@RequiredArgsConstructor</span>
+<span class="token annotation punctuation">@Transactional</span><span class="token punctuation">(</span>readOnly <span class="token operator">=</span> <span class="token keyword">true</span><span class="token punctuation">)</span>
+<span class="token annotation punctuation">@Service</span>
+<span class="token keyword">public</span> <span class="token keyword">class</span> <span class="token class-name">BoardService</span> <span class="token punctuation">{</span>
+
+    <span class="token keyword">private</span> <span class="token keyword">final</span> BoardRepository boardRepository<span class="token punctuation">;</span>
+
+    <span class="token keyword">public</span> BoardResponse<span class="token punctuation">.</span><span class="token property">PageDTO</span> <span class="token function">글목록</span><span class="token punctuation">(</span>Integer page<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        Pageable pageable <span class="token operator">=</span> PageRequest<span class="token punctuation">.</span><span class="token property">of</span><span class="token punctuation">(</span>page<span class="token punctuation">,</span> <span class="token number">3</span><span class="token punctuation">,</span> Sort<span class="token punctuation">.</span><span class="token property">by</span><span class="token punctuation">(</span>Sort<span class="token punctuation">.</span><span class="token property">Direction</span><span class="token punctuation">.</span><span class="token property">DESC</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">id</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token keyword">return</span> <span class="token keyword">new</span> BoardResponse<span class="token punctuation">.</span><span class="token property">PageDTO</span><span class="token punctuation">(</span>boardRepository<span class="token punctuation">.</span><span class="token property">findAllJoinUser</span><span class="token punctuation">(</span>pageable<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token keyword">public</span> BoardResponse<span class="token punctuation">.</span><span class="token property">DetailDTO</span> <span class="token function">글상세</span><span class="token punctuation">(</span>Integer id<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        Board board <span class="token operator">=</span> boardRepository<span class="token punctuation">.</span><span class="token property">findByIdJoinUser</span><span class="token punctuation">(</span>id<span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">orElseThrow</span><span class="token punctuation">(</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">-</span><span class="token operator">&gt;</span> <span class="token keyword">new</span> ApiException<span class="token punctuation">(</span>ErrorCode<span class="token punctuation">.</span><span class="token property">BOARD_NOT_FOUND</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token keyword">return</span> <span class="token keyword">new</span> BoardResponse<span class="token punctuation">.</span><span class="token property">DetailDTO</span><span class="token punctuation">(</span>board<span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p><strong>예제 7-7 — PageDTO를 돌려주는 Controller</strong></p>
+<p><strong>이어서:</strong> 예제 7-3</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/board/BoardController.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27</div><pre><code class="language-java" data-code="package com.newtenco.blog.board;
+
+import com.newtenco.blog.core.util.Resp;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RequiredArgsConstructor
+@RestController
+public class BoardController {
+
+    private final BoardService boardService;
+
+    @GetMapping(&quot;/api/boards&quot;)
+    public ResponseEntity&lt;Resp&lt;BoardResponse.PageDTO&gt;&gt; list(
+            @RequestParam(value = &quot;page&quot;, defaultValue = &quot;0&quot;) Integer page) {
+        return Resp.ok(boardService.글목록(page));
+    }
+
+    @GetMapping(&quot;/api/boards/{id}&quot;)
+    public ResponseEntity&lt;Resp&lt;BoardResponse.DetailDTO&gt;&gt; detail(@PathVariable(&quot;id&quot;) Integer id) {
+        return Resp.ok(boardService.글상세(id));
+    }
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.board</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.util.Resp</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">lombok.RequiredArgsConstructor</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.http.ResponseEntity</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.bind.annotation.GetMapping</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.bind.annotation.PathVariable</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.bind.annotation.RequestParam</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.bind.annotation.RestController</span><span class="token punctuation">;</span>
+
+<span class="token annotation punctuation">@RequiredArgsConstructor</span>
+<span class="token annotation punctuation">@RestController</span>
+<span class="token keyword">public</span> <span class="token keyword">class</span> <span class="token class-name">BoardController</span> <span class="token punctuation">{</span>
+
+    <span class="token keyword">private</span> <span class="token keyword">final</span> BoardService boardService<span class="token punctuation">;</span>
+
+    <span class="token annotation punctuation">@GetMapping</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/api/boards</span><span class="token string">"</span><span class="token punctuation">)</span>
+    <span class="token keyword">public</span> ResponseEntity<span class="token operator">&lt;</span>Resp<span class="token operator">&lt;</span>BoardResponse<span class="token punctuation">.</span><span class="token property">PageDTO</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span> <span class="token function">list</span><span class="token punctuation">(</span>
+            <span class="token annotation punctuation">@RequestParam</span><span class="token punctuation">(</span>value <span class="token operator">=</span> <span class="token string">"</span><span class="token string">page</span><span class="token string">"</span><span class="token punctuation">,</span> defaultValue <span class="token operator">=</span> <span class="token string">"</span><span class="token string">0</span><span class="token string">"</span><span class="token punctuation">)</span> Integer page<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token keyword">return</span> Resp<span class="token punctuation">.</span><span class="token property">ok</span><span class="token punctuation">(</span>boardService<span class="token punctuation">.</span><span class="token property">글목록</span><span class="token punctuation">(</span>page<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token annotation punctuation">@GetMapping</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/api/boards/{id}</span><span class="token string">"</span><span class="token punctuation">)</span>
+    <span class="token keyword">public</span> ResponseEntity<span class="token operator">&lt;</span>Resp<span class="token operator">&lt;</span>BoardResponse<span class="token punctuation">.</span><span class="token property">DetailDTO</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span> <span class="token function">detail</span><span class="token punctuation">(</span><span class="token annotation punctuation">@PathVariable</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">id</span><span class="token string">"</span><span class="token punctuation">)</span> Integer id<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token keyword">return</span> Resp<span class="token punctuation">.</span><span class="token property">ok</span><span class="token punctuation">(</span>boardService<span class="token punctuation">.</span><span class="token property">글상세</span><span class="token punctuation">(</span>id<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p>서버를 다시 띄우고 쪽 번호 없이 요청합니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code class="language-http" data-code="GET /api/boards HTTP/1.1
+Host: localhost:8080"><span class="token function">GET</span> <span class="token namespace">/api/boards</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36</div><pre><code data-code="HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{
+  &quot;status&quot;: 200,
+  &quot;msg&quot;: &quot;성공&quot;,
+  &quot;body&quot;: {
+    &quot;boards&quot;: [
+      {
+        &quot;id&quot;: 5,
+        &quot;title&quot;: &quot;제목5&quot;,
+        &quot;content&quot;: &quot;내용5&quot;,
+        &quot;username&quot;: &quot;cos&quot;,
+        &quot;createdAt&quot;: &quot;2026-11-27T11:16:23.626Z&quot;
+      },
+      {
+        &quot;id&quot;: 4,
+        &quot;title&quot;: &quot;제목4&quot;,
+        &quot;content&quot;: &quot;내용4&quot;,
+        &quot;username&quot;: &quot;cos&quot;,
+        &quot;createdAt&quot;: &quot;2026-11-27T11:16:23.626Z&quot;
+      },
+      {
+        &quot;id&quot;: 3,
+        &quot;title&quot;: &quot;제목3&quot;,
+        &quot;content&quot;: &quot;내용3&quot;,
+        &quot;username&quot;: &quot;ssar&quot;,
+        &quot;createdAt&quot;: &quot;2026-11-27T11:16:23.626Z&quot;
+      }
+    ],
+    &quot;number&quot;: 0,
+    &quot;totalPage&quot;: 2,
+    &quot;isFirst&quot;: true,
+    &quot;isLast&quot;: false
+  }
+}">HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{
+  "status": 200,
+  "msg": "성공",
+  "body": {
+    "boards": [
+      {
+        "id": 5,
+        "title": "제목5",
+        "content": "내용5",
+        "username": "cos",
+        "createdAt": "2026-11-27T11:16:23.626Z"
+      },
+      {
+        "id": 4,
+        "title": "제목4",
+        "content": "내용4",
+        "username": "cos",
+        "createdAt": "2026-11-27T11:16:23.626Z"
+      },
+      {
+        "id": 3,
+        "title": "제목3",
+        "content": "내용3",
+        "username": "ssar",
+        "createdAt": "2026-11-27T11:16:23.626Z"
+      }
+    ],
+    "number": 0,
+    "totalPage": 2,
+    "isFirst": true,
+    "isLast": false
+  }
+}</code></pre></div></div>
+<p><code>body</code>에 우리가 정한 다섯 키만 남았고, 글 목록은 <code>boards</code> 안에 들어 있습니다. 1번 쪽을 요청하면 남은 글 2개와 함께 마지막 쪽이라는 정보가 옵니다. 클라이언트는 다음 쪽을 요청해 보지 않아도 여기가 끝인 줄 압니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code class="language-http" data-code="GET /api/boards?page=1 HTTP/1.1
+Host: localhost:8080"><span class="token function">GET</span> <span class="token namespace">/api/boards?page=1</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29</div><pre><code data-code="HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{
+  &quot;status&quot;: 200,
+  &quot;msg&quot;: &quot;성공&quot;,
+  &quot;body&quot;: {
+    &quot;boards&quot;: [
+      {
+        &quot;id&quot;: 2,
+        &quot;title&quot;: &quot;제목2&quot;,
+        &quot;content&quot;: &quot;내용2&quot;,
+        &quot;username&quot;: &quot;ssar&quot;,
+        &quot;createdAt&quot;: &quot;2026-11-27T11:16:23.623Z&quot;
+      },
+      {
+        &quot;id&quot;: 1,
+        &quot;title&quot;: &quot;제목1&quot;,
+        &quot;content&quot;: &quot;내용1&quot;,
+        &quot;username&quot;: &quot;ssar&quot;,
+        &quot;createdAt&quot;: &quot;2026-11-27T11:16:23.623Z&quot;
+      }
+    ],
+    &quot;number&quot;: 1,
+    &quot;totalPage&quot;: 2,
+    &quot;isFirst&quot;: false,
+    &quot;isLast&quot;: true
+  }
+}">HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{
+  "status": 200,
+  "msg": "성공",
+  "body": {
+    "boards": [
+      {
+        "id": 2,
+        "title": "제목2",
+        "content": "내용2",
+        "username": "ssar",
+        "createdAt": "2026-11-27T11:16:23.623Z"
+      },
+      {
+        "id": 1,
+        "title": "제목1",
+        "content": "내용1",
+        "username": "ssar",
+        "createdAt": "2026-11-27T11:16:23.623Z"
+      }
+    ],
+    "number": 1,
+    "totalPage": 2,
+    "isFirst": false,
+    "isLast": true
+  }
+}</code></pre></div></div>
+<p>없는 쪽을 요청해도 오류는 아닙니다. 빈 목록과 함께 요청한 쪽 번호가 그대로 옵니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code class="language-http" data-code="GET /api/boards?page=5 HTTP/1.1
+Host: localhost:8080"><span class="token function">GET</span> <span class="token namespace">/api/boards?page=5</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14</div><pre><code data-code="HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{
+  &quot;status&quot;: 200,
+  &quot;msg&quot;: &quot;성공&quot;,
+  &quot;body&quot;: {
+    &quot;boards&quot;: [],
+    &quot;number&quot;: 5,
+    &quot;totalPage&quot;: 2,
+    &quot;isFirst&quot;: false,
+    &quot;isLast&quot;: true
+  }
+}">HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{
+  "status": 200,
+  "msg": "성공",
+  "body": {
+    "boards": [],
+    "number": 5,
+    "totalPage": 2,
+    "isFirst": false,
+    "isLast": true
+  }
+}</code></pre></div></div>
+<aside class="callout callout--note"><p class="callout__title">참고</p>
+<p>JSON 키가 <code>isFirst</code>, <code>isLast</code>로 나온 것은 record이기 때문입니다. Jackson은 record의 구성 요소 이름을 그대로 키로 씁니다. 2.3에서 <code>PageImpl</code>의 <code>isFirst()</code> 메서드는 <code>&quot;first&quot;</code> 키가 되었습니다. 일반 클래스에서는 Jackson이 getter 이름 규칙에 따라 앞의 <code>is</code>를 떼기 때문입니다. 같은 값을 일반 클래스로 내보내면 키 이름이 달라지므로, 화면 코드가 읽는 키 이름을 바꾸지 않으려면 DTO의 종류도 바꾸지 않는 편이 안전합니다.</p>
+</aside>
+<h4>4.3 잘못된 쪽 번호</h4>
+<p>쪽 번호는 클라이언트가 보내는 값이라 틀린 값이 올 수 있습니다. 숫자가 아닌 값을 보내 봅니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code class="language-http" data-code="GET /api/boards?page=abc HTTP/1.1
+Host: localhost:8080"><span class="token function">GET</span> <span class="token namespace">/api/boards?page=abc</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11</div><pre><code data-code="HTTP/1.1 400 
+Content-Type: application/json
+
+{
+  &quot;status&quot;: 400,
+  &quot;msg&quot;: &quot;입력값을 확인해주세요&quot;,
+  &quot;body&quot;: {
+    &quot;code&quot;: &quot;INVALID_INPUT&quot;,
+    &quot;errors&quot;: []
+  }
+}">HTTP/1.1 400 
+Content-Type: application/json
+
+{
+  "status": 400,
+  "msg": "입력값을 확인해주세요",
+  "body": {
+    "code": "INVALID_INPUT",
+    "errors": []
+  }
+}</code></pre></div></div>
+<p><code>&quot;abc&quot;</code>를 <code>Integer</code>로 바꾸지 못해 <code>MethodArgumentTypeMismatchException</code>이 났고, 6장에서 만든 <code>exTypeMismatch()</code>가 400 <code>INVALID_INPUT</code>으로 응답했습니다. <code>@PathVariable</code>과 <code>@RequestParam</code>은 같은 방식으로 값을 바꾸므로 따로 할 일이 없습니다.</p>
+<p>이번에는 숫자이지만 음수를 보냅니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code class="language-http" data-code="GET /api/boards?page=-1 HTTP/1.1
+Host: localhost:8080"><span class="token function">GET</span> <span class="token namespace">/api/boards?page=-1</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11</div><pre><code data-code="HTTP/1.1 500 
+Content-Type: application/json
+
+{
+  &quot;status&quot;: 500,
+  &quot;msg&quot;: &quot;서버에 문제가 생겼습니다. 관리자에게 문의하세요&quot;,
+  &quot;body&quot;: {
+    &quot;code&quot;: &quot;INTERNAL_ERROR&quot;,
+    &quot;errors&quot;: []
+  }
+}">HTTP/1.1 500 
+Content-Type: application/json
+
+{
+  "status": 500,
+  "msg": "서버에 문제가 생겼습니다. 관리자에게 문의하세요",
+  "body": {
+    "code": "INTERNAL_ERROR",
+    "errors": []
+  }
+}</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8</div><pre><code data-code="ERROR c.n.b.c.handler.GlobalExceptionHandler : 예상하지 못한 오류
+
+
+java.lang.IllegalArgumentException: Page index must not be less than zero
+    at org.springframework.data.domain.AbstractPageRequest.&lt;init&gt;(AbstractPageRequest.java:49)
+    at org.springframework.data.domain.PageRequest.&lt;init&gt;(PageRequest.java:50)
+    at org.springframework.data.domain.PageRequest.of(PageRequest.java:77)
+...">ERROR c.n.b.c.handler.GlobalExceptionHandler : 예상하지 못한 오류
+
+
+java.lang.IllegalArgumentException: Page index must not be less than zero
+    at org.springframework.data.domain.AbstractPageRequest.&lt;init&gt;(AbstractPageRequest.java:49)
+    at org.springframework.data.domain.PageRequest.&lt;init&gt;(PageRequest.java:50)
+    at org.springframework.data.domain.PageRequest.of(PageRequest.java:77)
+...</code></pre></div></div>
+<p>500이 오고 ERROR 로그가 남았습니다. <code>PageRequest.of()</code>는 쪽 번호가 0보다 작으면 <code>IllegalArgumentException</code>을 던집니다. 이 예외는 6장의 어느 갈래에도 해당하지 않으니 <code>exUnknown()</code>이 예상하지 못한 오류로 처리했습니다. 하지만 음수 쪽 번호는 서버 코드가 아니라 클라이언트가 고쳐야 할 실패이므로 400이 맞습니다(6장 4.3).</p>
+<p><code>IllegalArgumentException</code>을 처리 메서드로 받아 400으로 바꾸면 안 됩니다. 이 예외는 서버 코드의 실수에서도 흔히 나기 때문에, 그렇게 하면 진짜 서버 오류까지 400으로 숨겨집니다. 그래서 <code>PageRequest</code>를 만들기 전에 Service에서 쪽 번호를 확인하고, 6장의 방식대로 <code>ApiException</code>을 던집니다.</p>
+<p><strong>예제 7-8 — 쪽 번호 확인하기</strong></p>
+<p><strong>이어서:</strong> 예제 7-6</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/board/BoardService.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32</div><pre><code class="language-java" data-code="package com.newtenco.blog.board;
+
+import com.newtenco.blog.core.handler.ApiException;
+import com.newtenco.blog.core.util.ErrorCode;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+@Service
+public class BoardService {
+
+    private final BoardRepository boardRepository;
+
+    public BoardResponse.PageDTO 글목록(Integer page) {
+        if (page &lt; 0) {
+            throw new ApiException(ErrorCode.INVALID_INPUT);
+        }
+        Pageable pageable = PageRequest.of(page, 3, Sort.by(Sort.Direction.DESC, &quot;id&quot;));
+        return new BoardResponse.PageDTO(boardRepository.findAllJoinUser(pageable));
+    }
+
+    public BoardResponse.DetailDTO 글상세(Integer id) {
+        Board board = boardRepository.findByIdJoinUser(id)
+                .orElseThrow(() -&gt; new ApiException(ErrorCode.BOARD_NOT_FOUND));
+        return new BoardResponse.DetailDTO(board);
+    }
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.board</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.handler.ApiException</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.util.ErrorCode</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">lombok.RequiredArgsConstructor</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.domain.PageRequest</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.domain.Pageable</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.domain.Sort</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.stereotype.Service</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.transaction.annotation.Transactional</span><span class="token punctuation">;</span>
+
+<span class="token annotation punctuation">@RequiredArgsConstructor</span>
+<span class="token annotation punctuation">@Transactional</span><span class="token punctuation">(</span>readOnly <span class="token operator">=</span> <span class="token keyword">true</span><span class="token punctuation">)</span>
+<span class="token annotation punctuation">@Service</span>
+<span class="token keyword">public</span> <span class="token keyword">class</span> <span class="token class-name">BoardService</span> <span class="token punctuation">{</span>
+
+    <span class="token keyword">private</span> <span class="token keyword">final</span> BoardRepository boardRepository<span class="token punctuation">;</span>
+
+    <span class="token keyword">public</span> BoardResponse<span class="token punctuation">.</span><span class="token property">PageDTO</span> <span class="token function">글목록</span><span class="token punctuation">(</span>Integer page<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token keyword">if</span> <span class="token punctuation">(</span>page <span class="token operator">&lt;</span> <span class="token number">0</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+            <span class="token keyword">throw</span> <span class="token keyword">new</span> ApiException<span class="token punctuation">(</span>ErrorCode<span class="token punctuation">.</span><span class="token property">INVALID_INPUT</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+        Pageable pageable <span class="token operator">=</span> PageRequest<span class="token punctuation">.</span><span class="token property">of</span><span class="token punctuation">(</span>page<span class="token punctuation">,</span> <span class="token number">3</span><span class="token punctuation">,</span> Sort<span class="token punctuation">.</span><span class="token property">by</span><span class="token punctuation">(</span>Sort<span class="token punctuation">.</span><span class="token property">Direction</span><span class="token punctuation">.</span><span class="token property">DESC</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">id</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token keyword">return</span> <span class="token keyword">new</span> BoardResponse<span class="token punctuation">.</span><span class="token property">PageDTO</span><span class="token punctuation">(</span>boardRepository<span class="token punctuation">.</span><span class="token property">findAllJoinUser</span><span class="token punctuation">(</span>pageable<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token keyword">public</span> BoardResponse<span class="token punctuation">.</span><span class="token property">DetailDTO</span> <span class="token function">글상세</span><span class="token punctuation">(</span>Integer id<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        Board board <span class="token operator">=</span> boardRepository<span class="token punctuation">.</span><span class="token property">findByIdJoinUser</span><span class="token punctuation">(</span>id<span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">orElseThrow</span><span class="token punctuation">(</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">-</span><span class="token operator">&gt;</span> <span class="token keyword">new</span> ApiException<span class="token punctuation">(</span>ErrorCode<span class="token punctuation">.</span><span class="token property">BOARD_NOT_FOUND</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token keyword">return</span> <span class="token keyword">new</span> BoardResponse<span class="token punctuation">.</span><span class="token property">DetailDTO</span><span class="token punctuation">(</span>board<span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code class="language-http" data-code="GET /api/boards?page=-1 HTTP/1.1
+Host: localhost:8080"><span class="token function">GET</span> <span class="token namespace">/api/boards?page=-1</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11</div><pre><code data-code="HTTP/1.1 400 
+Content-Type: application/json
+
+{
+  &quot;status&quot;: 400,
+  &quot;msg&quot;: &quot;입력값을 확인해주세요&quot;,
+  &quot;body&quot;: {
+    &quot;code&quot;: &quot;INVALID_INPUT&quot;,
+    &quot;errors&quot;: []
+  }
+}">HTTP/1.1 400 
+Content-Type: application/json
+
+{
+  "status": 400,
+  "msg": "입력값을 확인해주세요",
+  "body": {
+    "code": "INVALID_INPUT",
+    "errors": []
+  }
+}</code></pre></div></div>
+<p>이제 400 <code>INVALID_INPUT</code>이 오고, 서버 로그에는 ERROR 로그 없이 WARN <code>Resolved</code> 한 줄만 남습니다. 입력값을 애너테이션으로 검사하는 방법은 11장에서 다룹니다.</p>
+<h3>5. 제목 검색</h3>
+<h4>5.1 like와 concat</h4>
+<p>제목에 검색어가 들어간 글만 찾을 때는 SQL처럼 JPQL에서도 <code>like</code>를 씁니다. <code>%</code>는 글자가 몇 개든 상관없다는 뜻이라 <code>'%1%'</code>는 제목 어디에든 &quot;1&quot;이 들어 있으면 맞는 조건입니다.</p>
+<p>검색어는 요청마다 다르므로 6장의 <code>:id</code>처럼 이름 있는 파라미터 <code>:keyword</code>로 받습니다. 이때 <code>'%:keyword%'</code>처럼 따옴표 안에 파라미터를 쓰면 안 됩니다. 따옴표 안은 모두 문자열이라 <code>:keyword</code>가 파라미터로 읽히지 않습니다. 그래서 JPQL 함수 <code>concat()</code>으로 <code>%</code>와 파라미터 값을 이어 붙입니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="sql"><div class="code-label"><span class="code-label__name">SQL</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1</div><pre><code class="language-sql" data-code="where 별칭.필드명 like concat(&#x27;%&#x27;, :파라미터이름, &#x27;%&#x27;)"><span class="token keyword">where</span> 별칭<span class="token punctuation">.</span>필드명 <span class="token keyword">like</span> concat<span class="token punctuation">(</span><span class="token string">'%'</span><span class="token punctuation">,</span> <span class="token punctuation">:</span>파라미터이름<span class="token punctuation">,</span> <span class="token string">'%'</span><span class="token punctuation">)</span></code></pre></div></div>
+<p>검색어가 빈 문자열 <code>&quot;&quot;</code>이면 조건이 <code>like '%%'</code>가 되어 모든 제목과 맞습니다. 그래서 검색어의 기본값을 빈 문자열로 두면, 검색어 없이 보낸 요청은 지금처럼 전체 목록을 받습니다.</p>
+<h4>5.2 검색 조건은 두 쿼리에 모두</h4>
+<p>데이터를 가져오는 쿼리에 검색 조건을 넣습니다. Repository 메서드는 검색어와 <code>Pageable</code>을 함께 받습니다. 먼저 <code>countQuery</code>는 3.2 그대로 둔 채 실행해 봅니다.</p>
+<p><strong>예제 7-9 — 데이터 쿼리에만 검색 조건 넣기</strong></p>
+<p><strong>이어서:</strong> 예제 7-4</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/board/BoardRepository.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19</div><pre><code class="language-java" data-code="package com.newtenco.blog.board;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.Optional;
+
+public interface BoardRepository extends JpaRepository&lt;Board, Integer&gt; {
+
+    @Query(value = &quot;select b from Board b join fetch b.user where b.title like concat(&#x27;%&#x27;, :keyword, &#x27;%&#x27;)&quot;,
+            countQuery = &quot;select count(b) from Board b&quot;)
+    Page&lt;Board&gt; findAllJoinUser(@Param(&quot;keyword&quot;) String keyword, Pageable pageable);
+
+    @Query(&quot;select b from Board b join fetch b.user where b.id = :id&quot;)
+    Optional&lt;Board&gt; findByIdJoinUser(@Param(&quot;id&quot;) Integer id);
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.board</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.domain.Page</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.domain.Pageable</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.jpa.repository.JpaRepository</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.jpa.repository.Query</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.repository.query.Param</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">java.util.Optional</span><span class="token punctuation">;</span>
+
+<span class="token keyword">public</span> <span class="token keyword">interface</span> <span class="token class-name">BoardRepository</span> <span class="token keyword">extends</span> JpaRepository<span class="token operator">&lt;</span>Board<span class="token punctuation">,</span> Integer<span class="token operator">&gt;</span> <span class="token punctuation">{</span>
+
+    <span class="token annotation punctuation">@Query</span><span class="token punctuation">(</span>value <span class="token operator">=</span> <span class="token string">"</span><span class="token string">select b from Board b join fetch b.user where b.title like concat('%', :keyword, '%')</span><span class="token string">"</span><span class="token punctuation">,</span>
+            countQuery <span class="token operator">=</span> <span class="token string">"</span><span class="token string">select count(b) from Board b</span><span class="token string">"</span><span class="token punctuation">)</span>
+    Page<span class="token operator">&lt;</span>Board<span class="token operator">&gt;</span> <span class="token function">findAllJoinUser</span><span class="token punctuation">(</span><span class="token annotation punctuation">@Param</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">keyword</span><span class="token string">"</span><span class="token punctuation">)</span> String keyword<span class="token punctuation">,</span> Pageable pageable<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token annotation punctuation">@Query</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">select b from Board b join fetch b.user where b.id = :id</span><span class="token string">"</span><span class="token punctuation">)</span>
+    Optional<span class="token operator">&lt;</span>Board<span class="token operator">&gt;</span> <span class="token function">findByIdJoinUser</span><span class="token punctuation">(</span><span class="token annotation punctuation">@Param</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">id</span><span class="token string">"</span><span class="token punctuation">)</span> Integer id<span class="token punctuation">)</span><span class="token punctuation">;</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p>Service와 Controller는 검색어를 받아 넘깁니다. 이 두 파일은 이 장의 최종 코드입니다.</p>
+<p><strong>예제 7-10 — 검색어를 받는 Service</strong></p>
+<p><strong>이어서:</strong> 예제 7-8</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/board/BoardService.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32</div><pre><code class="language-java" data-code="package com.newtenco.blog.board;
+
+import com.newtenco.blog.core.handler.ApiException;
+import com.newtenco.blog.core.util.ErrorCode;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+@Service
+public class BoardService {
+
+    private final BoardRepository boardRepository;
+
+    public BoardResponse.PageDTO 글목록(Integer page, String keyword) {
+        if (page &lt; 0) {
+            throw new ApiException(ErrorCode.INVALID_INPUT);
+        }
+        Pageable pageable = PageRequest.of(page, 3, Sort.by(Sort.Direction.DESC, &quot;id&quot;));
+        return new BoardResponse.PageDTO(boardRepository.findAllJoinUser(keyword, pageable));
+    }
+
+    public BoardResponse.DetailDTO 글상세(Integer id) {
+        Board board = boardRepository.findByIdJoinUser(id)
+                .orElseThrow(() -&gt; new ApiException(ErrorCode.BOARD_NOT_FOUND));
+        return new BoardResponse.DetailDTO(board);
+    }
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.board</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.handler.ApiException</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.util.ErrorCode</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">lombok.RequiredArgsConstructor</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.domain.PageRequest</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.domain.Pageable</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.domain.Sort</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.stereotype.Service</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.transaction.annotation.Transactional</span><span class="token punctuation">;</span>
+
+<span class="token annotation punctuation">@RequiredArgsConstructor</span>
+<span class="token annotation punctuation">@Transactional</span><span class="token punctuation">(</span>readOnly <span class="token operator">=</span> <span class="token keyword">true</span><span class="token punctuation">)</span>
+<span class="token annotation punctuation">@Service</span>
+<span class="token keyword">public</span> <span class="token keyword">class</span> <span class="token class-name">BoardService</span> <span class="token punctuation">{</span>
+
+    <span class="token keyword">private</span> <span class="token keyword">final</span> BoardRepository boardRepository<span class="token punctuation">;</span>
+
+    <span class="token keyword">public</span> BoardResponse<span class="token punctuation">.</span><span class="token property">PageDTO</span> <span class="token function">글목록</span><span class="token punctuation">(</span>Integer page<span class="token punctuation">,</span> String keyword<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token keyword">if</span> <span class="token punctuation">(</span>page <span class="token operator">&lt;</span> <span class="token number">0</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+            <span class="token keyword">throw</span> <span class="token keyword">new</span> ApiException<span class="token punctuation">(</span>ErrorCode<span class="token punctuation">.</span><span class="token property">INVALID_INPUT</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token punctuation">}</span>
+        Pageable pageable <span class="token operator">=</span> PageRequest<span class="token punctuation">.</span><span class="token property">of</span><span class="token punctuation">(</span>page<span class="token punctuation">,</span> <span class="token number">3</span><span class="token punctuation">,</span> Sort<span class="token punctuation">.</span><span class="token property">by</span><span class="token punctuation">(</span>Sort<span class="token punctuation">.</span><span class="token property">Direction</span><span class="token punctuation">.</span><span class="token property">DESC</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">id</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token keyword">return</span> <span class="token keyword">new</span> BoardResponse<span class="token punctuation">.</span><span class="token property">PageDTO</span><span class="token punctuation">(</span>boardRepository<span class="token punctuation">.</span><span class="token property">findAllJoinUser</span><span class="token punctuation">(</span>keyword<span class="token punctuation">,</span> pageable<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token keyword">public</span> BoardResponse<span class="token punctuation">.</span><span class="token property">DetailDTO</span> <span class="token function">글상세</span><span class="token punctuation">(</span>Integer id<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        Board board <span class="token operator">=</span> boardRepository<span class="token punctuation">.</span><span class="token property">findByIdJoinUser</span><span class="token punctuation">(</span>id<span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">orElseThrow</span><span class="token punctuation">(</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">-</span><span class="token operator">&gt;</span> <span class="token keyword">new</span> ApiException<span class="token punctuation">(</span>ErrorCode<span class="token punctuation">.</span><span class="token property">BOARD_NOT_FOUND</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token keyword">return</span> <span class="token keyword">new</span> BoardResponse<span class="token punctuation">.</span><span class="token property">DetailDTO</span><span class="token punctuation">(</span>board<span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p><strong>예제 7-11 — 검색어를 받는 Controller</strong></p>
+<p><strong>이어서:</strong> 예제 7-7</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/board/BoardController.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28</div><pre><code class="language-java" data-code="package com.newtenco.blog.board;
+
+import com.newtenco.blog.core.util.Resp;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RequiredArgsConstructor
+@RestController
+public class BoardController {
+
+    private final BoardService boardService;
+
+    @GetMapping(&quot;/api/boards&quot;)
+    public ResponseEntity&lt;Resp&lt;BoardResponse.PageDTO&gt;&gt; list(
+            @RequestParam(value = &quot;page&quot;, defaultValue = &quot;0&quot;) Integer page,
+            @RequestParam(value = &quot;keyword&quot;, defaultValue = &quot;&quot;) String keyword) {
+        return Resp.ok(boardService.글목록(page, keyword));
+    }
+
+    @GetMapping(&quot;/api/boards/{id}&quot;)
+    public ResponseEntity&lt;Resp&lt;BoardResponse.DetailDTO&gt;&gt; detail(@PathVariable(&quot;id&quot;) Integer id) {
+        return Resp.ok(boardService.글상세(id));
+    }
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.board</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.util.Resp</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">lombok.RequiredArgsConstructor</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.http.ResponseEntity</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.bind.annotation.GetMapping</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.bind.annotation.PathVariable</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.bind.annotation.RequestParam</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.bind.annotation.RestController</span><span class="token punctuation">;</span>
+
+<span class="token annotation punctuation">@RequiredArgsConstructor</span>
+<span class="token annotation punctuation">@RestController</span>
+<span class="token keyword">public</span> <span class="token keyword">class</span> <span class="token class-name">BoardController</span> <span class="token punctuation">{</span>
+
+    <span class="token keyword">private</span> <span class="token keyword">final</span> BoardService boardService<span class="token punctuation">;</span>
+
+    <span class="token annotation punctuation">@GetMapping</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/api/boards</span><span class="token string">"</span><span class="token punctuation">)</span>
+    <span class="token keyword">public</span> ResponseEntity<span class="token operator">&lt;</span>Resp<span class="token operator">&lt;</span>BoardResponse<span class="token punctuation">.</span><span class="token property">PageDTO</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span> <span class="token function">list</span><span class="token punctuation">(</span>
+            <span class="token annotation punctuation">@RequestParam</span><span class="token punctuation">(</span>value <span class="token operator">=</span> <span class="token string">"</span><span class="token string">page</span><span class="token string">"</span><span class="token punctuation">,</span> defaultValue <span class="token operator">=</span> <span class="token string">"</span><span class="token string">0</span><span class="token string">"</span><span class="token punctuation">)</span> Integer page<span class="token punctuation">,</span>
+            <span class="token annotation punctuation">@RequestParam</span><span class="token punctuation">(</span>value <span class="token operator">=</span> <span class="token string">"</span><span class="token string">keyword</span><span class="token string">"</span><span class="token punctuation">,</span> defaultValue <span class="token operator">=</span> <span class="token string">"</span><span class="token string">"</span><span class="token punctuation">)</span> String keyword<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token keyword">return</span> Resp<span class="token punctuation">.</span><span class="token property">ok</span><span class="token punctuation">(</span>boardService<span class="token punctuation">.</span><span class="token property">글목록</span><span class="token punctuation">(</span>page<span class="token punctuation">,</span> keyword<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token annotation punctuation">@GetMapping</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/api/boards/{id}</span><span class="token string">"</span><span class="token punctuation">)</span>
+    <span class="token keyword">public</span> ResponseEntity<span class="token operator">&lt;</span>Resp<span class="token operator">&lt;</span>BoardResponse<span class="token punctuation">.</span><span class="token property">DetailDTO</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span> <span class="token function">detail</span><span class="token punctuation">(</span><span class="token annotation punctuation">@PathVariable</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">id</span><span class="token string">"</span><span class="token punctuation">)</span> Integer id<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token keyword">return</span> Resp<span class="token punctuation">.</span><span class="token property">ok</span><span class="token punctuation">(</span>boardService<span class="token punctuation">.</span><span class="token property">글상세</span><span class="token punctuation">(</span>id<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p>검색어 &quot;1&quot;로 요청하면 제목에 &quot;1&quot;이 들어간 글 하나만 오고 <code>totalPage</code>도 1입니다. 잘 되는 것처럼 보입니다. 그런데 같은 검색어로 1번 쪽을 요청하면 이상한 값이 옵니다. 쿼리 스트링 값이 여러 개면 <code>&amp;</code>로 이어 붙입니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code class="language-http" data-code="GET /api/boards?keyword=1&amp;page=1 HTTP/1.1
+Host: localhost:8080"><span class="token function">GET</span> <span class="token namespace">/api/boards?keyword=1&amp;page=1</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14</div><pre><code data-code="HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{
+  &quot;status&quot;: 200,
+  &quot;msg&quot;: &quot;성공&quot;,
+  &quot;body&quot;: {
+    &quot;boards&quot;: [],
+    &quot;number&quot;: 1,
+    &quot;totalPage&quot;: 2,
+    &quot;isFirst&quot;: false,
+    &quot;isLast&quot;: true
+  }
+}">HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{
+  "status": 200,
+  "msg": "성공",
+  "body": {
+    "boards": [],
+    "number": 1,
+    "totalPage": 2,
+    "isFirst": false,
+    "isLast": true
+  }
+}</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29</div><pre><code data-code="Hibernate:
+    select
+        b1_0.id,
+        b1_0.content,
+        b1_0.created_at,
+        b1_0.title,
+        u1_0.id,
+        u1_0.created_at,
+        u1_0.email,
+        u1_0.password,
+        u1_0.username
+    from
+        board_tb b1_0
+    join
+        user_tb u1_0
+            on u1_0.id=b1_0.user_id
+    where
+        b1_0.title like (&#x27;%&#x27;||?||&#x27;%&#x27;) escape &#x27;&#x27;
+    order by
+        b1_0.id desc
+    offset
+        ? rows
+    fetch
+        first ? rows only
+Hibernate:
+    select
+        count(b1_0.id)
+    from
+        board_tb b1_0">Hibernate:
+    select
+        b1_0.id,
+        b1_0.content,
+        b1_0.created_at,
+        b1_0.title,
+        u1_0.id,
+        u1_0.created_at,
+        u1_0.email,
+        u1_0.password,
+        u1_0.username
+    from
+        board_tb b1_0
+    join
+        user_tb u1_0
+            on u1_0.id=b1_0.user_id
+    where
+        b1_0.title like ('%'||?||'%') escape ''
+    order by
+        b1_0.id desc
+    offset
+        ? rows
+    fetch
+        first ? rows only
+Hibernate:
+    select
+        count(b1_0.id)
+    from
+        board_tb b1_0</code></pre></div></div>
+<p>검색 결과는 1개뿐인데 <code>totalPage</code>가 2입니다. 데이터 쿼리에는 <code>where</code> 조건이 있지만 count 쿼리는 검색 조건 없이 전체 글 5개를 셌기 때문입니다. 검색어 &quot;1&quot;의 0번 쪽에서는 이 잘못이 보이지 않았습니다. 0번 쪽에서 쪽 크기보다 적게 가져왔으니 count 쿼리를 건너뛰었기 때문입니다(3.3). 이처럼 count 쿼리의 실수는 count 쿼리가 실제로 실행되는 요청에서만 드러납니다.</p>
+<figure class="book-figure" id="fig-07-3"><div class="figure-scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 300" role="img" aria-label="검색어 1로 1번 쪽을 요청했을 때, count 쿼리에 검색 조건이 없으면 전체 글 5개를 세어 totalPage가 2가 된다. count 쿼리에도 같은 where 조건을 넣으면 1개를 세어 totalPage가 1이 된다">
+  <defs>
+    <marker id="fig-07-3-arrow07" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
+      <path d="M0 0 L10 5 L0 10 z" class="f-arrowhead"/>
+    </marker>
+  </defs>
+  <text x="10" y="24" class="f-title">?keyword=1&amp;page=1 — 두 쿼리는 같은 글을 대상으로 해야 한다</text>
+
+  <text x="10" y="56" class="f-key">예제 7-9: count 쿼리에 조건 없음</text>
+  <rect x="10" y="68" width="360" height="74" rx="8" class="f-box"/>
+  <text x="24" y="94" class="f-code">① select ... where title like '%1%'</text>
+  <text x="24" y="120" class="f-sub">1번 쪽은 건너뛰기 3 → 0개</text>
+  <rect x="10" y="152" width="360" height="74" rx="8" class="f-box f-box--accent"/>
+  <text x="24" y="178" class="f-code">② select count ... from board_tb</text>
+  <text x="24" y="204" class="f-sub">조건 없이 전체를 셈 → 5개</text>
+  <text x="10" y="256" class="f-title">"totalPage": 2</text>
+  <text x="10" y="280" class="f-sub">검색 결과는 1개인데 쪽이 2개라고 답한다</text>
+
+  <line x1="380" y1="44" x2="380" y2="286" class="f-line" stroke-dasharray="4 4"/>
+
+  <text x="390" y="56" class="f-key">예제 7-12: 두 쿼리에 같은 조건</text>
+  <rect x="390" y="68" width="360" height="74" rx="8" class="f-box"/>
+  <text x="404" y="94" class="f-code">① select ... where title like '%1%'</text>
+  <text x="404" y="120" class="f-sub">1번 쪽은 건너뛰기 3 → 0개</text>
+  <rect x="390" y="152" width="360" height="74" rx="8" class="f-box"/>
+  <text x="404" y="178" class="f-code">② select count ... where title like '%1%'</text>
+  <text x="404" y="204" class="f-sub">검색 결과만 셈 → 1개</text>
+  <text x="390" y="256" class="f-title">"totalPage": 1</text>
+  <text x="390" y="280" class="f-sub">데이터와 개수가 같은 글을 가리킨다</text>
+</svg></div><figcaption>데이터 쿼리와 count 쿼리의 검색 조건</figcaption></figure>
+<p><code>countQuery</code>에도 같은 <code>where</code> 조건을 넣습니다. <code>@Param(&quot;keyword&quot;)</code>로 연결한 값은 두 쿼리 모두에 들어갑니다.</p>
+<p><strong>예제 7-12 — count 쿼리에도 검색 조건 넣기</strong></p>
+<p><strong>이어서:</strong> 예제 7-9</p>
+<p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/board/BoardRepository.java</code></p>
+<div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19</div><pre><code class="language-java" data-code="package com.newtenco.blog.board;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.Optional;
+
+public interface BoardRepository extends JpaRepository&lt;Board, Integer&gt; {
+
+    @Query(value = &quot;select b from Board b join fetch b.user where b.title like concat(&#x27;%&#x27;, :keyword, &#x27;%&#x27;)&quot;,
+            countQuery = &quot;select count(b) from Board b where b.title like concat(&#x27;%&#x27;, :keyword, &#x27;%&#x27;)&quot;)
+    Page&lt;Board&gt; findAllJoinUser(@Param(&quot;keyword&quot;) String keyword, Pageable pageable);
+
+    @Query(&quot;select b from Board b join fetch b.user where b.id = :id&quot;)
+    Optional&lt;Board&gt; findByIdJoinUser(@Param(&quot;id&quot;) Integer id);
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.board</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.domain.Page</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.domain.Pageable</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.jpa.repository.JpaRepository</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.jpa.repository.Query</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.data.repository.query.Param</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">java.util.Optional</span><span class="token punctuation">;</span>
+
+<span class="token keyword">public</span> <span class="token keyword">interface</span> <span class="token class-name">BoardRepository</span> <span class="token keyword">extends</span> JpaRepository<span class="token operator">&lt;</span>Board<span class="token punctuation">,</span> Integer<span class="token operator">&gt;</span> <span class="token punctuation">{</span>
+
+    <span class="token annotation punctuation">@Query</span><span class="token punctuation">(</span>value <span class="token operator">=</span> <span class="token string">"</span><span class="token string">select b from Board b join fetch b.user where b.title like concat('%', :keyword, '%')</span><span class="token string">"</span><span class="token punctuation">,</span>
+            countQuery <span class="token operator">=</span> <span class="token string">"</span><span class="token string">select count(b) from Board b where b.title like concat('%', :keyword, '%')</span><span class="token string">"</span><span class="token punctuation">)</span>
+    Page<span class="token operator">&lt;</span>Board<span class="token operator">&gt;</span> <span class="token function">findAllJoinUser</span><span class="token punctuation">(</span><span class="token annotation punctuation">@Param</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">keyword</span><span class="token string">"</span><span class="token punctuation">)</span> String keyword<span class="token punctuation">,</span> Pageable pageable<span class="token punctuation">)</span><span class="token punctuation">;</span>
+
+    <span class="token annotation punctuation">@Query</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">select b from Board b join fetch b.user where b.id = :id</span><span class="token string">"</span><span class="token punctuation">)</span>
+    Optional<span class="token operator">&lt;</span>Board<span class="token operator">&gt;</span> <span class="token function">findByIdJoinUser</span><span class="token punctuation">(</span><span class="token annotation punctuation">@Param</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">id</span><span class="token string">"</span><span class="token punctuation">)</span> Integer id<span class="token punctuation">)</span><span class="token punctuation">;</span>
+<span class="token punctuation">}</span></code></pre></div></div>
+<p>서버를 다시 띄우고 같은 요청을 보냅니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code class="language-http" data-code="GET /api/boards?keyword=1&amp;page=1 HTTP/1.1
+Host: localhost:8080"><span class="token function">GET</span> <span class="token namespace">/api/boards?keyword=1&amp;page=1</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14</div><pre><code data-code="HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{
+  &quot;status&quot;: 200,
+  &quot;msg&quot;: &quot;성공&quot;,
+  &quot;body&quot;: {
+    &quot;boards&quot;: [],
+    &quot;number&quot;: 1,
+    &quot;totalPage&quot;: 1,
+    &quot;isFirst&quot;: false,
+    &quot;isLast&quot;: true
+  }
+}">HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{
+  "status": 200,
+  "msg": "성공",
+  "body": {
+    "boards": [],
+    "number": 1,
+    "totalPage": 1,
+    "isFirst": false,
+    "isLast": true
+  }
+}</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31</div><pre><code data-code="Hibernate:
+    select
+        b1_0.id,
+        b1_0.content,
+        b1_0.created_at,
+        b1_0.title,
+        u1_0.id,
+        u1_0.created_at,
+        u1_0.email,
+        u1_0.password,
+        u1_0.username
+    from
+        board_tb b1_0
+    join
+        user_tb u1_0
+            on u1_0.id=b1_0.user_id
+    where
+        b1_0.title like (&#x27;%&#x27;||?||&#x27;%&#x27;) escape &#x27;&#x27;
+    order by
+        b1_0.id desc
+    offset
+        ? rows
+    fetch
+        first ? rows only
+Hibernate:
+    select
+        count(b1_0.id)
+    from
+        board_tb b1_0
+    where
+        b1_0.title like (&#x27;%&#x27;||?||&#x27;%&#x27;) escape &#x27;&#x27;">Hibernate:
+    select
+        b1_0.id,
+        b1_0.content,
+        b1_0.created_at,
+        b1_0.title,
+        u1_0.id,
+        u1_0.created_at,
+        u1_0.email,
+        u1_0.password,
+        u1_0.username
+    from
+        board_tb b1_0
+    join
+        user_tb u1_0
+            on u1_0.id=b1_0.user_id
+    where
+        b1_0.title like ('%'||?||'%') escape ''
+    order by
+        b1_0.id desc
+    offset
+        ? rows
+    fetch
+        first ? rows only
+Hibernate:
+    select
+        count(b1_0.id)
+    from
+        board_tb b1_0
+    where
+        b1_0.title like ('%'||?||'%') escape ''</code></pre></div></div>
+<p>두 쿼리 모두 같은 <code>where</code> 조건이 붙었고 <code>totalPage</code>가 1로 바르게 나왔습니다. JPQL의 <code>concat('%', :keyword, '%')</code>는 SQL에서 문자열을 잇는 <code>||</code> 연산으로 바뀌었습니다.</p>
+<h4>5.3 한글 검색어</h4>
+<p>이번에는 한글 검색어 &quot;제목&quot;으로 1번 쪽을 요청합니다. 주소에는 한글을 그대로 담을 수 없어서, 한글은 UTF-8 바이트를 <code>%</code>와 16진수로 바꾼 퍼센트 인코딩으로 보냅니다. &quot;제목&quot;은 <code>%EC%A0%9C%EB%AA%A9</code>이 됩니다. Postman 주소 칸에는 한글로 적으면 됩니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code class="language-http" data-code="GET /api/boards?keyword=제목&amp;page=1 HTTP/1.1
+Host: localhost:8080"><span class="token function">GET</span> <span class="token namespace">/api/boards?keyword=제목&amp;page=1</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29</div><pre><code data-code="HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{
+  &quot;status&quot;: 200,
+  &quot;msg&quot;: &quot;성공&quot;,
+  &quot;body&quot;: {
+    &quot;boards&quot;: [
+      {
+        &quot;id&quot;: 2,
+        &quot;title&quot;: &quot;제목2&quot;,
+        &quot;content&quot;: &quot;내용2&quot;,
+        &quot;username&quot;: &quot;ssar&quot;,
+        &quot;createdAt&quot;: &quot;2026-11-27T11:18:04.388Z&quot;
+      },
+      {
+        &quot;id&quot;: 1,
+        &quot;title&quot;: &quot;제목1&quot;,
+        &quot;content&quot;: &quot;내용1&quot;,
+        &quot;username&quot;: &quot;ssar&quot;,
+        &quot;createdAt&quot;: &quot;2026-11-27T11:18:04.385Z&quot;
+      }
+    ],
+    &quot;number&quot;: 1,
+    &quot;totalPage&quot;: 2,
+    &quot;isFirst&quot;: false,
+    &quot;isLast&quot;: true
+  }
+}">HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{
+  "status": 200,
+  "msg": "성공",
+  "body": {
+    "boards": [
+      {
+        "id": 2,
+        "title": "제목2",
+        "content": "내용2",
+        "username": "ssar",
+        "createdAt": "2026-11-27T11:18:04.388Z"
+      },
+      {
+        "id": 1,
+        "title": "제목1",
+        "content": "내용1",
+        "username": "ssar",
+        "createdAt": "2026-11-27T11:18:04.385Z"
+      }
+    ],
+    "number": 1,
+    "totalPage": 2,
+    "isFirst": false,
+    "isLast": true
+  }
+}</code></pre></div></div>
+<p>서버가 인코딩된 값을 &quot;제목&quot;으로 되돌려 검색했으므로 글 5개가 모두 맞고, 그 가운데 1번 쪽인 글 2·1이 왔습니다. 맞는 글이 없는 검색어를 보내면 오류 없이 빈 목록이 옵니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code class="language-http" data-code="GET /api/boards?keyword=스프링 HTTP/1.1
+Host: localhost:8080"><span class="token function">GET</span> <span class="token namespace">/api/boards?keyword=스프링</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080</code></pre></div></div>
+<p><strong>실행 결과</strong></p>
+<div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5
+6
+7
+8
+9
+10
+11
+12
+13
+14</div><pre><code data-code="HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{
+  &quot;status&quot;: 200,
+  &quot;msg&quot;: &quot;성공&quot;,
+  &quot;body&quot;: {
+    &quot;boards&quot;: [],
+    &quot;number&quot;: 0,
+    &quot;totalPage&quot;: 0,
+    &quot;isFirst&quot;: true,
+    &quot;isLast&quot;: true
+  }
+}">HTTP/1.1 200 
+Content-Type: application/json;charset=UTF-8
+
+{
+  "status": 200,
+  "msg": "성공",
+  "body": {
+    "boards": [],
+    "number": 0,
+    "totalPage": 0,
+    "isFirst": true,
+    "isLast": true
+  }
+}</code></pre></div></div>
+<p>맞는 글이 0개이므로 <code>totalPage</code>도 0입니다. 0번 쪽이 첫 쪽이자 마지막 쪽이라 <code>isFirst</code>와 <code>isLast</code>가 모두 true입니다.</p>
+<aside class="callout callout--note"><p class="callout__title">참고</p>
+<p>검색어에 들어간 <code>%</code>는 글자가 아니라 <code>like</code>의 특수 문자로 읽힙니다. SQL 로그의 <code>escape ''</code>는 특수 문자를 글자로 바꿔 주는 문자를 쓰지 않는다는 뜻이라, <code>?keyword=%25</code>(<code>%</code>)를 보내면 모든 글과 맞습니다. 이 책의 블로그에서는 그대로 둡니다.</p>
+</aside>
+<p>이제 글 목록 API는 1장 5절 표의 <code>GET /api/boards?page=0&amp;keyword=</code> 모양을 갖췄습니다. 다음 장에서는 지금까지 만든 글 목록, 글 상세, 실패 응답, 검색을 통합 테스트로 자동으로 확인합니다.</p>
+<nav class="chapter-nav"><button type="button" class="text" data-prev="true" data-href="06.html">← 이전 장</button><span>7 / 25</span><button type="button" class="text" data-next="true" data-href="08.html">다음 장 →</button></nav></section></main></div><script src="../assets/book.js"></script></body></html>
