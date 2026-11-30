@@ -355,6 +355,7 @@ WWW-Authenticate: Basic realm="Realm", charset="UTF-8"</code></pre></div></div>
 </tr>
 </tbody>
 </table>
+<p>CSRF(Cross-Site Request Forgery, 사이트 간 요청 위조)는 사용자가 로그인해 둔 사이트로, 다른 사이트가 사용자의 브라우저를 시켜 몰래 요청을 보내게 하는 공격입니다. Spring Security는 이를 막으려고 데이터를 바꾸는 요청(<code>POST</code>·<code>PUT</code>·<code>PATCH</code>·<code>DELETE</code>)에 서버가 발급한 CSRF 토큰을 요구합니다. 이 책의 API에 왜 필요 없는지는 4.2에서 봅니다.</p>
 <p>같은 주소인데 Postman과 브라우저의 결과가 다른 것은 폼 로그인과 HTTP Basic이 함께 켜져 있어서입니다. 요청이 HTML 화면을 원하면 로그인 화면으로, 아니면 401로 응답합니다. 이 기본값은 서버가 HTML 화면을 그려 보내는 웹 애플리케이션에 맞춰져 있습니다.</p>
 <p>보안 헤더는 서버가 응답에 붙여 브라우저에게 &quot;이 응답은 이렇게 다뤄라&quot;라고 알리는 지시입니다. Spring Security는 설정하지 않아도 공격에 쓰일 수 있는 브라우저 동작을 막는 헤더를 붙입니다. Postman 응답의 Headers 탭에서 볼 수 있습니다.</p>
 <ul>
@@ -904,7 +905,7 @@ Content-Type: application/json;charset=UTF-8
 {"timestamp":"2026-11-27T11:39:50.109Z","status":403,"error":"Forbidden","message":"Forbidden","path":"/api/boards"}</code></pre></div></div>
 <p>이 본문은 5장의 <code>Resp</code> 모양이 아니라 Spring Boot의 기본 오류 응답입니다. 필터에서 거절된 요청은 Controller까지 가지 않으므로 6장의 <code>GlobalExceptionHandler</code>가 받을 수 없고, Spring Boot의 기본 오류 처리(<code>/error</code>)가 이 본문을 만들었습니다. MockMvc 출력에 본문이 없는 것은 MockMvc가 <code>/error</code>로 다시 보내는 단계를 거치지 않기 때문입니다. 필터 단계의 401·403을 공통 응답 모양으로 바꾸는 일은 13장에서 합니다.</p>
 <h4>4.2 CSRF 끄기</h4>
-<p>CSRF(Cross-Site Request Forgery, 사이트 간 요청 위조)는 사용자가 로그인해 둔 사이트로, 다른 사이트가 사용자의 브라우저를 시켜 몰래 요청을 보내게 하는 공격입니다.</p>
+<p>2.3에서 본 대로 CSRF는 사용자가 로그인해 둔 사이트로, 다른 사이트가 사용자의 브라우저를 시켜 몰래 요청을 보내게 하는 공격입니다.</p>
 <figure class="book-figure" id="fig-09-4"><div class="figure-scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 340" role="img" aria-label="왼쪽: 세션 쿠키로 로그인을 유지하면, 공격 사이트 페이지가 우리 서버로 요청을 보내게 할 때 브라우저가 쿠키를 자동으로 붙여 서버는 로그인한 사용자의 요청으로 처리한다. 오른쪽: 토큰을 Authorization 헤더로 보내면 브라우저가 헤더를 자동으로 붙이지 않으므로 공격 사이트가 보낸 요청은 인증되지 않은 요청이 된다">
   <defs>
     <marker id="fig-09-4-arrow09d" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
