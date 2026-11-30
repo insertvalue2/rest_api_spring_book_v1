@@ -174,8 +174,9 @@ class BlogApplicationTests {
     <span class="token punctuation">}</span>
 
 <span class="token punctuation">}</span></code></pre></div></div>
-<p><code>@Test</code>가 붙은 메서드 하나가 테스트 하나입니다. JUnit이 이 메서드를 찾아 실행하고, 메서드가 예외 없이 끝나면 통과, 예외가 나면 실패로 기록합니다.</p>
-<p><code>@SpringBootTest</code>는 테스트를 실행하기 전에 스프링 컨테이너를 만듭니다. 서버를 띄울 때처럼 컴포넌트 스캔, 자동 설정, 설정 파일, <code>data.sql</code>이 모두 적용됩니다. <code>contextLoads()</code>는 본문이 비어 있지만, 컨테이너를 만들다가 실패하면 테스트도 실패하므로 &quot;컨테이너가 뜨는가&quot;를 확인하는 테스트가 됩니다.</p>
+<p><code>@Test</code>가 붙은 메서드 하나가 테스트 하나입니다. JUnit이 이 메서드를 찾아 실행하고, 메서드가 예외 없이 끝나면 통과, 예외가 나면 실패로 기록합니다. 메서드를 실행하기 전의 준비 단계에서 예외가 나도 그 테스트는 실패로 기록합니다.</p>
+<p><code>@SpringBootTest</code>는 그 준비 단계에서 스프링 컨테이너를 만듭니다. 서버를 띄울 때처럼 컴포넌트 스캔, 자동 설정, 설정 파일, <code>data.sql</code>이 모두 적용됩니다. JPQL에 오타가 있거나 <code>data.sql</code>의 컬럼 이름이 틀리면 서버가 켜지지 않는 것처럼, 테스트에서도 컨테이너를 만들지 못하고 예외가 납니다.</p>
+<p><code>contextLoads()</code>는 본문이 비어 있으므로 메서드 안에서는 실패할 일이 없습니다. 이 테스트가 실패한다면 원인은 준비 단계, 곧 컨테이너를 만드는 과정뿐입니다. 그래서 본문에 코드가 하나도 없어도, 이 테스트가 통과했다는 것은 컨테이너가 문제없이 떴다는 뜻입니다. 이 테스트는 &quot;컨테이너가 뜨는가&quot;를 확인하는 테스트입니다.</p>
 <p>IntelliJ에서는 클래스나 메서드 이름 왼쪽의 실행 버튼을 누르면 테스트가 실행됩니다. 실행 창에 나오는 로그 가운데 세 줄을 옮기면 다음과 같습니다(로그 접두어는 뗐습니다).</p>
 <p><strong>실행 결과</strong></p>
 <div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
