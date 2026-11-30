@@ -366,6 +366,11 @@ WWW-Authenticate: Basic realm="Realm", charset="UTF-8"</code></pre></div></div>
 <p>외울 필요는 없습니다. 기본으로 켜져 있는 안전장치이고, JSON API에서는 이 헤더 때문에 할 일이 생기지 않습니다.</p>
 <h4>2.4 8장 테스트 실행해 보기</h4>
 <p>8장 마지막에 예고한 대로, 스타터를 넣은 지금 상태에서 테스트를 실행합니다.</p>
+<p>PowerShell에서 한글이 깨져 보인다면 8장 3.2처럼 테스트를 실행하기 전에 다음 두 줄을 실행합니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="powershell"><div class="code-label"><span class="code-label__name">PowerShell</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2</div><pre><code class="language-powershell" data-code="chcp 65001
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8">chcp 65001
+[Console]<span class="token punctuation">:</span><span class="token punctuation">:</span>OutputEncoding <span class="token punctuation">=</span> [System.Text.Encoding]<span class="token punctuation">:</span><span class="token punctuation">:</span>UTF8</code></pre></div></div>
 <div class="code-wrap" data-kind="code" data-lang="powershell"><div class="code-label"><span class="code-label__name">PowerShell</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1</div><pre><code class="language-powershell" data-code=".\gradlew.bat test"><span class="token punctuation">.</span><span class="token punctuation">\</span>gradlew<span class="token punctuation">.</span>bat test</code></pre></div></div>
 <p><strong>실행 결과</strong></p>
 <div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
