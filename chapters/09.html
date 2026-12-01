@@ -765,8 +765,9 @@ Sending AnonymousAuthenticationToken [Principal=anonymousUser, ...] to authentic
 <p>13장에서 이 진입점을 바꿔 401도 5장의 공통 응답 모양으로 돌려줍니다.</p>
 <h3>4. REST API에 맞게 체인 등록하기</h3>
 <h4>4.1 SecurityFilterChain 빈 등록하기</h4>
-<p><code>SecurityFilterChain</code> 빈을 직접 등록하면 Spring Boot는 기본 체인을 만들지 않고 이 빈을 씁니다. 빈은 2장에서 본 <code>@Configuration</code>과 <code>@Bean</code>으로 등록하고, 메서드는 스프링이 넣어 주는 <code>HttpSecurity</code>에 규칙을 선언한 뒤 <code>http.build()</code>로 체인을 만들어 돌려줍니다. 보안 설정 클래스는 <code>core.security</code> 패키지에 둡니다.</p>
-<p>먼저 접근 규칙 하나만 선언합니다.</p>
+<p>2.3에서 본 대로 Spring Boot의 기본 체인은 서버가 HTML 화면을 그려 보내는 웹 애플리케이션에 맞춰져 있습니다. 로그인 화면도 HTTP Basic도 쓰지 않는 우리 API에는 맞지 않으므로, 기본 체인을 쓰지 않고 우리 API에 맞는 체인을 직접 만듭니다. 그 체인을 만드는 곳이 지금부터 작성할 <code>SecurityConfig</code> 클래스입니다.</p>
+<p><code>SecurityFilterChain</code> 빈을 직접 등록하면 Spring Boot는 기본 체인을 만들지 않고 이 빈을 씁니다. 빈은 2장에서 본 <code>@Configuration</code>과 <code>@Bean</code>으로 등록합니다. 메서드가 받는 <code>HttpSecurity</code>는 체인을 조립하는 도구입니다. <code>http.기능(...)</code> 한 줄이 필터 하나를 맡아, 그 필터를 체인에 넣을지 뺄지 또는 어떻게 동작시킬지를 정합니다. 필요한 설정을 모두 적은 뒤 <code>http.build()</code>를 부르면 그 설정대로 체인이 만들어집니다. 보안 설정 클래스는 <code>core.security</code> 패키지에 둡니다.</p>
+<p>먼저 설정을 하나만 적습니다. 체인의 마지막 필터인 <code>AuthorizationFilter</code>가 쓸 접근 규칙입니다.</p>
 <p><strong>예제 9-3 — 모든 요청을 허용하는 체인</strong></p>
 <p><strong>이어서:</strong> 예제 9-2</p>
 <p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/core/security/SecurityConfig.java</code></p>
@@ -816,7 +817,7 @@ public class SecurityConfig {
         <span class="token keyword">return</span> http<span class="token punctuation">.</span><span class="token property">build</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
     <span class="token punctuation">}</span>
 <span class="token punctuation">}</span></code></pre></div></div>
-<p><code>authorizeHttpRequests()</code>가 3.3의 <code>AuthorizationFilter</code>가 쓸 접근 규칙을 정합니다. <code>anyRequest()</code>는 모든 요청, <code>permitAll()</code>은 인증 여부와 상관없이 허용한다는 뜻입니다. Spring Security를 넣고 모든 주소를 여는 것이 이상해 보이지만, 지금은 로그인도, 요청의 토큰을 확인하는 필터도 없습니다. 인증할 방법이 없는데 주소를 잠그면 아무도 API를 쓸 수 없습니다. 주소별 규칙은 인증 필터를 만드는 13장에서 겁니다.</p>
+<p><code>authorizeHttpRequests()</code>는 필터를 넣거나 빼는 설정이 아니라, 3.3의 <code>AuthorizationFilter</code>가 요청을 통과시킬지 정할 때 쓰는 접근 규칙을 적는 설정입니다.<code>anyRequest()</code>는 모든 요청, <code>permitAll()</code>은 인증 여부와 상관없이 허용한다는 뜻입니다. Spring Security를 넣고 모든 주소를 여는 것이 이상해 보이지만, 지금은 로그인도, 요청의 토큰을 확인하는 필터도 없습니다. 인증할 방법이 없는데 주소를 잠그면 아무도 API를 쓸 수 없습니다. 주소별 규칙은 인증 필터를 만드는 13장에서 겁니다.</p>
 <p>서버를 다시 띄우면 로그의 필터 목록이 달라져 있습니다.</p>
 <p><strong>실행 결과</strong></p>
 <div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
@@ -853,7 +854,7 @@ public class SecurityConfig {
     AnonymousAuthenticationFilter,
     ExceptionTranslationFilter,
     AuthorizationFilter</code></pre></div></div>
-<p>16개가 11개로 줄었습니다. 폼 로그인(<code>UsernamePasswordAuthenticationFilter</code>), 기본 로그인·로그아웃 화면, HTTP Basic(<code>BasicAuthenticationFilter</code>) 필터가 빠졌습니다. 이 필터들은 Spring Boot가 기본 체인을 만들 때 넣어 준 것이라, 체인을 직접 등록하면 선언하지 않는 한 들어가지 않습니다. 이제 테스트를 다시 실행합니다.</p>
+<p>16개가 11개로 줄었습니다. 폼 로그인(<code>UsernamePasswordAuthenticationFilter</code>), 기본 로그인·로그아웃 화면, HTTP Basic(<code>BasicAuthenticationFilter</code>) 필터가 빠졌습니다. 이 필터들은 Spring Boot가 기본 체인을 만들 때 넣어 준 것이라, 체인을 직접 등록하면 선언하지 않는 한 들어가지 않습니다. 필터 5개가 빠진 것은 방금 적은 <code>authorizeHttpRequests()</code> 때문이 아니라 체인을 직접 등록했기 때문입니다. 남은 11개는 스프링이 넣어 주는 <code>HttpSecurity</code>에 CSRF 보호, 보안 헤더처럼 처음부터 켜져 있는 기능의 필터와, 방금 규칙을 적은 <code>AuthorizationFilter</code>입니다. 이제 테스트를 다시 실행합니다.</p>
 <p><strong>실행 결과</strong></p>
 <div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
 2
