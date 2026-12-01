@@ -670,7 +670,12 @@ org.springframework.web.bind.MethodArgumentNotValidException: Validation failed 
 65
 66
 67
-68</div><pre><code class="language-java" data-code="package com.newtenco.blog.core.handler;
+68
+69
+70
+71
+72
+73</div><pre><code class="language-java" data-code="package com.newtenco.blog.core.handler;
 
 import com.newtenco.blog.core.util.ErrorCode;
 import com.newtenco.blog.core.util.Resp;
@@ -690,12 +695,14 @@ import java.util.List;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    // ApiException: 우리 코드가 직접 던진 예외(예: 없는 글 → BOARD_NOT_FOUND)
     @ExceptionHandler(ApiException.class)
     public ResponseEntity&lt;Resp&lt;Resp.ErrorBody&gt;&gt; exApi(ApiException e) {
         return Resp.fail(e.getErrorCode());
     }
 
-    // @Valid 검증에 실패했다. 틀린 칸마다 field와 message를 하나씩 담는다
+    // MethodArgumentNotValidException: @Valid 검증 실패(예: 유저네임이 비어 있음)
+    // 틀린 칸마다 field와 message를 하나씩 담는다
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity&lt;Resp&lt;Resp.ErrorBody&gt;&gt; exValidation(MethodArgumentNotValidException e) {
         List&lt;Resp.FieldErrorDTO&gt; errors = e.getBindingResult().getFieldErrors().stream()
@@ -704,17 +711,20 @@ public class GlobalExceptionHandler {
         return Resp.fail(ErrorCode.INVALID_INPUT, errors);
     }
 
+    // MethodArgumentTypeMismatchException: 주소 값의 타입이 틀림(예: /api/boards/abc의 abc)
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity&lt;Resp&lt;Resp.ErrorBody&gt;&gt; exTypeMismatch(MethodArgumentTypeMismatchException e) {
         return Resp.fail(ErrorCode.INVALID_INPUT);
     }
 
-    // 요청 본문을 JSON으로 읽지 못했다(문법이 깨진 JSON, 본문 없음 등)
+    // HttpMessageNotReadableException: 요청 본문을 JSON으로 읽지 못함(문법이 깨진 JSON, 본문 없음 등)
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity&lt;Resp&lt;Resp.ErrorBody&gt;&gt; exNotReadable(HttpMessageNotReadableException e) {
         return Resp.fail(ErrorCode.INVALID_INPUT);
     }
 
+    // Exception: 위에서 잡지 못한 나머지 전부
+    // Spring이 상태 코드를 정해 둔 예외(ErrorResponse: 404, 405, 415)는 그 코드로, 나머지는 500으로 응답한다
     @ExceptionHandler(Exception.class)
     public ResponseEntity&lt;Resp&lt;Resp.ErrorBody&gt;&gt; exUnknown(Exception e) {
         if (e instanceof ErrorResponse er) {
@@ -757,12 +767,14 @@ public class GlobalExceptionHandler {
 <span class="token annotation punctuation">@RestControllerAdvice</span>
 <span class="token keyword">public</span> <span class="token keyword">class</span> <span class="token class-name">GlobalExceptionHandler</span> <span class="token punctuation">{</span>
 
+    <span class="token comment">// ApiException: 우리 코드가 직접 던진 예외(예: 없는 글 → BOARD_NOT_FOUND)</span>
     <span class="token annotation punctuation">@ExceptionHandler</span><span class="token punctuation">(</span>ApiException<span class="token punctuation">.</span><span class="token property">class</span><span class="token punctuation">)</span>
     <span class="token keyword">public</span> ResponseEntity<span class="token operator">&lt;</span>Resp<span class="token operator">&lt;</span>Resp<span class="token punctuation">.</span><span class="token property">ErrorBody</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span> <span class="token function">exApi</span><span class="token punctuation">(</span>ApiException e<span class="token punctuation">)</span> <span class="token punctuation">{</span>
         <span class="token keyword">return</span> Resp<span class="token punctuation">.</span><span class="token property">fail</span><span class="token punctuation">(</span>e<span class="token punctuation">.</span><span class="token property">getErrorCode</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
     <span class="token punctuation">}</span>
 
-    <span class="token comment">// @Valid 검증에 실패했다. 틀린 칸마다 field와 message를 하나씩 담는다</span>
+    <span class="token comment">// MethodArgumentNotValidException: @Valid 검증 실패(예: 유저네임이 비어 있음)</span>
+    <span class="token comment">// 틀린 칸마다 field와 message를 하나씩 담는다</span>
     <span class="token annotation punctuation">@ExceptionHandler</span><span class="token punctuation">(</span>MethodArgumentNotValidException<span class="token punctuation">.</span><span class="token property">class</span><span class="token punctuation">)</span>
     <span class="token keyword">public</span> ResponseEntity<span class="token operator">&lt;</span>Resp<span class="token operator">&lt;</span>Resp<span class="token punctuation">.</span><span class="token property">ErrorBody</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span> <span class="token function">exValidation</span><span class="token punctuation">(</span>MethodArgumentNotValidException e<span class="token punctuation">)</span> <span class="token punctuation">{</span>
         List<span class="token operator">&lt;</span>Resp<span class="token punctuation">.</span><span class="token property">FieldErrorDTO</span><span class="token operator">&gt;</span> errors <span class="token operator">=</span> e<span class="token punctuation">.</span><span class="token property">getBindingResult</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">getFieldErrors</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">stream</span><span class="token punctuation">(</span><span class="token punctuation">)</span>
@@ -771,17 +783,20 @@ public class GlobalExceptionHandler {
         <span class="token keyword">return</span> Resp<span class="token punctuation">.</span><span class="token property">fail</span><span class="token punctuation">(</span>ErrorCode<span class="token punctuation">.</span><span class="token property">INVALID_INPUT</span><span class="token punctuation">,</span> errors<span class="token punctuation">)</span><span class="token punctuation">;</span>
     <span class="token punctuation">}</span>
 
+    <span class="token comment">// MethodArgumentTypeMismatchException: 주소 값의 타입이 틀림(예: /api/boards/abc의 abc)</span>
     <span class="token annotation punctuation">@ExceptionHandler</span><span class="token punctuation">(</span>MethodArgumentTypeMismatchException<span class="token punctuation">.</span><span class="token property">class</span><span class="token punctuation">)</span>
     <span class="token keyword">public</span> ResponseEntity<span class="token operator">&lt;</span>Resp<span class="token operator">&lt;</span>Resp<span class="token punctuation">.</span><span class="token property">ErrorBody</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span> <span class="token function">exTypeMismatch</span><span class="token punctuation">(</span>MethodArgumentTypeMismatchException e<span class="token punctuation">)</span> <span class="token punctuation">{</span>
         <span class="token keyword">return</span> Resp<span class="token punctuation">.</span><span class="token property">fail</span><span class="token punctuation">(</span>ErrorCode<span class="token punctuation">.</span><span class="token property">INVALID_INPUT</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
     <span class="token punctuation">}</span>
 
-    <span class="token comment">// 요청 본문을 JSON으로 읽지 못했다(문법이 깨진 JSON, 본문 없음 등)</span>
+    <span class="token comment">// HttpMessageNotReadableException: 요청 본문을 JSON으로 읽지 못함(문법이 깨진 JSON, 본문 없음 등)</span>
     <span class="token annotation punctuation">@ExceptionHandler</span><span class="token punctuation">(</span>HttpMessageNotReadableException<span class="token punctuation">.</span><span class="token property">class</span><span class="token punctuation">)</span>
     <span class="token keyword">public</span> ResponseEntity<span class="token operator">&lt;</span>Resp<span class="token operator">&lt;</span>Resp<span class="token punctuation">.</span><span class="token property">ErrorBody</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span> <span class="token function">exNotReadable</span><span class="token punctuation">(</span>HttpMessageNotReadableException e<span class="token punctuation">)</span> <span class="token punctuation">{</span>
         <span class="token keyword">return</span> Resp<span class="token punctuation">.</span><span class="token property">fail</span><span class="token punctuation">(</span>ErrorCode<span class="token punctuation">.</span><span class="token property">INVALID_INPUT</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
     <span class="token punctuation">}</span>
 
+    <span class="token comment">// Exception: 위에서 잡지 못한 나머지 전부</span>
+    <span class="token comment">// Spring이 상태 코드를 정해 둔 예외(ErrorResponse: 404, 405, 415)는 그 코드로, 나머지는 500으로 응답한다</span>
     <span class="token annotation punctuation">@ExceptionHandler</span><span class="token punctuation">(</span>Exception<span class="token punctuation">.</span><span class="token property">class</span><span class="token punctuation">)</span>
     <span class="token keyword">public</span> ResponseEntity<span class="token operator">&lt;</span>Resp<span class="token operator">&lt;</span>Resp<span class="token punctuation">.</span><span class="token property">ErrorBody</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span> <span class="token function">exUnknown</span><span class="token punctuation">(</span>Exception e<span class="token punctuation">)</span> <span class="token punctuation">{</span>
         <span class="token keyword">if</span> <span class="token punctuation">(</span>e <span class="token keyword">instanceof</span> ErrorResponse er<span class="token punctuation">)</span> <span class="token punctuation">{</span>
