@@ -239,7 +239,7 @@ Pragma: no-cache
 Expires: 0
 X-Frame-Options: DENY
 Content-Length: 0</code></pre></div></div>
-<p>글 목록 대신 401이 오고 본문은 비어 있습니다(<code>Content-Length: 0</code>). <code>WWW-Authenticate: Basic</code> 헤더는 &quot;아이디와 비밀번호를 HTTP Basic 방식으로 보내라&quot;는 뜻입니다. 나머지 헤더는 2.3에서 봅니다.</p>
+<p>글 목록 대신 401이 오고 본문은 비어 있습니다(<code>Content-Length: 0</code>). <code>WWW-Authenticate: Basic</code> 헤더는 &quot;아이디와 비밀번호를 HTTP Basic 방식으로 보내라&quot;는 뜻입니다. HTTP Basic은 로그인 화면이나 로그인 API 없이, 요청을 보낼 때마다 아이디와 비밀번호를 <code>Authorization</code> 헤더에 실어 보내는 인증 방식입니다. 한 번 로그인한 뒤로는 발급받은 토큰만 보내는 이 책의 방식(12장)과 달리, 요청할 때마다 비밀번호가 오갑니다. 나머지 헤더는 2.3에서 봅니다.</p>
 <p>같은 주소를 브라우저 주소창에 넣으면 결과가 다릅니다. 브라우저는 HTML을 받겠다는 <code>Accept</code> 헤더를 보냅니다.</p>
 <div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
 2
