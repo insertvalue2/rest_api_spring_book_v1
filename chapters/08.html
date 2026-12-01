@@ -926,6 +926,7 @@ class BoardApiIntegrationTest {
           Cookies = []</code></pre></div></div>
 <p><code>Body</code>에서 실제 응답 전체를 볼 수 있습니다. 확인했으면 <code>countQuery</code>를 예제 7-12대로 되돌리고 테스트가 다시 통과하는지 봅니다.</p>
 <h4>4.3 실패 응답 테스트</h4>
+<p>이 테스트가 지키는 것은 &quot;실패할 때도 5장에서 정한 <code>{status, msg, body}</code> 모양으로 답한다&quot;는 약속입니다. 이 약속은 요청 앞단을 바꿀 때 쉽게 깨집니다. 9장에서 Spring Security를 넣으면 실제로 깨지는데, Postman으로 실패 경우를 하나씩 다시 눌러 보지 않아도 이 테스트가 실패해 바로 알려 줍니다.</p>
 <p>없는 주소와 지원하지 않는 메서드는 글 API가 아니라 6장 예외 처리 클래스가 만드는 응답이므로, 예외 처리 클래스와 같은 패키지에 테스트 클래스를 따로 둡니다. 6장 4.2에서 실패 응답의 <code>Content-Type</code>은 charset 없는 <code>application/json</code>이었으므로 그대로 기대해 봅니다.</p>
 <p><strong>예제 8-4 — 실패 응답 통합 테스트</strong></p>
 <p><strong>이어서:</strong> 예제 8-3</p>

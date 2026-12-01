@@ -817,7 +817,7 @@ public class SecurityConfig {
         <span class="token keyword">return</span> http<span class="token punctuation">.</span><span class="token property">build</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
     <span class="token punctuation">}</span>
 <span class="token punctuation">}</span></code></pre></div></div>
-<p><code>authorizeHttpRequests()</code>는 필터를 넣거나 빼는 설정이 아니라, 3.3의 <code>AuthorizationFilter</code>가 요청을 통과시킬지 정할 때 쓰는 접근 규칙을 적는 설정입니다.<code>anyRequest()</code>는 모든 요청, <code>permitAll()</code>은 인증 여부와 상관없이 허용한다는 뜻입니다. Spring Security를 넣고 모든 주소를 여는 것이 이상해 보이지만, 지금은 로그인도, 요청의 토큰을 확인하는 필터도 없습니다. 인증할 방법이 없는데 주소를 잠그면 아무도 API를 쓸 수 없습니다. 주소별 규칙은 인증 필터를 만드는 13장에서 겁니다.</p>
+<p><code>authorizeHttpRequests()</code>는 필터를 넣거나 빼는 설정이 아니라, 3.3의 <code>AuthorizationFilter</code>가 요청을 통과시킬지 정할 때 쓰는 접근 규칙을 적는 설정입니다. <code>anyRequest()</code>는 모든 요청, <code>permitAll()</code>은 인증 여부와 상관없이 허용한다는 뜻입니다. Spring Security를 넣고 모든 주소를 여는 것이 이상해 보이지만, 지금은 로그인도, 요청의 토큰을 확인하는 필터도 없습니다. 인증할 방법이 없는데 주소를 잠그면 아무도 API를 쓸 수 없습니다. 주소별 규칙은 인증 필터를 만드는 13장에서 겁니다.</p>
 <p>서버를 다시 띄우면 로그의 필터 목록이 달라져 있습니다.</p>
 <p><strong>실행 결과</strong></p>
 <div class="code-wrap" data-kind="output" data-lang="text"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
