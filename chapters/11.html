@@ -675,7 +675,12 @@ org.springframework.web.bind.MethodArgumentNotValidException: Validation failed 
 70
 71
 72
-73</div><pre><code class="language-java" data-code="package com.newtenco.blog.core.handler;
+73
+74
+75
+76
+77
+78</div><pre><code class="language-java" data-code="package com.newtenco.blog.core.handler;
 
 import com.newtenco.blog.core.util.ErrorCode;
 import com.newtenco.blog.core.util.Resp;
@@ -723,17 +728,22 @@ public class GlobalExceptionHandler {
         return Resp.fail(ErrorCode.INVALID_INPUT);
     }
 
-    // Exception: 위에서 잡지 못한 나머지 전부
-    // Spring이 상태 코드를 정해 둔 예외(ErrorResponse: 404, 405, 415)는 그 코드로, 나머지는 500으로 응답한다
+    // Exception: 위에서 잡지 못한 나머지 예외가 모두 여기로 온다
+    // Spring이 던진 예외도 우리가 정한 {status, msg, body} 모양으로 바꿔서 내려준다
     @ExceptionHandler(Exception.class)
     public ResponseEntity&lt;Resp&lt;Resp.ErrorBody&gt;&gt; exUnknown(Exception e) {
+        // ① ErrorResponse: Spring 예외에 붙은 표시(인터페이스). 응답할 상태 코드와 헤더를 알고 있다
+        //    (예: 없는 주소 404, 지원하지 않는 메서드 405, JSON이 아닌 본문 415)
         if (e instanceof ErrorResponse er) {
+            // ② Spring이 정한 상태 코드에 맞는 우리 ErrorCode를 고른다
             ErrorCode errorCode = toErrorCode(er.getStatusCode());
             if (errorCode != null) {
+                // ③ 본문은 우리 Resp 모양, 헤더는 Spring 예외의 것(405의 Allow 등)으로 응답한다
                 ResponseEntity&lt;Resp&lt;Resp.ErrorBody&gt;&gt; response = Resp.fail(errorCode);
                 return new ResponseEntity&lt;&gt;(response.getBody(), er.getHeaders(), response.getStatusCode());
             }
         }
+        // ④ 여기까지 왔다면 예상하지 못한 오류(주로 우리 코드의 버그). 로그를 남기고 500으로 응답한다
         log.error(&quot;예상하지 못한 오류&quot;, e);
         return Resp.fail(ErrorCode.INTERNAL_ERROR);
     }
@@ -795,17 +805,22 @@ public class GlobalExceptionHandler {
         <span class="token keyword">return</span> Resp<span class="token punctuation">.</span><span class="token property">fail</span><span class="token punctuation">(</span>ErrorCode<span class="token punctuation">.</span><span class="token property">INVALID_INPUT</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
     <span class="token punctuation">}</span>
 
-    <span class="token comment">// Exception: 위에서 잡지 못한 나머지 전부</span>
-    <span class="token comment">// Spring이 상태 코드를 정해 둔 예외(ErrorResponse: 404, 405, 415)는 그 코드로, 나머지는 500으로 응답한다</span>
+    <span class="token comment">// Exception: 위에서 잡지 못한 나머지 예외가 모두 여기로 온다</span>
+    <span class="token comment">// Spring이 던진 예외도 우리가 정한 {status, msg, body} 모양으로 바꿔서 내려준다</span>
     <span class="token annotation punctuation">@ExceptionHandler</span><span class="token punctuation">(</span>Exception<span class="token punctuation">.</span><span class="token property">class</span><span class="token punctuation">)</span>
     <span class="token keyword">public</span> ResponseEntity<span class="token operator">&lt;</span>Resp<span class="token operator">&lt;</span>Resp<span class="token punctuation">.</span><span class="token property">ErrorBody</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span> <span class="token function">exUnknown</span><span class="token punctuation">(</span>Exception e<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token comment">// ① ErrorResponse: Spring 예외에 붙은 표시(인터페이스). 응답할 상태 코드와 헤더를 알고 있다</span>
+        <span class="token comment">//    (예: 없는 주소 404, 지원하지 않는 메서드 405, JSON이 아닌 본문 415)</span>
         <span class="token keyword">if</span> <span class="token punctuation">(</span>e <span class="token keyword">instanceof</span> ErrorResponse er<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+            <span class="token comment">// ② Spring이 정한 상태 코드에 맞는 우리 ErrorCode를 고른다</span>
             ErrorCode errorCode <span class="token operator">=</span> toErrorCode<span class="token punctuation">(</span>er<span class="token punctuation">.</span><span class="token property">getStatusCode</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
             <span class="token keyword">if</span> <span class="token punctuation">(</span>errorCode <span class="token operator">!</span><span class="token operator">=</span> <span class="token keyword">null</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+                <span class="token comment">// ③ 본문은 우리 Resp 모양, 헤더는 Spring 예외의 것(405의 Allow 등)으로 응답한다</span>
                 ResponseEntity<span class="token operator">&lt;</span>Resp<span class="token operator">&lt;</span>Resp<span class="token punctuation">.</span><span class="token property">ErrorBody</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span> response <span class="token operator">=</span> Resp<span class="token punctuation">.</span><span class="token property">fail</span><span class="token punctuation">(</span>errorCode<span class="token punctuation">)</span><span class="token punctuation">;</span>
                 <span class="token keyword">return</span> <span class="token keyword">new</span> ResponseEntity<span class="token operator">&lt;</span><span class="token operator">&gt;</span><span class="token punctuation">(</span>response<span class="token punctuation">.</span><span class="token property">getBody</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">,</span> er<span class="token punctuation">.</span><span class="token property">getHeaders</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">,</span> response<span class="token punctuation">.</span><span class="token property">getStatusCode</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
             <span class="token punctuation">}</span>
         <span class="token punctuation">}</span>
+        <span class="token comment">// ④ 여기까지 왔다면 예상하지 못한 오류(주로 우리 코드의 버그). 로그를 남기고 500으로 응답한다</span>
         log<span class="token punctuation">.</span><span class="token property">error</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">예상하지 못한 오류</span><span class="token string">"</span><span class="token punctuation">,</span> e<span class="token punctuation">)</span><span class="token punctuation">;</span>
         <span class="token keyword">return</span> Resp<span class="token punctuation">.</span><span class="token property">fail</span><span class="token punctuation">(</span>ErrorCode<span class="token punctuation">.</span><span class="token property">INTERNAL_ERROR</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
     <span class="token punctuation">}</span>
