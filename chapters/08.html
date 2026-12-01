@@ -291,22 +291,22 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest
-@AutoConfigureMockMvc
+@SpringBootTest        // 테스트 전에 서버를 띄울 때처럼 스프링 컨테이너를 만든다
+@AutoConfigureMockMvc  // 가짜 요청을 보내는 MockMvc를 빈으로 만든다
 class BoardApiIntegrationTest {
 
-    @Autowired
+    @Autowired  // 컨테이너가 만든 MockMvc 빈을 받는다
     private MockMvc mockMvc;
 
-    @Test
+    @Test  // 테스트 하나. JUnit이 이 메서드를 찾아 실행한다
     @DisplayName(&quot;글 목록 0번 쪽은 최신 글 3개와 쪽 정보를 돌려준다&quot;)
     void list_firstPage() throws Exception {
-        mockMvc.perform(get(&quot;/api/boards&quot;))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath(&quot;$.status&quot;).value(200))
+        mockMvc.perform(get(&quot;/api/boards&quot;))                    // GET /api/boards 요청을 보낸다
+                .andExpect(status().isOk())                    // 응답 상태 코드가 200인지
+                .andExpect(jsonPath(&quot;$.status&quot;).value(200))    // JSON의 status 값이 200인지
                 .andExpect(jsonPath(&quot;$.msg&quot;).value(&quot;성공&quot;))
-                .andExpect(jsonPath(&quot;$.body.boards.length()&quot;).value(3))
-                .andExpect(jsonPath(&quot;$.body.boards[0].id&quot;).value(5))
+                .andExpect(jsonPath(&quot;$.body.boards.length()&quot;).value(3)) // boards 배열에 글이 3개인지
+                .andExpect(jsonPath(&quot;$.body.boards[0].id&quot;).value(5))   // 첫 번째 글 id가 5인지(최신 글 먼저)
                 .andExpect(jsonPath(&quot;$.body.boards[1].id&quot;).value(4))
                 .andExpect(jsonPath(&quot;$.body.boards[2].id&quot;).value(3))
                 .andExpect(jsonPath(&quot;$.body.number&quot;).value(0))
@@ -327,22 +327,22 @@ class BoardApiIntegrationTest {
 <span class="token keyword">import static</span> <span class="token namespace">org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath</span><span class="token punctuation">;</span>
 <span class="token keyword">import static</span> <span class="token namespace">org.springframework.test.web.servlet.result.MockMvcResultMatchers.status</span><span class="token punctuation">;</span>
 
-<span class="token annotation punctuation">@SpringBootTest</span>
-<span class="token annotation punctuation">@AutoConfigureMockMvc</span>
+<span class="token annotation punctuation">@SpringBootTest</span>        <span class="token comment">// 테스트 전에 서버를 띄울 때처럼 스프링 컨테이너를 만든다</span>
+<span class="token annotation punctuation">@AutoConfigureMockMvc</span>  <span class="token comment">// 가짜 요청을 보내는 MockMvc를 빈으로 만든다</span>
 <span class="token keyword">class</span> <span class="token class-name">BoardApiIntegrationTest</span> <span class="token punctuation">{</span>
 
-    <span class="token annotation punctuation">@Autowired</span>
+    <span class="token annotation punctuation">@Autowired</span>  <span class="token comment">// 컨테이너가 만든 MockMvc 빈을 받는다</span>
     <span class="token keyword">private</span> MockMvc mockMvc<span class="token punctuation">;</span>
 
-    <span class="token annotation punctuation">@Test</span>
+    <span class="token annotation punctuation">@Test</span>  <span class="token comment">// 테스트 하나. JUnit이 이 메서드를 찾아 실행한다</span>
     <span class="token annotation punctuation">@DisplayName</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">글 목록 0번 쪽은 최신 글 3개와 쪽 정보를 돌려준다</span><span class="token string">"</span><span class="token punctuation">)</span>
     <span class="token keyword">void</span> <span class="token function">list_firstPage</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token keyword">throws</span> Exception <span class="token punctuation">{</span>
-        mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>get<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/api/boards</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
-                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>status<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isOk</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
-                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.status</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token number">200</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+        mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>get<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/api/boards</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span>                    <span class="token comment">// GET /api/boards 요청을 보낸다</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>status<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isOk</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>                    <span class="token comment">// 응답 상태 코드가 200인지</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.status</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token number">200</span><span class="token punctuation">)</span><span class="token punctuation">)</span>    <span class="token comment">// JSON의 status 값이 200인지</span>
                 <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.msg</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">성공</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
-                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.boards.length()</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token number">3</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
-                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.boards[0].id</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token number">5</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.boards.length()</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token number">3</span><span class="token punctuation">)</span><span class="token punctuation">)</span> <span class="token comment">// boards 배열에 글이 3개인지</span>
+                <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.boards[0].id</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token number">5</span><span class="token punctuation">)</span><span class="token punctuation">)</span>   <span class="token comment">// 첫 번째 글 id가 5인지(최신 글 먼저)</span>
                 <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.boards[1].id</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token number">4</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
                 <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.boards[2].id</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token number">3</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
                 <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.body.number</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token number">0</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
