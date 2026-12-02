@@ -664,7 +664,8 @@ Allow: GET, HEAD, POST, PUT, DELETE, OPTIONS, TRACE, PATCH</code></pre></div></d
 86
 87
 88
-89</div><pre><code class="language-java" data-code="package com.newtenco.blog.core.security;
+89
+90</div><pre><code class="language-java" data-code="package com.newtenco.blog.core.security;
 
 import com.newtenco.blog.core.util.JwtUtil;
 import lombok.RequiredArgsConstructor;
@@ -767,11 +768,11 @@ public class SecurityConfig {
 <span class="token keyword">import</span> <span class="token namespace">org.springframework.security.crypto.password.PasswordEncoder</span><span class="token punctuation">;</span>
 <span class="token keyword">import</span> <span class="token namespace">org.springframework.security.web.SecurityFilterChain</span><span class="token punctuation">;</span>
 <span class="token keyword">import</span> <span class="token namespace">org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter</span><span class="token punctuation">;</span>
-<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.cors.CorsConfiguration</span><span class="token punctuation">;</span>
-<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.cors.CorsConfigurationSource</span><span class="token punctuation">;</span>
-<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.cors.UrlBasedCorsConfigurationSource</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.cors.CorsConfiguration</span><span class="token punctuation">;</span> <span class="token comment">// 추가</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.cors.CorsConfigurationSource</span><span class="token punctuation">;</span> <span class="token comment">// 추가</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.cors.UrlBasedCorsConfigurationSource</span><span class="token punctuation">;</span> <span class="token comment">// 추가</span>
 
-<span class="token keyword">import</span> <span class="token namespace">java.util.List</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">java.util.List</span><span class="token punctuation">;</span> <span class="token comment">// 추가</span>
 
 <span class="token annotation punctuation">@RequiredArgsConstructor</span>
 <span class="token annotation punctuation">@Configuration</span>
@@ -786,6 +787,7 @@ public class SecurityConfig {
         <span class="token keyword">return</span> <span class="token keyword">new</span> BCryptPasswordEncoder<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
     <span class="token punctuation">}</span>
 
+    <span class="token comment">// 추가</span>
     <span class="token comment">// 다른 출처의 화면이 이 API를 부를 때 지킬 CORS 규칙</span>
     <span class="token annotation punctuation">@Bean</span>
     <span class="token keyword">public</span> CorsConfigurationSource <span class="token function">corsConfigurationSource</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
@@ -820,7 +822,7 @@ public class SecurityConfig {
     <span class="token annotation punctuation">@Order</span><span class="token punctuation">(</span><span class="token number">2</span><span class="token punctuation">)</span>
     <span class="token keyword">public</span> SecurityFilterChain <span class="token function">filterChain</span><span class="token punctuation">(</span>HttpSecurity http<span class="token punctuation">)</span> <span class="token keyword">throws</span> Exception <span class="token punctuation">{</span>
         <span class="token comment">// CORS 규칙을 체인에 연결한다. 사전 요청은 인증 필터보다 먼저 여기서 답한다</span>
-        http<span class="token punctuation">.</span><span class="token property">cors</span><span class="token punctuation">(</span>cors <span class="token operator">-</span><span class="token operator">&gt;</span> cors<span class="token punctuation">.</span><span class="token property">configurationSource</span><span class="token punctuation">(</span>corsConfigurationSource<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        http<span class="token punctuation">.</span><span class="token property">cors</span><span class="token punctuation">(</span>cors <span class="token operator">-</span><span class="token operator">&gt;</span> cors<span class="token punctuation">.</span><span class="token property">configurationSource</span><span class="token punctuation">(</span>corsConfigurationSource<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span> <span class="token comment">// 추가</span>
         http<span class="token punctuation">.</span><span class="token property">csrf</span><span class="token punctuation">(</span>csrf <span class="token operator">-</span><span class="token operator">&gt;</span> csrf<span class="token punctuation">.</span><span class="token property">disable</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
         http<span class="token punctuation">.</span><span class="token property">formLogin</span><span class="token punctuation">(</span>form <span class="token operator">-</span><span class="token operator">&gt;</span> form<span class="token punctuation">.</span><span class="token property">disable</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
         http<span class="token punctuation">.</span><span class="token property">httpBasic</span><span class="token punctuation">(</span>basic <span class="token operator">-</span><span class="token operator">&gt;</span> basic<span class="token punctuation">.</span><span class="token property">disable</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
@@ -1108,7 +1110,7 @@ Content-Type: application/json;charset=UTF-8
     // ...">    <span class="token comment">// ...</span>
         config<span class="token punctuation">.</span><span class="token property">setAllowedHeaders</span><span class="token punctuation">(</span>List<span class="token punctuation">.</span><span class="token property">of</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">Authorization</span><span class="token string">"</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">Content-Type</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
         <span class="token comment">// 화면의 JavaScript가 읽어도 되는 응답 헤더. 로그인 응답의 토큰(12장)을 읽게 한다</span>
-        config<span class="token punctuation">.</span><span class="token property">setExposedHeaders</span><span class="token punctuation">(</span>List<span class="token punctuation">.</span><span class="token property">of</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">Authorization</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        config<span class="token punctuation">.</span><span class="token property">setExposedHeaders</span><span class="token punctuation">(</span>List<span class="token punctuation">.</span><span class="token property">of</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">Authorization</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span> <span class="token comment">// 추가</span>
     <span class="token operator">/</span><span class="token operator">/</span> <span class="token punctuation">.</span><span class="token punctuation">.</span><span class="token punctuation">.</span></code></pre></div></div>
 <p>서버를 다시 실행하고 같은 로그인 요청을 보냅니다.</p>
 <p><strong>실행 결과</strong></p>
@@ -1322,7 +1324,7 @@ public enum ErrorCode {
     LOGIN_FAILED<span class="token punctuation">(</span>HttpStatus<span class="token punctuation">.</span><span class="token property">UNAUTHORIZED</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">유저네임 또는 비밀번호가 일치하지 않습니다</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">,</span>
     LOGIN_REQUIRED<span class="token punctuation">(</span>HttpStatus<span class="token punctuation">.</span><span class="token property">UNAUTHORIZED</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">로그인이 필요합니다</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">,</span>
     ACCESS_DENIED<span class="token punctuation">(</span>HttpStatus<span class="token punctuation">.</span><span class="token property">FORBIDDEN</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">접근 권한이 없습니다</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">,</span>
-    CORS_REJECTED<span class="token punctuation">(</span>HttpStatus<span class="token punctuation">.</span><span class="token property">FORBIDDEN</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">허용되지 않은 출처의 요청입니다</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">,</span>
+    CORS_REJECTED<span class="token punctuation">(</span>HttpStatus<span class="token punctuation">.</span><span class="token property">FORBIDDEN</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">허용되지 않은 출처의 요청입니다</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token comment">// 추가</span>
     USER_NOT_FOUND<span class="token punctuation">(</span>HttpStatus<span class="token punctuation">.</span><span class="token property">NOT_FOUND</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">회원을 찾을 수 없습니다</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">,</span>
     BOARD_NOT_FOUND<span class="token punctuation">(</span>HttpStatus<span class="token punctuation">.</span><span class="token property">NOT_FOUND</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">게시글을 찾을 수 없습니다</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">,</span>
     INTERNAL_ERROR<span class="token punctuation">(</span>HttpStatus<span class="token punctuation">.</span><span class="token property">INTERNAL_SERVER_ERROR</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">서버에 문제가 생겼습니다. 관리자에게 문의하세요</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
@@ -1478,7 +1480,8 @@ public class RespCorsProcessor extends DefaultCorsProcessor {
 13
 14
 15
-16</div><pre><code class="language-java" data-code="    // ...
+16
+17</div><pre><code class="language-java" data-code="    // ...
     // 다른 출처의 화면이 이 API를 부를 때 지킬 CORS 규칙
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
@@ -1502,6 +1505,7 @@ public class RespCorsProcessor extends DefaultCorsProcessor {
     <span class="token annotation punctuation">@Bean</span>
     <span class="token annotation punctuation">@Order</span><span class="token punctuation">(</span><span class="token number">2</span><span class="token punctuation">)</span>
     <span class="token keyword">public</span> SecurityFilterChain <span class="token function">filterChain</span><span class="token punctuation">(</span>HttpSecurity http<span class="token punctuation">)</span> <span class="token keyword">throws</span> Exception <span class="token punctuation">{</span>
+        <span class="token comment">// 수정</span>
         <span class="token comment">// CORS 규칙을 적용하는 필터. 사전 요청은 인증 필터보다 먼저 여기서 답한다</span>
         <span class="token comment">// http.cors()가 만드는 것과 같은 필터를 직접 만들어, 거절 응답을 쓰는 처리기만 바꿔 끼운다</span>
         CorsFilter corsFilter <span class="token operator">=</span> <span class="token keyword">new</span> CorsFilter<span class="token punctuation">(</span>corsConfigurationSource<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
@@ -1611,7 +1615,8 @@ public class RespCorsProcessor extends DefaultCorsProcessor {
 93
 94
 95
-96</div><pre><code class="language-java" data-code="package com.newtenco.blog.core.security;
+96
+97</div><pre><code class="language-java" data-code="package com.newtenco.blog.core.security;
 
 import com.newtenco.blog.core.util.JwtUtil;
 import lombok.RequiredArgsConstructor;
@@ -1724,7 +1729,7 @@ public class SecurityConfig {
 <span class="token keyword">import</span> <span class="token namespace">org.springframework.web.cors.CorsConfiguration</span><span class="token punctuation">;</span>
 <span class="token keyword">import</span> <span class="token namespace">org.springframework.web.cors.CorsConfigurationSource</span><span class="token punctuation">;</span>
 <span class="token keyword">import</span> <span class="token namespace">org.springframework.web.cors.UrlBasedCorsConfigurationSource</span><span class="token punctuation">;</span>
-<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.filter.CorsFilter</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.web.filter.CorsFilter</span><span class="token punctuation">;</span> <span class="token comment">// 추가</span>
 
 <span class="token keyword">import</span> <span class="token namespace">java.util.List</span><span class="token punctuation">;</span>
 
@@ -1734,7 +1739,7 @@ public class SecurityConfig {
 
     <span class="token keyword">private</span> <span class="token keyword">final</span> JwtUtil jwtUtil<span class="token punctuation">;</span>
     <span class="token keyword">private</span> <span class="token keyword">final</span> SecurityErrorHandler securityErrorHandler<span class="token punctuation">;</span>
-    <span class="token keyword">private</span> <span class="token keyword">final</span> RespCorsProcessor respCorsProcessor<span class="token punctuation">;</span>
+    <span class="token keyword">private</span> <span class="token keyword">final</span> RespCorsProcessor respCorsProcessor<span class="token punctuation">;</span> <span class="token comment">// 추가</span>
 
     <span class="token comment">// 비밀번호 암호화 객체. 회원가입(10장)과 로그인(12장)에서 주입받아 쓴다</span>
     <span class="token annotation punctuation">@Bean</span>
@@ -1744,7 +1749,7 @@ public class SecurityConfig {
 
     <span class="token comment">// 다른 출처의 화면이 이 API를 부를 때 지킬 CORS 규칙</span>
     <span class="token comment">// 빈으로 등록하지 않는다. 이 타입의 빈이 있으면 Spring Security가 모든 체인에 기본 CorsFilter를 따로 넣는다</span>
-    <span class="token keyword">private</span> CorsConfigurationSource <span class="token function">corsConfigurationSource</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+    <span class="token keyword">private</span> CorsConfigurationSource <span class="token function">corsConfigurationSource</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token punctuation">{</span> <span class="token comment">// 수정</span>
         CorsConfiguration config <span class="token operator">=</span> <span class="token keyword">new</span> CorsConfiguration<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
         <span class="token comment">// 응답을 읽어도 되는 출처. 스킴·호스트·포트까지 정확히, 끝에 / 없이 적는다</span>
         config<span class="token punctuation">.</span><span class="token property">setAllowedOrigins</span><span class="token punctuation">(</span>List<span class="token punctuation">.</span><span class="token property">of</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">http://localhost:5173</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
@@ -1753,7 +1758,7 @@ public class SecurityConfig {
         <span class="token comment">// 본 요청에 실을 수 있는 헤더</span>
         config<span class="token punctuation">.</span><span class="token property">setAllowedHeaders</span><span class="token punctuation">(</span>List<span class="token punctuation">.</span><span class="token property">of</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">Authorization</span><span class="token string">"</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">Content-Type</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
         <span class="token comment">// 화면의 JavaScript가 읽어도 되는 응답 헤더. 로그인 응답의 토큰(12장)을 읽게 한다</span>
-        config<span class="token punctuation">.</span><span class="token property">setExposedHeaders</span><span class="token punctuation">(</span>List<span class="token punctuation">.</span><span class="token property">of</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">Authorization</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        config<span class="token punctuation">.</span><span class="token property">setExposedHeaders</span><span class="token punctuation">(</span>List<span class="token punctuation">.</span><span class="token property">of</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">Authorization</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span> <span class="token comment">// 추가</span>
 
         <span class="token comment">// 모든 주소에 같은 규칙을 쓴다</span>
         UrlBasedCorsConfigurationSource source <span class="token operator">=</span> <span class="token keyword">new</span> UrlBasedCorsConfigurationSource<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
@@ -1777,6 +1782,7 @@ public class SecurityConfig {
     <span class="token annotation punctuation">@Bean</span>
     <span class="token annotation punctuation">@Order</span><span class="token punctuation">(</span><span class="token number">2</span><span class="token punctuation">)</span>
     <span class="token keyword">public</span> SecurityFilterChain <span class="token function">filterChain</span><span class="token punctuation">(</span>HttpSecurity http<span class="token punctuation">)</span> <span class="token keyword">throws</span> Exception <span class="token punctuation">{</span>
+        <span class="token comment">// 수정</span>
         <span class="token comment">// CORS 규칙을 적용하는 필터. 사전 요청은 인증 필터보다 먼저 여기서 답한다</span>
         <span class="token comment">// http.cors()가 만드는 것과 같은 필터를 직접 만들어, 거절 응답을 쓰는 처리기만 바꿔 끼운다</span>
         CorsFilter corsFilter <span class="token operator">=</span> <span class="token keyword">new</span> CorsFilter<span class="token punctuation">(</span>corsConfigurationSource<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
