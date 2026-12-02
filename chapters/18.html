@@ -775,7 +775,14 @@ Hibernate:
 55
 56
 57
-58</div><pre><code class="language-java" data-code="package com.newtenco.blog.core.util;
+58
+59
+60
+61
+62
+63
+64
+65</div><pre><code class="language-java" data-code="package com.newtenco.blog.core.util;
 
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
@@ -809,15 +816,22 @@ public class JwtUtil {
 
     // 로그인한 회원의 액세스 토큰을 만든다. 페이로드는 누구나 읽을 수 있으므로 비밀번호·이메일은 넣지 않는다
     public String create(User user) {
+        // 발급 시각과 만료 시각을 같은 시각에서 계산하려고 지금 시각을 한 번만 구한다
         Instant now = Instant.now();
         String jwt = JWT.create()
+                // sub(토큰의 주인): 유저네임
                 .withSubject(user.getUsername())
+                // 직접 정한 클레임: 회원 번호, 유저네임, 역할 이름 목록
                 .withClaim(&quot;id&quot;, user.getId())
                 .withClaim(&quot;username&quot;, user.getUsername())
                 .withClaim(&quot;roles&quot;, user.roleList().stream().map(Role::name).toList())
+                // iat(발급 시각)
                 .withIssuedAt(now)
+                // exp(만료 시각): 발급 시각에 설정의 유효 시간을 더한 값
                 .withExpiresAt(now.plus(accessTokenExpiration))
+                // 헤더와 페이로드를 인코딩하고 algorithm으로 서명을 붙여 토큰 문자열을 만든다
                 .sign(algorithm);
+        // 앞에 &quot;Bearer &quot;를 붙여 돌려준다. 클라이언트는 받은 값을 그대로 Authorization 헤더에 넣는다
         return TOKEN_PREFIX + jwt;
     }
 
@@ -866,15 +880,22 @@ public class JwtUtil {
 
     <span class="token comment">// 로그인한 회원의 액세스 토큰을 만든다. 페이로드는 누구나 읽을 수 있으므로 비밀번호·이메일은 넣지 않는다</span>
     <span class="token keyword">public</span> String <span class="token function">create</span><span class="token punctuation">(</span>User user<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token comment">// 발급 시각과 만료 시각을 같은 시각에서 계산하려고 지금 시각을 한 번만 구한다</span>
         Instant now <span class="token operator">=</span> Instant<span class="token punctuation">.</span><span class="token property">now</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
         String jwt <span class="token operator">=</span> JWT<span class="token punctuation">.</span><span class="token property">create</span><span class="token punctuation">(</span><span class="token punctuation">)</span>
+                <span class="token comment">// sub(토큰의 주인): 유저네임</span>
                 <span class="token punctuation">.</span><span class="token property">withSubject</span><span class="token punctuation">(</span>user<span class="token punctuation">.</span><span class="token property">getUsername</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token comment">// 직접 정한 클레임: 회원 번호, 유저네임, 역할 이름 목록</span>
                 <span class="token punctuation">.</span><span class="token property">withClaim</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">id</span><span class="token string">"</span><span class="token punctuation">,</span> user<span class="token punctuation">.</span><span class="token property">getId</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
                 <span class="token punctuation">.</span><span class="token property">withClaim</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">username</span><span class="token string">"</span><span class="token punctuation">,</span> user<span class="token punctuation">.</span><span class="token property">getUsername</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
                 <span class="token punctuation">.</span><span class="token property">withClaim</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">roles</span><span class="token string">"</span><span class="token punctuation">,</span> user<span class="token punctuation">.</span><span class="token property">roleList</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">stream</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">map</span><span class="token punctuation">(</span>Role<span class="token punctuation">:</span><span class="token punctuation">:</span>name<span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">toList</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token comment">// iat(발급 시각)</span>
                 <span class="token punctuation">.</span><span class="token property">withIssuedAt</span><span class="token punctuation">(</span>now<span class="token punctuation">)</span>
+                <span class="token comment">// exp(만료 시각): 발급 시각에 설정의 유효 시간을 더한 값</span>
                 <span class="token punctuation">.</span><span class="token property">withExpiresAt</span><span class="token punctuation">(</span>now<span class="token punctuation">.</span><span class="token property">plus</span><span class="token punctuation">(</span>accessTokenExpiration<span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token comment">// 헤더와 페이로드를 인코딩하고 algorithm으로 서명을 붙여 토큰 문자열을 만든다</span>
                 <span class="token punctuation">.</span><span class="token property">sign</span><span class="token punctuation">(</span>algorithm<span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token comment">// 앞에 "Bearer "를 붙여 돌려준다. 클라이언트는 받은 값을 그대로 Authorization 헤더에 넣는다</span>
         <span class="token keyword">return</span> TOKEN_PREFIX <span class="token operator">+</span> jwt<span class="token punctuation">;</span>
     <span class="token punctuation">}</span>
 
@@ -957,11 +978,14 @@ public record LoginUser(Integer id, String username, List&lt;Role&gt; roles) {
 <div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span><div class="code-tools"><span class="copy-result" aria-live="polite"></span><button type="button" class="small copy">복사</button></div></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
 2
 3
-4</div><pre><code class="language-java" data-code="                LoginUser loginUser = jwtUtil.verify(header.substring(JwtUtil.TOKEN_PREFIX.length()));
-                // 인증을 마친 Authentication(누구인지, 비밀번호 자리, 권한 목록)
+4
+5</div><pre><code class="language-java" data-code="                LoginUser loginUser = jwtUtil.verify(header.substring(JwtUtil.TOKEN_PREFIX.length()));
+                // 인증을 마친 Authentication을 만든다. 차례로 principal(누구인지), credentials(비밀번호 자리), authorities(권한 목록)
+                // 토큰으로 이미 확인했으므로 비밀번호 자리는 null이고, 권한은 토큰의 역할로 만든 목록이다
                 Authentication authentication =
                         UsernamePasswordAuthenticationToken.authenticated(loginUser, null, loginUser.authorities());">                LoginUser loginUser <span class="token operator">=</span> jwtUtil<span class="token punctuation">.</span><span class="token property">verify</span><span class="token punctuation">(</span>header<span class="token punctuation">.</span><span class="token property">substring</span><span class="token punctuation">(</span>JwtUtil<span class="token punctuation">.</span><span class="token property">TOKEN_PREFIX</span><span class="token punctuation">.</span><span class="token property">length</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
-                <span class="token comment">// 인증을 마친 Authentication(누구인지, 비밀번호 자리, 권한 목록)</span>
+                <span class="token comment">// 인증을 마친 Authentication을 만든다. 차례로 principal(누구인지), credentials(비밀번호 자리), authorities(권한 목록)</span>
+                <span class="token comment">// 토큰으로 이미 확인했으므로 비밀번호 자리는 null이고, 권한은 토큰의 역할로 만든 목록이다</span>
                 Authentication authentication <span class="token operator">=</span>
                         UsernamePasswordAuthenticationToken<span class="token punctuation">.</span><span class="token property">authenticated</span><span class="token punctuation">(</span>loginUser<span class="token punctuation">,</span> <span class="token keyword">null</span><span class="token punctuation">,</span> loginUser<span class="token punctuation">.</span><span class="token property">authorities</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span></code></pre></div></div>
 <h3>4. 관리자 주소 지키기</h3>
