@@ -21,7 +21,9 @@ public record LoginUser(Integer id, String username) {
 <span class="token comment">// 토큰으로 확인한 로그인 회원. 인증 필터가 SecurityContextHolder에 넣고, Controller가 @AuthenticationPrincipal로 꺼낸다</span>
 <span class="token keyword">public</span> <span class="token keyword">record</span> <span class="token class-name">LoginUser</span><span class="token punctuation">(</span>Integer id<span class="token punctuation">,</span> String username<span class="token punctuation">)</span> <span class="token punctuation">{</span>
 <span class="token punctuation">}</span></code></pre></div></div>
-<p><code>User</code> 엔티티를 쓰지 않은 데에는 이유가 있습니다. 10장에서 <code>User</code>의 빌더 생성자에는 <code>id</code>를 넣지 않기로 했으므로 토큰의 번호로 <code>User</code>를 만들 수 없고, 데이터베이스를 조회하지 않고 만든 <code>User</code>는 이메일·비밀번호가 비어 있어 진짜 회원 엔티티처럼 보이기만 합니다. <code>LoginUser</code>는 &quot;토큰이 알려 준 것&quot;만 담는다는 뜻이 이름과 구성 요소에 그대로 드러납니다.</p>
+<p><code>User</code> 엔티티가 이미 있는데 따로 만드는 이유는, 둘이 담는 것이 다르기 때문입니다. <code>User</code>는 데이터베이스에서 읽어 온 회원이고, <code>LoginUser</code>는 토큰이 알려 준 것입니다. 토큰을 쓰면 요청마다 회원을 조회하지 않고도 누가 보냈는지 알 수 있는데, 여기서 <code>User</code>를 쓰려면 그 조회를 다시 하거나 토큰의 두 값만으로 <code>User</code>를 만들어야 합니다. 조회하지 않고 만든 <code>User</code>는 이메일과 비밀번호가 비어 있어 진짜 회원 엔티티처럼 보이기만 하고, 10장에서 빌더 생성자에 <code>id</code>를 넣지 않기로 했으므로 만들 방법도 없습니다.</p>
+<p>record로 만든 것은 토큰에서 꺼낸 값이 요청이 끝날 때까지 바뀌면 안 되기 때문입니다. record의 구성 요소는 한 번 정해지면 바꿀 수 없습니다. 패키지는 <code>user</code>가 아니라 <code>core.security</code>입니다. <code>LoginUser</code>를 만드는 것은 <code>JwtUtil</code>이고 넣어 두는 것은 인증 필터여서, 회원 기능이 아니라 인증 과정에 속합니다.</p>
+<p>이메일처럼 토큰에 없는 회원 정보가 필요하면 <code>LoginUser</code>의 번호로 데이터베이스를 조회합니다. 4절의 내 정보 보기가 그렇게 합니다.</p>
 <h4>1.3 verify()</h4>
 <p>java-jwt에서 토큰을 확인할 때는 <code>JWT.require()</code>에 알고리즘을 넘겨 검증기를 만들고, <code>verify()</code>에 토큰 문자열을 넘깁니다.</p>
 <div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1</div><pre><code class="language-java" data-code="DecodedJWT decoded = JWT.require(algorithm).build().verify(토큰);">DecodedJWT decoded <span class="token operator">=</span> JWT<span class="token punctuation">.</span><span class="token property">require</span><span class="token punctuation">(</span>algorithm<span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">build</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">verify</span><span class="token punctuation">(</span>토큰<span class="token punctuation">)</span><span class="token punctuation">;</span></code></pre></div></div>
@@ -80,7 +82,15 @@ public record LoginUser(Integer id, String username) {
 49
 50
 51
-52</div><pre><code class="language-java" data-code="package com.newtenco.blog.core.util;
+52
+53
+54
+55
+56
+57
+58
+59
+60</div><pre><code class="language-java" data-code="package com.newtenco.blog.core.util;
 
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
@@ -112,14 +122,21 @@ public class JwtUtil {
 
     // 로그인한 회원의 액세스 토큰을 만든다. 페이로드는 누구나 읽을 수 있으므로 비밀번호·이메일은 넣지 않는다
     public String create(User user) {
+        // 발급 시각과 만료 시각을 같은 시각에서 계산하려고 지금 시각을 한 번만 구한다
         Instant now = Instant.now();
         String jwt = JWT.create()
+                // sub(토큰의 주인): 유저네임
                 .withSubject(user.getUsername())
+                // 직접 정한 클레임: 회원 번호와 유저네임
                 .withClaim(&quot;id&quot;, user.getId())
                 .withClaim(&quot;username&quot;, user.getUsername())
+                // iat(발급 시각)
                 .withIssuedAt(now)
+                // exp(만료 시각): 발급 시각에 설정의 유효 시간을 더한 값
                 .withExpiresAt(now.plus(accessTokenExpiration))
+                // 헤더와 페이로드를 인코딩하고 algorithm으로 서명을 붙여 토큰 문자열을 만든다
                 .sign(algorithm);
+        // 앞에 &quot;Bearer &quot;를 붙여 돌려준다. 클라이언트는 받은 값을 그대로 Authorization 헤더에 넣는다
         return TOKEN_PREFIX + jwt;
     }
 
@@ -135,8 +152,8 @@ public class JwtUtil {
 
 <span class="token keyword">import</span> <span class="token namespace">com.auth0.jwt.JWT</span><span class="token punctuation">;</span>
 <span class="token keyword">import</span> <span class="token namespace">com.auth0.jwt.algorithms.Algorithm</span><span class="token punctuation">;</span>
-<span class="token keyword">import</span> <span class="token namespace">com.auth0.jwt.interfaces.DecodedJWT</span><span class="token punctuation">;</span>
-<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.security.LoginUser</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">com.auth0.jwt.interfaces.DecodedJWT</span><span class="token punctuation">;</span> <span class="token comment">// 추가</span>
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.security.LoginUser</span><span class="token punctuation">;</span> <span class="token comment">// 추가</span>
 <span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.user.User</span><span class="token punctuation">;</span>
 <span class="token keyword">import</span> <span class="token namespace">org.springframework.beans.factory.annotation.Value</span><span class="token punctuation">;</span>
 <span class="token keyword">import</span> <span class="token namespace">org.springframework.stereotype.Component</span><span class="token punctuation">;</span>
@@ -163,17 +180,25 @@ public class JwtUtil {
 
     <span class="token comment">// 로그인한 회원의 액세스 토큰을 만든다. 페이로드는 누구나 읽을 수 있으므로 비밀번호·이메일은 넣지 않는다</span>
     <span class="token keyword">public</span> String <span class="token function">create</span><span class="token punctuation">(</span>User user<span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token comment">// 발급 시각과 만료 시각을 같은 시각에서 계산하려고 지금 시각을 한 번만 구한다</span>
         Instant now <span class="token operator">=</span> Instant<span class="token punctuation">.</span><span class="token property">now</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
         String jwt <span class="token operator">=</span> JWT<span class="token punctuation">.</span><span class="token property">create</span><span class="token punctuation">(</span><span class="token punctuation">)</span>
+                <span class="token comment">// sub(토큰의 주인): 유저네임</span>
                 <span class="token punctuation">.</span><span class="token property">withSubject</span><span class="token punctuation">(</span>user<span class="token punctuation">.</span><span class="token property">getUsername</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token comment">// 직접 정한 클레임: 회원 번호와 유저네임</span>
                 <span class="token punctuation">.</span><span class="token property">withClaim</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">id</span><span class="token string">"</span><span class="token punctuation">,</span> user<span class="token punctuation">.</span><span class="token property">getId</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
                 <span class="token punctuation">.</span><span class="token property">withClaim</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">username</span><span class="token string">"</span><span class="token punctuation">,</span> user<span class="token punctuation">.</span><span class="token property">getUsername</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token comment">// iat(발급 시각)</span>
                 <span class="token punctuation">.</span><span class="token property">withIssuedAt</span><span class="token punctuation">(</span>now<span class="token punctuation">)</span>
+                <span class="token comment">// exp(만료 시각): 발급 시각에 설정의 유효 시간을 더한 값</span>
                 <span class="token punctuation">.</span><span class="token property">withExpiresAt</span><span class="token punctuation">(</span>now<span class="token punctuation">.</span><span class="token property">plus</span><span class="token punctuation">(</span>accessTokenExpiration<span class="token punctuation">)</span><span class="token punctuation">)</span>
+                <span class="token comment">// 헤더와 페이로드를 인코딩하고 algorithm으로 서명을 붙여 토큰 문자열을 만든다</span>
                 <span class="token punctuation">.</span><span class="token property">sign</span><span class="token punctuation">(</span>algorithm<span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token comment">// 앞에 "Bearer "를 붙여 돌려준다. 클라이언트는 받은 값을 그대로 Authorization 헤더에 넣는다</span>
         <span class="token keyword">return</span> TOKEN_PREFIX <span class="token operator">+</span> jwt<span class="token punctuation">;</span>
     <span class="token punctuation">}</span>
 
+    <span class="token comment">// 추가</span>
     <span class="token comment">// 받은 토큰("Bearer "를 뗀 것)의 서명과 만료 시각을 create()와 같은 algorithm으로 확인한다</span>
     <span class="token comment">// 확인에 실패하면 JWTVerificationException 계열 예외를 그대로 던진다. 실패를 어떻게 다룰지는 부른 쪽이 정한다</span>
     <span class="token keyword">public</span> LoginUser <span class="token function">verify</span><span class="token punctuation">(</span>String jwt<span class="token punctuation">)</span> <span class="token punctuation">{</span>
@@ -230,7 +255,10 @@ ghost -&gt; LoginUser[id=999, username=ghost]</code></pre></div></div>
 <p><code>verify()</code>는 예외를 잡지 않고 그대로 던집니다. 확인에 실패했을 때 요청을 어떻게 다룰지는 부른 쪽이 정할 일이기 때문입니다. 2.3에서 필터가 그 결정을 합니다.</p>
 <h3>2. 인증 필터</h3>
 <h4>2.1 OncePerRequestFilter</h4>
-<p>필터는 <code>OncePerRequestFilter</code>를 상속해 만듭니다. 요청 하나가 서버 안에서 오류 처리(<code>/error</code>)처럼 다른 경로로 다시 보내지면 같은 필터를 다시 지날 수 있는데, 이 클래스를 상속하면 요청 하나에 한 번만 실행됩니다. 구현할 메서드는 <code>doFilterInternal()</code> 하나입니다.</p>
+<p>1절에서 토큰 확인은 Controller가 아니라 필터 체인 안에서 하기로 했습니다. 이제 그 일을 맡을 필터를 직접 만듭니다.</p>
+<p>필터 클래스는 Spring이 제공하는 <code>OncePerRequestFilter</code>를 상속해 만듭니다. 이름 그대로 요청 하나에 한 번만 실행되는 필터입니다.</p>
+<p>이런 클래스가 따로 있는 이유는 요청 하나가 필터 체인을 두 번 지나는 경우가 있기 때문입니다. 예를 들어 요청을 처리하다 오류가 나면, 서버는 그 요청을 오류 응답을 만드는 주소 <code>/error</code>로 서버 안에서 한 번 더 보냅니다. 클라이언트는 요청을 한 번만 보냈지만 서버 안에서는 필터 체인을 다시 지나는 것입니다. 평범한 필터라면 이때 토큰을 한 번 더 확인하게 됩니다. <code>OncePerRequestFilter</code>를 상속한 필터는 이미 지나간 요청이면 건너뛰므로 토큰 확인이 한 번으로 끝납니다.</p>
+<p>상속하고 나면 구현할 메서드는 <code>doFilterInternal()</code> 하나입니다. 요청이 이 필터에 닿으면 Spring이 이 메서드를 부르므로, 토큰을 확인하는 코드는 여기에 씁니다.</p>
 <p><strong>예제 13-3 — 토큰을 확인하는 인증 필터</strong></p>
 <p><strong>이어서:</strong> 예제 13-2</p>
 <p><strong>파일명:</strong> <code>src/main/java/com/newtenco/blog/core/security/JwtAuthenticationFilter.java</code></p>
@@ -275,7 +303,9 @@ ghost -&gt; LoginUser[id=999, username=ghost]</code></pre></div></div>
 39
 40
 41
-42</div><pre><code class="language-java" data-code="package com.newtenco.blog.core.security;
+42
+43
+44</div><pre><code class="language-java" data-code="package com.newtenco.blog.core.security;
 
 import com.auth0.jwt.exceptions.JWTVerificationException;
 import com.newtenco.blog.core.util.JwtUtil;
@@ -306,9 +336,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         if (header != null &amp;&amp; header.startsWith(JwtUtil.TOKEN_PREFIX)) {
             try {
                 LoginUser loginUser = jwtUtil.verify(header.substring(JwtUtil.TOKEN_PREFIX.length()));
-                // 인증을 마친 Authentication(누구인지, 비밀번호 자리, 권한 목록)
+                // 인증을 마친 Authentication을 만든다. 차례로 principal(누구인지), credentials(비밀번호 자리), authorities(권한 목록)
+                // 토큰으로 이미 확인했으므로 비밀번호 자리는 null이고, 권한은 아직 없어 빈 목록이다
                 Authentication authentication =
                         UsernamePasswordAuthenticationToken.authenticated(loginUser, null, List.of());
+                // 만든 인증 정보를 SecurityContextHolder에 넣는다. 뒤의 주소 규칙과 Controller가 여기에서 꺼낸다
                 SecurityContextHolder.getContext().setAuthentication(authentication);
             } catch (JWTVerificationException e) {
                 // 위조·만료·형식 오류 토큰은 인증 정보를 넣지 않고 넘긴다. 익명 요청으로 처리된다
@@ -347,9 +379,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         <span class="token keyword">if</span> <span class="token punctuation">(</span>header <span class="token operator">!</span><span class="token operator">=</span> <span class="token keyword">null</span> <span class="token operator">&amp;</span><span class="token operator">&amp;</span> header<span class="token punctuation">.</span><span class="token property">startsWith</span><span class="token punctuation">(</span>JwtUtil<span class="token punctuation">.</span><span class="token property">TOKEN_PREFIX</span><span class="token punctuation">)</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
             <span class="token keyword">try</span> <span class="token punctuation">{</span>
                 LoginUser loginUser <span class="token operator">=</span> jwtUtil<span class="token punctuation">.</span><span class="token property">verify</span><span class="token punctuation">(</span>header<span class="token punctuation">.</span><span class="token property">substring</span><span class="token punctuation">(</span>JwtUtil<span class="token punctuation">.</span><span class="token property">TOKEN_PREFIX</span><span class="token punctuation">.</span><span class="token property">length</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
-                <span class="token comment">// 인증을 마친 Authentication(누구인지, 비밀번호 자리, 권한 목록)</span>
+                <span class="token comment">// 인증을 마친 Authentication을 만든다. 차례로 principal(누구인지), credentials(비밀번호 자리), authorities(권한 목록)</span>
+                <span class="token comment">// 토큰으로 이미 확인했으므로 비밀번호 자리는 null이고, 권한은 아직 없어 빈 목록이다</span>
                 Authentication authentication <span class="token operator">=</span>
                         UsernamePasswordAuthenticationToken<span class="token punctuation">.</span><span class="token property">authenticated</span><span class="token punctuation">(</span>loginUser<span class="token punctuation">,</span> <span class="token keyword">null</span><span class="token punctuation">,</span> List<span class="token punctuation">.</span><span class="token property">of</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+                <span class="token comment">// 만든 인증 정보를 SecurityContextHolder에 넣는다. 뒤의 주소 규칙과 Controller가 여기에서 꺼낸다</span>
                 SecurityContextHolder<span class="token punctuation">.</span><span class="token property">getContext</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">setAuthentication</span><span class="token punctuation">(</span>authentication<span class="token punctuation">)</span><span class="token punctuation">;</span>
             <span class="token punctuation">}</span> <span class="token keyword">catch</span> <span class="token punctuation">(</span>JWTVerificationException e<span class="token punctuation">)</span> <span class="token punctuation">{</span>
                 <span class="token comment">// 위조·만료·형식 오류 토큰은 인증 정보를 넣지 않고 넘긴다. 익명 요청으로 처리된다</span>
@@ -366,7 +400,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 </ol>
 <p>이름은 <code>JwtAuthenticationFilter</code>로 지었습니다. 이 필터가 하는 일은 &quot;누구인가&quot;를 알아내는 인증이고, &quot;들어가도 되는가&quot;를 정하는 인가는 4절의 주소 규칙이 합니다(9장 1절).</p>
 <h4>2.2 SecurityContextHolder</h4>
-<p>Spring Security는 지금 요청을 보낸 사람의 정보를 <code>SecurityContextHolder</code>에 둡니다. 필터는 확인을 마친 회원을 여기에 넣고, 뒤의 <code>AuthorizationFilter</code>와 Controller는 여기에서 꺼냅니다.</p>
+<p>인증 필터는 토큰을 확인해 이 요청을 보낸 사람이 1번 회원 ssar라는 것을 알아냅니다. 하지만 이 정보를 실제로 쓰는 곳은 인증 필터가 아닙니다. 요청은 인증 필터를 지난 뒤 두 곳을 더 거치는데, 두 곳 모두 요청을 보낸 사람이 누구인지 알아야 일을 할 수 있습니다.</p>
+<ul>
+<li>주소 규칙을 검사하는 필터: 로그인한 회원만 부를 수 있는 주소인지 보고 요청을 통과시킬지 막을지 정합니다(4절).</li>
+<li>Controller: 새 글의 작성자를 누구로 기록할지, 누구의 정보를 돌려줄지 정합니다.</li>
+</ul>
+<p>문제는 인증 필터가 알아낸 것을 그 두 곳에 건넬 방법이 마땅치 않다는 점입니다. <code>doFilterInternal()</code>은 돌려주는 값이 없고, <code>filterChain.doFilter(request, response)</code>로 요청과 응답만 다음 필터에 넘깁니다. Controller 메서드를 필터가 직접 부르는 것도 아니어서 매개변수로 넘길 수도 없습니다.</p>
+<p>그래서 Spring Security는 &quot;지금 요청을 보낸 사람&quot;을 적어 두는 자리를 하나 정해 두었습니다. 그것이 <code>SecurityContextHolder</code>입니다. 앞에서 확인한 쪽이 여기에 넣어 두면, 뒤에서 필요한 쪽이 여기에서 꺼냅니다. 예제 13-3에서 <code>verify()</code> 바로 아래, <code>Authentication</code>을 만들어 <code>setAuthentication()</code>에 넘기는 부분이 넣는 코드입니다. 꺼내는 쪽은 주소 규칙을 검사하는 <code>AuthorizationFilter</code>와 Controller입니다. 둘 다 Spring Security가 대신 꺼내 주므로 우리가 꺼내는 코드를 쓸 일은 거의 없습니다.</p>
 <figure class="book-figure" id="fig-13-1"><div class="figure-scroll"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 380" role="img" aria-label="SecurityContextHolder에 담기는 것. SecurityContextHolder 안에 SecurityContext가, 그 안에 Authentication이 있다. Authentication의 principal은 LoginUser(1, ssar), credentials는 null, authorities는 빈 목록이다. JwtAuthenticationFilter가 setAuthentication으로 넣고, AuthorizationFilter가 인증 여부를 보고, Controller가 @AuthenticationPrincipal로 principal을 꺼낸다. 값은 스레드마다 따로 보관되고 요청이 끝나면 비워진다">
   <defs>
     <marker id="fig-13-1-arrow13a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto">
@@ -594,8 +634,8 @@ public class SecurityConfig {
     }
 }"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.core.security</span><span class="token punctuation">;</span>
 
-<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.util.JwtUtil</span><span class="token punctuation">;</span>
-<span class="token keyword">import</span> <span class="token namespace">lombok.RequiredArgsConstructor</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.util.JwtUtil</span><span class="token punctuation">;</span> <span class="token comment">// 추가</span>
+<span class="token keyword">import</span> <span class="token namespace">lombok.RequiredArgsConstructor</span><span class="token punctuation">;</span> <span class="token comment">// 추가</span>
 <span class="token keyword">import</span> <span class="token namespace">org.springframework.context.annotation.Bean</span><span class="token punctuation">;</span>
 <span class="token keyword">import</span> <span class="token namespace">org.springframework.context.annotation.Configuration</span><span class="token punctuation">;</span>
 <span class="token keyword">import</span> <span class="token namespace">org.springframework.context.annotation.Profile</span><span class="token punctuation">;</span>
@@ -604,13 +644,13 @@ public class SecurityConfig {
 <span class="token keyword">import</span> <span class="token namespace">org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder</span><span class="token punctuation">;</span>
 <span class="token keyword">import</span> <span class="token namespace">org.springframework.security.crypto.password.PasswordEncoder</span><span class="token punctuation">;</span>
 <span class="token keyword">import</span> <span class="token namespace">org.springframework.security.web.SecurityFilterChain</span><span class="token punctuation">;</span>
-<span class="token keyword">import</span> <span class="token namespace">org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter</span><span class="token punctuation">;</span> <span class="token comment">// 추가</span>
 
-<span class="token annotation punctuation">@RequiredArgsConstructor</span>
+<span class="token annotation punctuation">@RequiredArgsConstructor</span> <span class="token comment">// 추가</span>
 <span class="token annotation punctuation">@Configuration</span>
 <span class="token keyword">public</span> <span class="token keyword">class</span> <span class="token class-name">SecurityConfig</span> <span class="token punctuation">{</span>
 
-    <span class="token keyword">private</span> <span class="token keyword">final</span> JwtUtil jwtUtil<span class="token punctuation">;</span>
+    <span class="token keyword">private</span> <span class="token keyword">final</span> JwtUtil jwtUtil<span class="token punctuation">;</span> <span class="token comment">// 추가</span>
 
     <span class="token comment">// 비밀번호 암호화 객체. 회원가입(10장)과 로그인(12장)에서 주입받아 쓴다</span>
     <span class="token annotation punctuation">@Bean</span>
@@ -638,7 +678,7 @@ public class SecurityConfig {
         http<span class="token punctuation">.</span><span class="token property">formLogin</span><span class="token punctuation">(</span>form <span class="token operator">-</span><span class="token operator">&gt;</span> form<span class="token punctuation">.</span><span class="token property">disable</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
         http<span class="token punctuation">.</span><span class="token property">httpBasic</span><span class="token punctuation">(</span>basic <span class="token operator">-</span><span class="token operator">&gt;</span> basic<span class="token punctuation">.</span><span class="token property">disable</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
         <span class="token comment">// 토큰을 확인하는 필터. 빈으로 등록하지 않고 여기서 만들어 이 체인에만 넣는다</span>
-        http<span class="token punctuation">.</span><span class="token property">addFilterBefore</span><span class="token punctuation">(</span><span class="token keyword">new</span> JwtAuthenticationFilter<span class="token punctuation">(</span>jwtUtil<span class="token punctuation">)</span><span class="token punctuation">,</span> UsernamePasswordAuthenticationFilter<span class="token punctuation">.</span><span class="token property">class</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        http<span class="token punctuation">.</span><span class="token property">addFilterBefore</span><span class="token punctuation">(</span><span class="token keyword">new</span> JwtAuthenticationFilter<span class="token punctuation">(</span>jwtUtil<span class="token punctuation">)</span><span class="token punctuation">,</span> UsernamePasswordAuthenticationFilter<span class="token punctuation">.</span><span class="token property">class</span><span class="token punctuation">)</span><span class="token punctuation">;</span> <span class="token comment">// 추가</span>
         http<span class="token punctuation">.</span><span class="token property">authorizeHttpRequests</span><span class="token punctuation">(</span>auth <span class="token operator">-</span><span class="token operator">&gt;</span> auth<span class="token punctuation">.</span><span class="token property">anyRequest</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">permitAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
         <span class="token keyword">return</span> http<span class="token punctuation">.</span><span class="token property">build</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
     <span class="token punctuation">}</span>
@@ -777,7 +817,7 @@ public enum ErrorCode {
     MEDIA_TYPE_NOT_SUPPORTED<span class="token punctuation">(</span>HttpStatus<span class="token punctuation">.</span><span class="token property">UNSUPPORTED_MEDIA_TYPE</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">지원하지 않는 본문 형식입니다</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">,</span>
     USERNAME_DUPLICATE<span class="token punctuation">(</span>HttpStatus<span class="token punctuation">.</span><span class="token property">BAD_REQUEST</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">이미 사용 중인 유저네임입니다</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">,</span>
     LOGIN_FAILED<span class="token punctuation">(</span>HttpStatus<span class="token punctuation">.</span><span class="token property">UNAUTHORIZED</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">유저네임 또는 비밀번호가 일치하지 않습니다</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">,</span>
-    USER_NOT_FOUND<span class="token punctuation">(</span>HttpStatus<span class="token punctuation">.</span><span class="token property">NOT_FOUND</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">회원을 찾을 수 없습니다</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">,</span>
+    USER_NOT_FOUND<span class="token punctuation">(</span>HttpStatus<span class="token punctuation">.</span><span class="token property">NOT_FOUND</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">회원을 찾을 수 없습니다</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token comment">// 추가</span>
     BOARD_NOT_FOUND<span class="token punctuation">(</span>HttpStatus<span class="token punctuation">.</span><span class="token property">NOT_FOUND</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">게시글을 찾을 수 없습니다</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">,</span>
     INTERNAL_ERROR<span class="token punctuation">(</span>HttpStatus<span class="token punctuation">.</span><span class="token property">INTERNAL_SERVER_ERROR</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">서버에 문제가 생겼습니다. 관리자에게 문의하세요</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
 
@@ -837,7 +877,8 @@ public enum ErrorCode {
 48
 49
 50
-51</div><pre><code class="language-java" data-code="package com.newtenco.blog.user;
+51
+52</div><pre><code class="language-java" data-code="package com.newtenco.blog.user;
 
 import com.newtenco.blog.core.handler.ApiException;
 import com.newtenco.blog.core.util.ErrorCode;
@@ -927,6 +968,7 @@ public class UserService {
         <span class="token keyword">return</span> <span class="token keyword">new</span> UserResponse<span class="token punctuation">.</span><span class="token property">LoginDTO</span><span class="token punctuation">(</span>accessToken<span class="token punctuation">,</span> <span class="token keyword">new</span> UserResponse<span class="token punctuation">.</span><span class="token property">UserDTO</span><span class="token punctuation">(</span>user<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
     <span class="token punctuation">}</span>
 
+    <span class="token comment">// 추가</span>
     <span class="token keyword">public</span> UserResponse<span class="token punctuation">.</span><span class="token property">UserDTO</span> <span class="token function">내정보</span><span class="token punctuation">(</span>Integer id<span class="token punctuation">)</span> <span class="token punctuation">{</span>
         User user <span class="token operator">=</span> userRepository<span class="token punctuation">.</span><span class="token property">findById</span><span class="token punctuation">(</span>id<span class="token punctuation">)</span>
                 <span class="token punctuation">.</span><span class="token property">orElseThrow</span><span class="token punctuation">(</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token operator">-</span><span class="token operator">&gt;</span> <span class="token keyword">new</span> ApiException<span class="token punctuation">(</span>ErrorCode<span class="token punctuation">.</span><span class="token property">USER_NOT_FOUND</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
@@ -986,7 +1028,8 @@ public class UserService {
 43
 44
 45
-46</div><pre><code class="language-java" data-code="package com.newtenco.blog.user;
+46
+47</div><pre><code class="language-java" data-code="package com.newtenco.blog.user;
 
 import com.newtenco.blog.core.security.LoginUser;
 import com.newtenco.blog.core.util.JwtUtil;
@@ -1033,14 +1076,14 @@ public class UserController {
     }
 }"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.user</span><span class="token punctuation">;</span>
 
-<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.security.LoginUser</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.security.LoginUser</span><span class="token punctuation">;</span> <span class="token comment">// 추가</span>
 <span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.util.JwtUtil</span><span class="token punctuation">;</span>
 <span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.util.Resp</span><span class="token punctuation">;</span>
 <span class="token keyword">import</span> <span class="token namespace">jakarta.validation.Valid</span><span class="token punctuation">;</span>
 <span class="token keyword">import</span> <span class="token namespace">lombok.RequiredArgsConstructor</span><span class="token punctuation">;</span>
 <span class="token keyword">import</span> <span class="token namespace">org.springframework.http.HttpHeaders</span><span class="token punctuation">;</span>
 <span class="token keyword">import</span> <span class="token namespace">org.springframework.http.ResponseEntity</span><span class="token punctuation">;</span>
-<span class="token keyword">import</span> <span class="token namespace">org.springframework.security.core.annotation.AuthenticationPrincipal</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.security.core.annotation.AuthenticationPrincipal</span><span class="token punctuation">;</span> <span class="token comment">// 추가</span>
 <span class="token keyword">import</span> <span class="token namespace">org.springframework.web.bind.annotation.GetMapping</span><span class="token punctuation">;</span>
 <span class="token keyword">import</span> <span class="token namespace">org.springframework.web.bind.annotation.PostMapping</span><span class="token punctuation">;</span>
 <span class="token keyword">import</span> <span class="token namespace">org.springframework.web.bind.annotation.RequestBody</span><span class="token punctuation">;</span>
@@ -1066,6 +1109,7 @@ public class UserController {
         <span class="token keyword">return</span> Resp<span class="token punctuation">.</span><span class="token property">ok</span><span class="token punctuation">(</span>loginDTO<span class="token punctuation">.</span><span class="token property">user</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">,</span> headers<span class="token punctuation">)</span><span class="token punctuation">;</span>
     <span class="token punctuation">}</span>
 
+    <span class="token comment">// 추가</span>
     <span class="token comment">// 누구의 정보인지는 주소가 아니라 토큰으로 정한다</span>
     <span class="token annotation punctuation">@GetMapping</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/api/users/me</span><span class="token string">"</span><span class="token punctuation">)</span>
     <span class="token keyword">public</span> ResponseEntity<span class="token operator">&lt;</span>Resp<span class="token operator">&lt;</span>UserResponse<span class="token punctuation">.</span><span class="token property">UserDTO</span><span class="token operator">&gt;</span><span class="token operator">&gt;</span> <span class="token function">me</span><span class="token punctuation">(</span><span class="token annotation punctuation">@AuthenticationPrincipal</span> LoginUser loginUser<span class="token punctuation">)</span> <span class="token punctuation">{</span>
@@ -1077,7 +1121,22 @@ public class UserController {
         <span class="token keyword">return</span> Resp<span class="token punctuation">.</span><span class="token property">ok</span><span class="token punctuation">(</span>userService<span class="token punctuation">.</span><span class="token property">유저네임중복체크</span><span class="token punctuation">(</span>username<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
     <span class="token punctuation">}</span>
 <span class="token punctuation">}</span></code></pre></div></div>
-<p><code>내정보()</code>는 조회만 하므로 클래스의 <code>readOnly = true</code>가 그대로 적용됩니다. 응답 DTO는 로그인 응답과 같은 <code>UserResponse.UserDTO</code>를 씁니다. 서버를 다시 실행하고, 먼저 <code>POST /login</code>으로 토큰을 받은 다음 그 값을 <code>Authorization</code> 헤더에 넣어 요청합니다.</p>
+<p><code>내정보()</code>는 조회만 하므로 클래스의 <code>readOnly = true</code>가 그대로 적용됩니다. 응답 DTO는 로그인 응답과 같은 <code>UserResponse.UserDTO</code>를 씁니다.</p>
+<p>서버를 다시 실행하고, 먼저 <code>ssar</code>로 로그인해 토큰을 받습니다.</p>
+<div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
+2
+3
+4
+5</div><pre><code class="language-http" data-code="POST /login HTTP/1.1
+Host: localhost:8080
+Content-Type: application/json
+
+{&quot;username&quot;:&quot;ssar&quot;,&quot;password&quot;:&quot;1234&quot;}"><span class="token function">POST</span> <span class="token namespace">/login</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
+<span class="token property">Host</span><span class="token operator">:</span> localhost:8080
+<span class="token property">Content-Type</span><span class="token operator">:</span> application/json
+
+<span class="token punctuation">{</span><span class="token property">"username"</span><span class="token punctuation">:</span><span class="token string">"ssar"</span><span class="token punctuation">,</span><span class="token property">"password"</span><span class="token punctuation">:</span><span class="token string">"1234"</span><span class="token punctuation">}</span></code></pre></div></div>
+<p>토큰은 응답 본문이 아니라 응답 헤더 <code>Authorization</code>에 들어 있습니다(12장 4.2). <code>Bearer </code>로 시작하는 그 값을 통째로 복사해, 다음 요청의 <code>Authorization</code> 헤더에 그대로 넣습니다.</p>
 <div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
 2
 3</div><pre><code class="language-http" data-code="GET /api/users/me HTTP/1.1
@@ -1349,7 +1408,7 @@ public class SecurityConfig {
 <span class="token keyword">import</span> <span class="token namespace">org.springframework.context.annotation.Configuration</span><span class="token punctuation">;</span>
 <span class="token keyword">import</span> <span class="token namespace">org.springframework.context.annotation.Profile</span><span class="token punctuation">;</span>
 <span class="token keyword">import</span> <span class="token namespace">org.springframework.core.annotation.Order</span><span class="token punctuation">;</span>
-<span class="token keyword">import</span> <span class="token namespace">org.springframework.http.HttpMethod</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.http.HttpMethod</span><span class="token punctuation">;</span> <span class="token comment">// 추가</span>
 <span class="token keyword">import</span> <span class="token namespace">org.springframework.security.config.annotation.web.builders.HttpSecurity</span><span class="token punctuation">;</span>
 <span class="token keyword">import</span> <span class="token namespace">org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder</span><span class="token punctuation">;</span>
 <span class="token keyword">import</span> <span class="token namespace">org.springframework.security.crypto.password.PasswordEncoder</span><span class="token punctuation">;</span>
@@ -1390,7 +1449,7 @@ public class SecurityConfig {
         <span class="token comment">// 토큰을 확인하는 필터. 빈으로 등록하지 않고 여기서 만들어 이 체인에만 넣는다</span>
         http<span class="token punctuation">.</span><span class="token property">addFilterBefore</span><span class="token punctuation">(</span><span class="token keyword">new</span> JwtAuthenticationFilter<span class="token punctuation">(</span>jwtUtil<span class="token punctuation">)</span><span class="token punctuation">,</span> UsernamePasswordAuthenticationFilter<span class="token punctuation">.</span><span class="token property">class</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
         <span class="token comment">// 주소 규칙. 위에서부터 비교해 처음 맞는 규칙 하나만 적용한다</span>
-        http<span class="token punctuation">.</span><span class="token property">authorizeHttpRequests</span><span class="token punctuation">(</span>auth <span class="token operator">-</span><span class="token operator">&gt;</span> auth
+        http<span class="token punctuation">.</span><span class="token property">authorizeHttpRequests</span><span class="token punctuation">(</span>auth <span class="token operator">-</span><span class="token operator">&gt;</span> auth <span class="token comment">// 수정</span>
                 <span class="token punctuation">.</span><span class="token property">requestMatchers</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/join</span><span class="token string">"</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">/login</span><span class="token string">"</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">/check-username</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">permitAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span>
                 <span class="token punctuation">.</span><span class="token property">requestMatchers</span><span class="token punctuation">(</span>HttpMethod<span class="token punctuation">.</span><span class="token property">GET</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">/api/boards/**</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">permitAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span>
                 <span class="token punctuation">.</span><span class="token property">requestMatchers</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/api/**</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">authenticated</span><span class="token punctuation">(</span><span class="token punctuation">)</span>
@@ -1483,25 +1542,175 @@ Securing GET /error</code></pre></div></div>
 7
 8
 9
-10</div><pre><code class="language-java" data-code="import org.springframework.security.config.http.SessionCreationPolicy;
-// ...
+10
+11
+12
+13
+14
+15
+16
+17
+18
+19
+20
+21
+22
+23
+24
+25
+26
+27
+28
+29
+30
+31
+32
+33
+34
+35
+36
+37
+38
+39
+40
+41
+42
+43
+44
+45
+46
+47
+48
+49
+50
+51
+52
+53
+54
+55
+56
+57
+58
+59
+60</div><pre><code class="language-java" data-code="package com.newtenco.blog.core.security;
+
+import com.newtenco.blog.core.util.JwtUtil;
+import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Configuration;
+import org.springframework.context.annotation.Profile;
+import org.springframework.core.annotation.Order;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.config.http.SessionCreationPolicy;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+
+@RequiredArgsConstructor
+@Configuration
+public class SecurityConfig {
+
+    private final JwtUtil jwtUtil;
+
+    // 비밀번호 암호화 객체. 회원가입(10장)과 로그인(12장)에서 주입받아 쓴다
+    @Bean
+    public PasswordEncoder passwordEncoder() {
+        return new BCryptPasswordEncoder();
+    }
+
+    // H2 콘솔 전용 체인. dev 설정으로 실행할 때만 등록된다
+    @Bean
+    @Order(1)
+    @Profile(&quot;dev&quot;)
+    public SecurityFilterChain h2ConsoleFilterChain(HttpSecurity http) throws Exception {
+        http.securityMatcher(&quot;/h2-console/**&quot;);
+        http.csrf(csrf -&gt; csrf.disable());
+        http.headers(headers -&gt; headers.frameOptions(frame -&gt; frame.sameOrigin()));
+        http.authorizeHttpRequests(auth -&gt; auth.anyRequest().permitAll());
+        return http.build();
+    }
+
+    // 나머지 모든 요청을 맡는 체인
+    @Bean
+    @Order(2)
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         http.csrf(csrf -&gt; csrf.disable());
         http.formLogin(form -&gt; form.disable());
         http.httpBasic(basic -&gt; basic.disable());
         // 세션을 만들지도, 세션에서 인증 정보를 읽지도 않는다
         http.sessionManagement(session -&gt; session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
-        // ...
-    }"><span class="token keyword">import</span> <span class="token namespace">org.springframework.security.config.http.SessionCreationPolicy</span><span class="token punctuation">;</span>
-<span class="token comment">// ...</span>
+        // 토큰을 확인하는 필터. 빈으로 등록하지 않고 여기서 만들어 이 체인에만 넣는다
+        http.addFilterBefore(new JwtAuthenticationFilter(jwtUtil), UsernamePasswordAuthenticationFilter.class);
+        // 주소 규칙. 위에서부터 비교해 처음 맞는 규칙 하나만 적용한다
+        http.authorizeHttpRequests(auth -&gt; auth
+                .requestMatchers(&quot;/join&quot;, &quot;/login&quot;, &quot;/check-username&quot;).permitAll()
+                .requestMatchers(HttpMethod.GET, &quot;/api/boards/**&quot;).permitAll()
+                .requestMatchers(&quot;/api/**&quot;).authenticated()
+                .anyRequest().permitAll());
+        return http.build();
+    }
+}"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.core.security</span><span class="token punctuation">;</span>
+
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.util.JwtUtil</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">lombok.RequiredArgsConstructor</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.context.annotation.Bean</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.context.annotation.Configuration</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.context.annotation.Profile</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.core.annotation.Order</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.http.HttpMethod</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.security.config.annotation.web.builders.HttpSecurity</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.security.config.http.SessionCreationPolicy</span><span class="token punctuation">;</span> <span class="token comment">// 추가</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.security.crypto.password.PasswordEncoder</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.security.web.SecurityFilterChain</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter</span><span class="token punctuation">;</span>
+
+<span class="token annotation punctuation">@RequiredArgsConstructor</span>
+<span class="token annotation punctuation">@Configuration</span>
+<span class="token keyword">public</span> <span class="token keyword">class</span> <span class="token class-name">SecurityConfig</span> <span class="token punctuation">{</span>
+
+    <span class="token keyword">private</span> <span class="token keyword">final</span> JwtUtil jwtUtil<span class="token punctuation">;</span>
+
+    <span class="token comment">// 비밀번호 암호화 객체. 회원가입(10장)과 로그인(12장)에서 주입받아 쓴다</span>
+    <span class="token annotation punctuation">@Bean</span>
+    <span class="token keyword">public</span> PasswordEncoder <span class="token function">passwordEncoder</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token punctuation">{</span>
+        <span class="token keyword">return</span> <span class="token keyword">new</span> BCryptPasswordEncoder<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// H2 콘솔 전용 체인. dev 설정으로 실행할 때만 등록된다</span>
+    <span class="token annotation punctuation">@Bean</span>
+    <span class="token annotation punctuation">@Order</span><span class="token punctuation">(</span><span class="token number">1</span><span class="token punctuation">)</span>
+    <span class="token annotation punctuation">@Profile</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">dev</span><span class="token string">"</span><span class="token punctuation">)</span>
+    <span class="token keyword">public</span> SecurityFilterChain <span class="token function">h2ConsoleFilterChain</span><span class="token punctuation">(</span>HttpSecurity http<span class="token punctuation">)</span> <span class="token keyword">throws</span> Exception <span class="token punctuation">{</span>
+        http<span class="token punctuation">.</span><span class="token property">securityMatcher</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/h2-console/**</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        http<span class="token punctuation">.</span><span class="token property">csrf</span><span class="token punctuation">(</span>csrf <span class="token operator">-</span><span class="token operator">&gt;</span> csrf<span class="token punctuation">.</span><span class="token property">disable</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        http<span class="token punctuation">.</span><span class="token property">headers</span><span class="token punctuation">(</span>headers <span class="token operator">-</span><span class="token operator">&gt;</span> headers<span class="token punctuation">.</span><span class="token property">frameOptions</span><span class="token punctuation">(</span>frame <span class="token operator">-</span><span class="token operator">&gt;</span> frame<span class="token punctuation">.</span><span class="token property">sameOrigin</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        http<span class="token punctuation">.</span><span class="token property">authorizeHttpRequests</span><span class="token punctuation">(</span>auth <span class="token operator">-</span><span class="token operator">&gt;</span> auth<span class="token punctuation">.</span><span class="token property">anyRequest</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">permitAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token keyword">return</span> http<span class="token punctuation">.</span><span class="token property">build</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+
+    <span class="token comment">// 나머지 모든 요청을 맡는 체인</span>
+    <span class="token annotation punctuation">@Bean</span>
+    <span class="token annotation punctuation">@Order</span><span class="token punctuation">(</span><span class="token number">2</span><span class="token punctuation">)</span>
     <span class="token keyword">public</span> SecurityFilterChain <span class="token function">filterChain</span><span class="token punctuation">(</span>HttpSecurity http<span class="token punctuation">)</span> <span class="token keyword">throws</span> Exception <span class="token punctuation">{</span>
         http<span class="token punctuation">.</span><span class="token property">csrf</span><span class="token punctuation">(</span>csrf <span class="token operator">-</span><span class="token operator">&gt;</span> csrf<span class="token punctuation">.</span><span class="token property">disable</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
         http<span class="token punctuation">.</span><span class="token property">formLogin</span><span class="token punctuation">(</span>form <span class="token operator">-</span><span class="token operator">&gt;</span> form<span class="token punctuation">.</span><span class="token property">disable</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
         http<span class="token punctuation">.</span><span class="token property">httpBasic</span><span class="token punctuation">(</span>basic <span class="token operator">-</span><span class="token operator">&gt;</span> basic<span class="token punctuation">.</span><span class="token property">disable</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
         <span class="token comment">// 세션을 만들지도, 세션에서 인증 정보를 읽지도 않는다</span>
-        http<span class="token punctuation">.</span><span class="token property">sessionManagement</span><span class="token punctuation">(</span>session <span class="token operator">-</span><span class="token operator">&gt;</span> session<span class="token punctuation">.</span><span class="token property">sessionCreationPolicy</span><span class="token punctuation">(</span>SessionCreationPolicy<span class="token punctuation">.</span><span class="token property">STATELESS</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
-        <span class="token comment">// ...</span>
-    <span class="token punctuation">}</span></code></pre></div></div>
+        http<span class="token punctuation">.</span><span class="token property">sessionManagement</span><span class="token punctuation">(</span>session <span class="token operator">-</span><span class="token operator">&gt;</span> session<span class="token punctuation">.</span><span class="token property">sessionCreationPolicy</span><span class="token punctuation">(</span>SessionCreationPolicy<span class="token punctuation">.</span><span class="token property">STATELESS</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span> <span class="token comment">// 추가</span>
+        <span class="token comment">// 토큰을 확인하는 필터. 빈으로 등록하지 않고 여기서 만들어 이 체인에만 넣는다</span>
+        http<span class="token punctuation">.</span><span class="token property">addFilterBefore</span><span class="token punctuation">(</span><span class="token keyword">new</span> JwtAuthenticationFilter<span class="token punctuation">(</span>jwtUtil<span class="token punctuation">)</span><span class="token punctuation">,</span> UsernamePasswordAuthenticationFilter<span class="token punctuation">.</span><span class="token property">class</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token comment">// 주소 규칙. 위에서부터 비교해 처음 맞는 규칙 하나만 적용한다</span>
+        http<span class="token punctuation">.</span><span class="token property">authorizeHttpRequests</span><span class="token punctuation">(</span>auth <span class="token operator">-</span><span class="token operator">&gt;</span> auth
+                <span class="token punctuation">.</span><span class="token property">requestMatchers</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/join</span><span class="token string">"</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">/login</span><span class="token string">"</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">/check-username</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">permitAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">requestMatchers</span><span class="token punctuation">(</span>HttpMethod<span class="token punctuation">.</span><span class="token property">GET</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">/api/boards/**</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">permitAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">requestMatchers</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/api/**</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">authenticated</span><span class="token punctuation">(</span><span class="token punctuation">)</span>
+                <span class="token punctuation">.</span><span class="token property">anyRequest</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">permitAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+        <span class="token keyword">return</span> http<span class="token punctuation">.</span><span class="token property">build</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+    <span class="token punctuation">}</span>
+<span class="token punctuation">}</span></code></pre></div></div>
 <p><code>SessionCreationPolicy</code>에서 고를 수 있는 값은 다음과 같습니다.</p>
 <table>
 <thead>
@@ -1653,8 +1862,8 @@ public enum ErrorCode {
     MEDIA_TYPE_NOT_SUPPORTED<span class="token punctuation">(</span>HttpStatus<span class="token punctuation">.</span><span class="token property">UNSUPPORTED_MEDIA_TYPE</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">지원하지 않는 본문 형식입니다</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">,</span>
     USERNAME_DUPLICATE<span class="token punctuation">(</span>HttpStatus<span class="token punctuation">.</span><span class="token property">BAD_REQUEST</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">이미 사용 중인 유저네임입니다</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">,</span>
     LOGIN_FAILED<span class="token punctuation">(</span>HttpStatus<span class="token punctuation">.</span><span class="token property">UNAUTHORIZED</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">유저네임 또는 비밀번호가 일치하지 않습니다</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">,</span>
-    LOGIN_REQUIRED<span class="token punctuation">(</span>HttpStatus<span class="token punctuation">.</span><span class="token property">UNAUTHORIZED</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">로그인이 필요합니다</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">,</span>
-    ACCESS_DENIED<span class="token punctuation">(</span>HttpStatus<span class="token punctuation">.</span><span class="token property">FORBIDDEN</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">접근 권한이 없습니다</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">,</span>
+    LOGIN_REQUIRED<span class="token punctuation">(</span>HttpStatus<span class="token punctuation">.</span><span class="token property">UNAUTHORIZED</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">로그인이 필요합니다</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token comment">// 추가</span>
+    ACCESS_DENIED<span class="token punctuation">(</span>HttpStatus<span class="token punctuation">.</span><span class="token property">FORBIDDEN</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">접근 권한이 없습니다</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">,</span> <span class="token comment">// 추가</span>
     USER_NOT_FOUND<span class="token punctuation">(</span>HttpStatus<span class="token punctuation">.</span><span class="token property">NOT_FOUND</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">회원을 찾을 수 없습니다</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">,</span>
     BOARD_NOT_FOUND<span class="token punctuation">(</span>HttpStatus<span class="token punctuation">.</span><span class="token property">NOT_FOUND</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">게시글을 찾을 수 없습니다</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">,</span>
     INTERNAL_ERROR<span class="token punctuation">(</span>HttpStatus<span class="token punctuation">.</span><span class="token property">INTERNAL_SERVER_ERROR</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">서버에 문제가 생겼습니다. 관리자에게 문의하세요</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
@@ -1714,7 +1923,8 @@ public enum ErrorCode {
 43
 44
 45
-46</div><pre><code class="language-java" data-code="package com.newtenco.blog.core.util;
+46
+47</div><pre><code class="language-java" data-code="package com.newtenco.blog.core.util;
 
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
@@ -1791,6 +2001,7 @@ public record Resp&lt;T&gt;(Integer status, String msg, T body) {
                 <span class="token punctuation">.</span><span class="token property">body</span><span class="token punctuation">(</span><span class="token keyword">new</span> Resp<span class="token operator">&lt;</span><span class="token operator">&gt;</span><span class="token punctuation">(</span>errorCode<span class="token punctuation">.</span><span class="token property">getStatus</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">,</span> errorCode<span class="token punctuation">.</span><span class="token property">getMessage</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">,</span> body<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
     <span class="token punctuation">}</span>
 
+    <span class="token comment">// 추가</span>
     <span class="token comment">// ResponseEntity를 돌려줄 수 없는 곳(필터 단계)에서 쓰는 실패 본문. fail()과 모양이 같다</span>
     <span class="token keyword">public</span> <span class="token keyword">static</span> Resp<span class="token operator">&lt;</span>ErrorBody<span class="token operator">&gt;</span> <span class="token function">failBody</span><span class="token punctuation">(</span>ErrorCode errorCode<span class="token punctuation">)</span> <span class="token punctuation">{</span>
         ErrorBody body <span class="token operator">=</span> <span class="token keyword">new</span> ErrorBody<span class="token punctuation">(</span>errorCode<span class="token punctuation">.</span><span class="token property">name</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">,</span> List<span class="token punctuation">.</span><span class="token property">of</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
@@ -2121,7 +2332,7 @@ public class SecurityConfig {
 <span class="token keyword">public</span> <span class="token keyword">class</span> <span class="token class-name">SecurityConfig</span> <span class="token punctuation">{</span>
 
     <span class="token keyword">private</span> <span class="token keyword">final</span> JwtUtil jwtUtil<span class="token punctuation">;</span>
-    <span class="token keyword">private</span> <span class="token keyword">final</span> SecurityErrorHandler securityErrorHandler<span class="token punctuation">;</span>
+    <span class="token keyword">private</span> <span class="token keyword">final</span> SecurityErrorHandler securityErrorHandler<span class="token punctuation">;</span> <span class="token comment">// 추가</span>
 
     <span class="token comment">// 비밀번호 암호화 객체. 회원가입(10장)과 로그인(12장)에서 주입받아 쓴다</span>
     <span class="token annotation punctuation">@Bean</span>
@@ -2153,7 +2364,7 @@ public class SecurityConfig {
         <span class="token comment">// 토큰을 확인하는 필터. 빈으로 등록하지 않고 여기서 만들어 이 체인에만 넣는다</span>
         http<span class="token punctuation">.</span><span class="token property">addFilterBefore</span><span class="token punctuation">(</span><span class="token keyword">new</span> JwtAuthenticationFilter<span class="token punctuation">(</span>jwtUtil<span class="token punctuation">)</span><span class="token punctuation">,</span> UsernamePasswordAuthenticationFilter<span class="token punctuation">.</span><span class="token property">class</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
         <span class="token comment">// 필터 단계에서 막힌 요청도 Resp 모양으로 응답한다. 인증 정보가 없으면 401, 있으면 403</span>
-        http<span class="token punctuation">.</span><span class="token property">exceptionHandling</span><span class="token punctuation">(</span>ex <span class="token operator">-</span><span class="token operator">&gt;</span> ex
+        http<span class="token punctuation">.</span><span class="token property">exceptionHandling</span><span class="token punctuation">(</span>ex <span class="token operator">-</span><span class="token operator">&gt;</span> ex <span class="token comment">// 추가</span>
                 <span class="token punctuation">.</span><span class="token property">authenticationEntryPoint</span><span class="token punctuation">(</span>securityErrorHandler<span class="token punctuation">)</span>
                 <span class="token punctuation">.</span><span class="token property">accessDeniedHandler</span><span class="token punctuation">(</span>securityErrorHandler<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
         <span class="token comment">// 주소 규칙. 위에서부터 비교해 처음 맞는 규칙 하나만 적용한다</span>
@@ -2161,7 +2372,7 @@ public class SecurityConfig {
                 <span class="token punctuation">.</span><span class="token property">requestMatchers</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/join</span><span class="token string">"</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">/login</span><span class="token string">"</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">/check-username</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">permitAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span>
                 <span class="token punctuation">.</span><span class="token property">requestMatchers</span><span class="token punctuation">(</span>HttpMethod<span class="token punctuation">.</span><span class="token property">GET</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">/api/boards/**</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">permitAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span>
                 <span class="token punctuation">.</span><span class="token property">requestMatchers</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/api/**</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">authenticated</span><span class="token punctuation">(</span><span class="token punctuation">)</span>
-                <span class="token punctuation">.</span><span class="token property">anyRequest</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">denyAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
+                <span class="token punctuation">.</span><span class="token property">anyRequest</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">denyAll</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span> <span class="token comment">// 수정</span>
         <span class="token keyword">return</span> http<span class="token punctuation">.</span><span class="token property">build</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
     <span class="token punctuation">}</span>
 <span class="token punctuation">}</span></code></pre></div></div>
@@ -2507,7 +2718,8 @@ java.lang.AssertionError: Status expected:&lt;404&gt; but was:&lt;401&gt;</code>
 87
 88
 89
-90</div><pre><code class="language-java" data-code="package com.newtenco.blog.core.handler;
+90
+91</div><pre><code class="language-java" data-code="package com.newtenco.blog.core.handler;
 
 import com.newtenco.blog.core.util.JwtUtil;
 import org.junit.jupiter.api.DisplayName;
@@ -2598,7 +2810,7 @@ class ErrorResponseIntegrationTest {
     }
 }"><span class="token keyword">package</span> <span class="token namespace">com.newtenco.blog.core.handler</span><span class="token punctuation">;</span>
 
-<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.util.JwtUtil</span><span class="token punctuation">;</span>
+<span class="token keyword">import</span> <span class="token namespace">com.newtenco.blog.core.util.JwtUtil</span><span class="token punctuation">;</span> <span class="token comment">// 추가</span>
 <span class="token keyword">import</span> <span class="token namespace">org.junit.jupiter.api.DisplayName</span><span class="token punctuation">;</span>
 <span class="token keyword">import</span> <span class="token namespace">org.junit.jupiter.api.Test</span><span class="token punctuation">;</span>
 <span class="token keyword">import</span> <span class="token namespace">org.springframework.beans.factory.annotation.Autowired</span><span class="token punctuation">;</span>
@@ -2622,6 +2834,7 @@ class ErrorResponseIntegrationTest {
     <span class="token annotation punctuation">@Autowired</span>
     <span class="token keyword">private</span> MockMvc mockMvc<span class="token punctuation">;</span>
 
+    <span class="token comment">// 추가</span>
     <span class="token comment">// ssar로 로그인해 응답 헤더의 토큰("Bearer ..."까지)을 꺼낸다</span>
     <span class="token keyword">private</span> String <span class="token function">loginToken</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token keyword">throws</span> Exception <span class="token punctuation">{</span>
         <span class="token keyword">return</span> mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>post<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/login</span><span class="token string">"</span><span class="token punctuation">)</span>
@@ -2633,9 +2846,9 @@ class ErrorResponseIntegrationTest {
     <span class="token punctuation">}</span>
 
     <span class="token annotation punctuation">@Test</span>
-    <span class="token annotation punctuation">@DisplayName</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">로그인한 회원이 없는 주소를 부르면 404 API_NOT_FOUND이다</span><span class="token string">"</span><span class="token punctuation">)</span>
+    <span class="token annotation punctuation">@DisplayName</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">로그인한 회원이 없는 주소를 부르면 404 API_NOT_FOUND이다</span><span class="token string">"</span><span class="token punctuation">)</span> <span class="token comment">// 수정</span>
     <span class="token keyword">void</span> <span class="token function">apiNotFound</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token keyword">throws</span> Exception <span class="token punctuation">{</span>
-        mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>get<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/api/hello</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">header</span><span class="token punctuation">(</span>JwtUtil<span class="token punctuation">.</span><span class="token property">HEADER</span><span class="token punctuation">,</span> loginToken<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+        mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>get<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/api/hello</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">header</span><span class="token punctuation">(</span>JwtUtil<span class="token punctuation">.</span><span class="token property">HEADER</span><span class="token punctuation">,</span> loginToken<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">)</span> <span class="token comment">// 수정</span>
                 <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>status<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isNotFound</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
                 <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>content<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">contentTypeCompatibleWith</span><span class="token punctuation">(</span>MediaType<span class="token punctuation">.</span><span class="token property">APPLICATION_JSON</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
                 <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.status</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token number">404</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
@@ -2645,9 +2858,9 @@ class ErrorResponseIntegrationTest {
     <span class="token punctuation">}</span>
 
     <span class="token annotation punctuation">@Test</span>
-    <span class="token annotation punctuation">@DisplayName</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">로그인한 회원이 지원하지 않는 메서드를 부르면 405 METHOD_NOT_ALLOWED이고 Allow 헤더가 붙는다</span><span class="token string">"</span><span class="token punctuation">)</span>
+    <span class="token annotation punctuation">@DisplayName</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">로그인한 회원이 지원하지 않는 메서드를 부르면 405 METHOD_NOT_ALLOWED이고 Allow 헤더가 붙는다</span><span class="token string">"</span><span class="token punctuation">)</span> <span class="token comment">// 수정</span>
     <span class="token keyword">void</span> <span class="token function">methodNotAllowed</span><span class="token punctuation">(</span><span class="token punctuation">)</span> <span class="token keyword">throws</span> Exception <span class="token punctuation">{</span>
-        mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>put<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/api/boards</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">header</span><span class="token punctuation">(</span>JwtUtil<span class="token punctuation">.</span><span class="token property">HEADER</span><span class="token punctuation">,</span> loginToken<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
+        mockMvc<span class="token punctuation">.</span><span class="token property">perform</span><span class="token punctuation">(</span>put<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">/api/boards</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">header</span><span class="token punctuation">(</span>JwtUtil<span class="token punctuation">.</span><span class="token property">HEADER</span><span class="token punctuation">,</span> loginToken<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">)</span> <span class="token comment">// 수정</span>
                 <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>status<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">isMethodNotAllowed</span><span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
                 <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>header<span class="token punctuation">(</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">string</span><span class="token punctuation">(</span><span class="token string">"</span><span class="token string">Allow</span><span class="token string">"</span><span class="token punctuation">,</span> <span class="token string">"</span><span class="token string">GET</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
                 <span class="token punctuation">.</span><span class="token property">andExpect</span><span class="token punctuation">(</span>jsonPath<span class="token punctuation">(</span><span class="token string">"</span><span class="token string">$.status</span><span class="token string">"</span><span class="token punctuation">)</span><span class="token punctuation">.</span><span class="token property">value</span><span class="token punctuation">(</span><span class="token number">405</span><span class="token punctuation">)</span><span class="token punctuation">)</span>
