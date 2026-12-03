@@ -726,7 +726,7 @@ Content-Type: application/json
 </tr>
 </tbody>
 </table>
-<p><code>Content-Type</code> 끝의 <code>charset</code> 차이는 13장 6.6에서 본 그대로입니다. 본문 모양은 어디서 만들든 같으므로 클라이언트는 <code>body.code</code>만 보면 됩니다. 같은 403이라도 <code>ACCESS_DENIED</code>는 필터가 주소를 막은 것이고 <code>BOARD_FORBIDDEN</code>은 서비스가 남의 글을 막은 것입니다(15장 2.2).</p>
+<p><code>Content-Type</code> 끝에 <code>charset</code>이 붙고 안 붙는 차이는 응답을 쓴 곳이 달라서 생깁니다. 필터 단계에서 직접 쓴 응답에는 붙고, <code>GlobalExceptionHandler</code>가 만든 응답에는 붙지 않습니다. 본문 모양은 어디서 만들든 같으므로 클라이언트는 <code>body.code</code>만 보면 됩니다. 같은 403이라도 <code>ACCESS_DENIED</code>는 필터가 주소를 막은 것이고 <code>BOARD_FORBIDDEN</code>은 서비스가 남의 글을 막은 것입니다(15장 2.2).</p>
 <h3>3. 접근 규칙 손으로 점검하기</h3>
 <h4>3.1 토큰이 있을 때와 없을 때</h4>
 <p>규칙이 의도대로 걸렸는지는 &quot;누가 무엇을 보냈을 때&quot;를 바꿔 가며 보내 봐야 압니다. 규칙에 없는 주소 <code>/hello</code>를 토큰 없이, 그리고 ssar의 토큰으로 보냅니다.</p>
