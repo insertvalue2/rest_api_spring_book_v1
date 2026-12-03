@@ -1758,7 +1758,7 @@ Content-Type: application/json
     "errors": []
   }
 }</code></pre></div></div>
-<p>작성자 검사에 걸려 2.2에서 정한 403 <code>BOARD_FORBIDDEN</code>이 왔습니다. 예외가 <code>update()</code>보다 먼저 던져졌으므로 로그에는 글을 꺼낸 <code>select</code>만 있고 <code>update</code>는 없습니다. 이 응답의 <code>Content-Type</code>에 <code>charset</code>이 없는 것은 6장의 예외 처리 클래스(<code>GlobalExceptionHandler</code>)가 만든 실패 응답이기 때문입니다(13장 6.6 note).</p>
+<p>작성자 검사에 걸려 2.2에서 정한 403 <code>BOARD_FORBIDDEN</code>이 왔습니다. 예외가 <code>update()</code>보다 먼저 던져졌으므로 로그에는 글을 꺼낸 <code>select</code>만 있고 <code>update</code>는 없습니다. 이 응답의 <code>Content-Type</code>에 <code>charset</code>이 없는 것은 6장의 예외 처리 클래스(<code>GlobalExceptionHandler</code>)가 만든 실패 응답이기 때문입니다.</p>
 <p>없는 글 <code>PUT /api/boards/100</code>은 작성자 검사까지 가지 않고 404로 끝납니다.</p>
 <p><strong>실행 결과</strong></p>
 <div class="code-wrap" data-kind="output" data-lang="json"><div class="code-label"><span class="code-label__name">출력</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
@@ -2271,7 +2271,7 @@ Content-Type: application/json
 
 {"status":403,"msg":"게시글 작성자만 수정하거나 삭제할 수 있습니다","body":{"code":"BOARD_FORBIDDEN","errors":[]}}</code></pre></div></div>
 <p>H2 메모리 데이터베이스는 서버를 다시 실행하면 <code>data.sql</code>의 데이터로 돌아가므로, 지운 1번 글도 서버를 다시 켜면 되살아납니다. 지금은 글을 가리키는 다른 데이터가 없어 글만 지우면 끝납니다. 댓글이 달린 글을 지우는 문제는 16장에서 다룹니다.</p>
-<h3>5. 테스트로 지키기</h3>
+<h3>5. 테스트로 확인하기</h3>
 <h4>5.1 깨지는 405 테스트</h4>
 <p>새 테스트를 쓰기 전에 지금까지의 테스트를 실행합니다.</p>
 <div class="code-wrap" data-kind="code" data-lang="powershell"><div class="code-label"><span class="code-label__name">PowerShell</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1</div><pre><code class="language-powershell" data-code=".\gradlew.bat cleanTest test"><span class="token punctuation">.</span><span class="token punctuation">\</span>gradlew<span class="token punctuation">.</span>bat cleanTest test</code></pre></div></div>

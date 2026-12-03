@@ -2441,7 +2441,7 @@ Content-Type: application/json;charset=UTF-8
 
 {"status":200,"msg":"성공","body":{"id":1,"username":"ssar","email":"ssar@metacoding.com"}}</code></pre></div></div>
 <p>서버는 토큰을 따로 기억하지 않고 서명과 만료 시각만 확인하므로(13장), 비밀번호를 바꾸기 전에 받은 토큰도 만료될 때까지 최대 30분 동안 그대로 쓸 수 있습니다. 누군가 토큰을 훔쳐 갔다면 비밀번호를 바꿔도 그 토큰은 막을 수 없다는 뜻입니다. 액세스 토큰을 짧게 두는 이유가 이것이고, 이미 발급한 토큰을 다루는 방법은 19장 리프레시 토큰에서 다룹니다.</p>
-<h3>3. 테스트로 지키기</h3>
+<h3>3. 테스트로 확인하기</h3>
 <h4>3.1 내 글 표시 테스트</h4>
 <p><code>board</code> 패키지에 <code>owner</code>를 지키는 테스트 클래스를 만듭니다. 15장의 <code>TestTokens.login()</code>으로 토큰을 얻습니다.</p>
 <p><strong>예제 17-11 — 내 글 표시 통합 테스트</strong></p>
