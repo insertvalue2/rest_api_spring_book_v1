@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>22장. 파일 업로드 · 스프링부트4로배우는 REST API</title><link rel="stylesheet" href="../assets/book.css"><link rel="stylesheet" href="../assets/extra.css"></head><body><div class="reader" data-toc="open"><header class="book-bar"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc">목차</button><span class="book-bar__title">스프링부트4로배우는 REST API</span></header><aside class="toc" id="toc"><p class="caption">목차 / CONTENTS</p><div class="toc-title">스프링부트4로배우는 REST API</div><a href="../index.html" data-chapter="0" title="표지" aria-current="false">표지</a><a href="01.html" data-chapter="1" title="1장. REST API와 프로젝트 준비" aria-current="false">1장. REST API와 프로젝트 준비</a><a href="02.html" data-chapter="2" title="2장. 스프링 핵심 복습" aria-current="false">2장. 스프링 핵심 복습</a><a href="03.html" data-chapter="3" title="3장. JPA 복습" aria-current="false">3장. JPA 복습</a><a href="04.html" data-chapter="4" title="4장. 계층 구조와 DTO" aria-current="false">4장. 계층 구조와 DTO</a><a href="05.html" data-chapter="5" title="5장. 공통 응답 설계" aria-current="false">5장. 공통 응답 설계</a><a href="06.html" data-chapter="6" title="6장. 예외 처리" aria-current="false">6장. 예외 처리</a><a href="07.html" data-chapter="7" title="7장. 페이징과 검색" aria-current="false">7장. 페이징과 검색</a><a href="08.html" data-chapter="8" title="8장. 첫 통합 테스트" aria-current="false">8장. 첫 통합 테스트</a><a href="09.html" data-chapter="9" title="9장. Spring Security 구조" aria-current="false">9장. Spring Security 구조</a><a href="10.html" data-chapter="10" title="10장. 회원가입과 비밀번호 암호화" aria-current="false">10장. 회원가입과 비밀번호 암호화</a><a href="11.html" data-chapter="11" title="11장. 입력값 검증" aria-current="false">11장. 입력값 검증</a><a href="12.html" data-chapter="12" title="12장. JWT 로그인" aria-current="false">12장. JWT 로그인</a><a href="13.html" data-chapter="13" title="13장. 인증 필터와 401·403 공통 응답" aria-current="false">13장. 인증 필터와 401·403 공통 응답</a><a href="14.html" data-chapter="14" title="14장. CORS" aria-current="false">14장. CORS</a><a href="15.html" data-chapter="15" title="15장. 인가" aria-current="false">15장. 인가</a><a href="16.html" data-chapter="16" title="16장. 양방향 연관관계와 댓글" aria-current="false">16장. 양방향 연관관계와 댓글</a><a href="17.html" data-chapter="17" title="17장. 내 글 표시와 내 정보 수정" aria-current="false">17장. 내 글 표시와 내 정보 수정</a><a href="18.html" data-chapter="18" title="18장. 역할 기반 접근 제어" aria-current="false">18장. 역할 기반 접근 제어</a><a href="19.html" data-chapter="19" title="19장. 리프레시 토큰" aria-current="false">19장. 리프레시 토큰</a><a href="20.html" data-chapter="20" title="20장. 보안 점검" aria-current="false">20장. 보안 점검</a><a href="21.html" data-chapter="21" title="21장. 환경 변수와 비밀값" aria-current="false">21장. 환경 변수와 비밀값</a><a href="22.html" data-chapter="22" title="22장. 파일 업로드" aria-current="true">22장. 파일 업로드</a><a href="23.html" data-chapter="23" title="23장. API 문서" aria-current="false">23장. API 문서</a><a href="24.html" data-chapter="24" title="24장. 단위 테스트" aria-current="false">24장. 단위 테스트</a><a href="25.html" data-chapter="25" title="25장. 슬라이스 테스트" aria-current="false">25장. 슬라이스 테스트</a></aside><main class="reading"><section class="chapter" id="chapter-22"><div class="eyebrow">스프링부트4로배우는 REST API / CHAPTER 22</div><span class="chapter-num" aria-hidden="true">22</span><h2>22장. 파일 업로드</h2><p>21장까지 만든 API는 모두 JSON을 주고받았습니다. 이 장에서는 블로그 글에 넣을 이미지를 올리는 API <code>POST /api/uploads</code>를 만듭니다. 파일은 JSON에 담을 수 없으므로 요청 본문의 형식부터 다릅니다. 먼저 받은 파일을 서버의 폴더에 그대로 저장해 보고, 클라이언트가 보낸 파일 이름을 믿으면 어떤 일이 생기는지 직접 확인한 뒤 고칩니다. 이어서 너무 큰 파일을 413으로 거절하고, 올린 파일을 주소로 열 수 있게 만들고, 브라우저 화면에서도 올려 봅니다.</p>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; font-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>22장. 파일 업로드 · 스프링부트4로배우는 REST API</title><link rel="stylesheet" href="../assets/book.css"><link rel="stylesheet" href="../assets/extra.css"></head><body><div class="reader" data-toc="open"><header class="book-bar"><button type="button" class="toc-toggle" aria-expanded="true" aria-controls="toc">목차</button><span class="book-bar__title">스프링부트4로배우는 REST API</span></header><aside class="toc" id="toc"><p class="caption">목차 / CONTENTS</p><div class="toc-title">스프링부트4로배우는 REST API</div><a href="../index.html" data-chapter="0" title="표지" aria-current="false">표지</a><a href="01.html" data-chapter="1" title="1장. REST API와 프로젝트 준비" aria-current="false">1장. REST API와 프로젝트 준비</a><a href="02.html" data-chapter="2" title="2장. 스프링 핵심 복습" aria-current="false">2장. 스프링 핵심 복습</a><a href="03.html" data-chapter="3" title="3장. JPA 복습" aria-current="false">3장. JPA 복습</a><a href="04.html" data-chapter="4" title="4장. 계층 구조와 DTO" aria-current="false">4장. 계층 구조와 DTO</a><a href="05.html" data-chapter="5" title="5장. 공통 응답 설계" aria-current="false">5장. 공통 응답 설계</a><a href="06.html" data-chapter="6" title="6장. 예외 처리" aria-current="false">6장. 예외 처리</a><a href="07.html" data-chapter="7" title="7장. 페이징과 검색" aria-current="false">7장. 페이징과 검색</a><a href="08.html" data-chapter="8" title="8장. 첫 통합 테스트" aria-current="false">8장. 첫 통합 테스트</a><a href="09.html" data-chapter="9" title="9장. Spring Security 구조" aria-current="false">9장. Spring Security 구조</a><a href="10.html" data-chapter="10" title="10장. 회원가입과 비밀번호 암호화" aria-current="false">10장. 회원가입과 비밀번호 암호화</a><a href="11.html" data-chapter="11" title="11장. 입력값 검증" aria-current="false">11장. 입력값 검증</a><a href="12.html" data-chapter="12" title="12장. JWT 로그인" aria-current="false">12장. JWT 로그인</a><a href="13.html" data-chapter="13" title="13장. 인증 필터와 401·403 공통 응답" aria-current="false">13장. 인증 필터와 401·403 공통 응답</a><a href="14.html" data-chapter="14" title="14장. CORS" aria-current="false">14장. CORS</a><a href="15.html" data-chapter="15" title="15장. 인가" aria-current="false">15장. 인가</a><a href="16.html" data-chapter="16" title="16장. 양방향 연관관계와 댓글" aria-current="false">16장. 양방향 연관관계와 댓글</a><a href="17.html" data-chapter="17" title="17장. 내 글 표시와 내 정보 수정" aria-current="false">17장. 내 글 표시와 내 정보 수정</a><a href="18.html" data-chapter="18" title="18장. 역할 기반 접근 제어" aria-current="false">18장. 역할 기반 접근 제어</a><a href="19.html" data-chapter="19" title="19장. 리프레시 토큰" aria-current="false">19장. 리프레시 토큰</a><a href="20.html" data-chapter="20" title="20장. 보안 점검" aria-current="false">20장. 보안 점검</a><a href="21.html" data-chapter="21" title="21장. 환경 변수와 비밀값" aria-current="false">21장. 환경 변수와 비밀값</a><a href="22.html" data-chapter="22" title="22장. 파일 업로드" aria-current="true">22장. 파일 업로드</a><a href="23.html" data-chapter="23" title="23장. API 문서" aria-current="false">23장. API 문서</a><a href="24.html" data-chapter="24" title="24장. 단위 테스트" aria-current="false">24장. 단위 테스트</a><a href="25.html" data-chapter="25" title="25장. 슬라이스 테스트" aria-current="false">25장. 슬라이스 테스트</a></aside><main class="reading"><section class="chapter" id="chapter-22"><div class="eyebrow">스프링부트4로배우는 REST API / CHAPTER 22</div><span class="chapter-num" aria-hidden="true">22</span><h2>22장. 파일 업로드</h2><p>지금까지 만든 API는 모두 JSON을 주고받았습니다. 이 장에서는 블로그 글에 넣을 이미지를 올리는 API <code>POST /api/uploads</code>를 만듭니다. 파일은 JSON에 담을 수 없으므로 요청 본문의 형식부터 다릅니다. 먼저 받은 파일을 서버의 폴더에 그대로 저장해 보고, 클라이언트가 보낸 파일 이름을 믿으면 어떤 일이 생기는지 직접 확인한 뒤 고칩니다. 이어서 너무 큰 파일을 413으로 거절하고, 올린 파일을 주소로 열 수 있게 만들고, 브라우저 화면에서도 올려 봅니다.</p>
 <h3>1. 파일을 담는 요청</h3>
 <p>파일을 보낼 때 쓰는 본문 형식을 보고, 받은 파일을 어디에 둘지 정합니다. 이 절에서는 코드를 쓰지 않습니다.</p>
 <h4>1.1 multipart/form-data</h4>
@@ -148,7 +148,7 @@ public interface FileStorage {
     <span class="token comment">// 파일을 storedName이라는 이름으로 저장하고, 저장한 파일을 열 수 있는 주소를 돌려준다</span>
     String <span class="token function">save</span><span class="token punctuation">(</span>MultipartFile file<span class="token punctuation">,</span> String storedName<span class="token punctuation">)</span><span class="token punctuation">;</span>
 <span class="token punctuation">}</span></code></pre></div></div>
-<p>Service는 이 인터페이스만 주입받고, 파일이 실제로 어디에 놓이는지는 모릅니다. 스프링은 생성자 매개변수의 타입에 맞는 빈을 찾아 넣으므로(2장 3.1), <code>FileStorage</code>를 구현한 빈이 하나뿐이면 그 빈이 들어갑니다. <code>save()</code>는 저장한 파일을 여는 주소를 돌려줍니다. 폴더에 저장하면 이 서버의 주소, S3에 저장하면 S3의 주소가 되므로, 주소는 저장 위치를 아는 구현 클래스가 만듭니다.</p>
+<p>Service는 이 인터페이스만 주입받고, 파일이 실제로 어디에 놓이는지는 모릅니다. 스프링은 생성자 매개변수의 타입에 맞는 빈을 찾아 넣으므로, <code>FileStorage</code>를 구현한 빈이 하나뿐이면 그 빈이 들어갑니다. <code>save()</code>는 저장한 파일을 여는 주소를 돌려줍니다. 폴더에 저장하면 이 서버의 주소, S3에 저장하면 S3의 주소가 되므로, 주소는 저장 위치를 아는 구현 클래스가 만듭니다.</p>
 <p>다음은 폴더에 저장하는 구현 클래스입니다.</p>
 <p><strong>예제 22-2 — 폴더에 저장하는 구현</strong></p>
 <p><strong>이어서:</strong> 예제 22-1</p>
@@ -282,7 +282,7 @@ public class LocalFileStorage implements FileStorage {
 </tr>
 <tr>
 <td><code>UncheckedIOException</code></td>
-<td>디스크 오류(<code>IOException</code>)를 감싸 던진다. 클라이언트가 고칠 수 없는 서버 문제이므로 6장의 <code>exUnknown()</code>이 ERROR 로그를 남기고 500으로 응답한다</td>
+<td>디스크 오류(<code>IOException</code>)를 감싸 던진다. 클라이언트가 고칠 수 없는 서버 문제이므로 <code>GlobalExceptionHandler</code>가 예상하지 못한 서버 오류로 처리해 ERROR 로그를 남기고 500으로 응답한다</td>
 </tr>
 </tbody>
 </table>
@@ -676,7 +676,7 @@ public class UploadController {
         <span class="token keyword">return</span> Resp<span class="token punctuation">.</span><span class="token property">ok</span><span class="token punctuation">(</span>uploadService<span class="token punctuation">.</span><span class="token property">파일업로드</span><span class="token punctuation">(</span>file<span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
     <span class="token punctuation">}</span>
 <span class="token punctuation">}</span></code></pre></div></div>
-<p><code>MultipartFile</code>은 multipart 요청의 파일 파트 하나를 나타내는 스프링 인터페이스입니다. 요청이 오면 스프링이 본문을 파트로 나누고, <code>@RequestParam(&quot;file&quot;)</code>이 붙은 매개변수에 이름이 <code>file</code>인 파트를 넣어 줍니다. <code>@RequestParam</code>은 7장에서 쿼리 스트링 값을 받을 때 쓴 애너테이션인데, 파트를 받을 때도 씁니다. 본문을 파트로 나누는 기능은 Spring Boot가 자동으로 설정하므로 의존성을 더하지 않아도 됩니다.</p>
+<p><code>MultipartFile</code>은 multipart 요청의 파일 파트 하나를 나타내는 스프링 인터페이스입니다. 요청이 오면 스프링이 본문을 파트로 나누고, <code>@RequestParam(&quot;file&quot;)</code>이 붙은 매개변수에 이름이 <code>file</code>인 파트를 넣어 줍니다. <code>@RequestParam</code>은 쿼리 스트링 값을 받을 때 쓰는 애너테이션인데, 파트를 받을 때도 씁니다. 본문을 파트로 나누는 기능은 Spring Boot가 자동으로 설정하므로 의존성을 더하지 않아도 됩니다.</p>
 <p><code>MultipartFile</code>에서 자주 쓰는 메서드는 다음과 같습니다.</p>
 <table>
 <thead>
@@ -709,7 +709,7 @@ public class UploadController {
 </tbody>
 </table>
 <p><code>@PostMapping</code>의 <code>consumes</code>에는 이 메서드가 받는 본문 형식을 적습니다. <code>MediaType.MULTIPART_FORM_DATA_VALUE</code>를 적었으므로 multipart가 아닌 요청은 이 메서드까지 오지 않습니다.</p>
-<p><code>SecurityConfig</code>는 고치지 않습니다. 주소가 <code>/api</code> 아래이므로, 13장에서 <code>authorizeHttpRequests()</code>에 적은 주소 규칙의 <code>/api/**</code> 줄에 맞아 로그인한 회원만 올릴 수 있습니다. 아무나 올릴 수 있으면 서버 디스크가 쓸모없는 파일로 찹니다.</p>
+<p><code>SecurityConfig</code>는 고치지 않습니다. 주소가 <code>/api</code> 아래이므로, <code>authorizeHttpRequests()</code>에 적어 둔 주소 규칙의 <code>/api/**</code> 줄에 맞아 로그인한 회원만 올릴 수 있습니다. 아무나 올릴 수 있으면 서버 디스크가 쓸모없는 파일로 찹니다.</p>
 <h4>2.3 파일 올려 보기</h4>
 <p><strong>png 파일을 올리면 200 응답에 저장한 이름과 주소가 담겨 오고, 프로젝트 폴더의 <code>uploads</code> 폴더에 파일이 생깁니다.</strong></p>
 <p>올릴 파일부터 준비합니다. 가지고 있는 작은 png 파일 두 개를 프로젝트 폴더에 <code>cat.png</code>, <code>cat2.png</code>라는 이름으로 복사해 둡니다. png 파일이 없으면 그림판에서 아무 그림이나 그려 png로 저장합니다.</p>
@@ -740,7 +740,7 @@ public class UploadController {
 </tr>
 </tbody>
 </table>
-<p><code>Content-Type</code> 헤더는 직접 넣지 않습니다(1.1). 도구가 경계 문자열을 붙여 알아서 넣습니다. 이 장의 업로드 요청은 1.1의 모양대로 HTTP 메시지로 싣습니다. 메시지의 <code>filename</code>이 올릴 파일의 이름이고, <code>Content-Disposition</code>의 <code>name</code>이 파트 이름입니다. 책의 결과는 상태 줄과 눈여겨볼 헤더, 본문만 옮겨 실은 것입니다. 토큰을 넣었는데도 401이 나오면 토큰이 만료된 것이므로 다시 로그인합니다.</p>
+<p><code>Content-Type</code> 헤더는 직접 넣지 않습니다. 도구가 경계 문자열을 붙여 알아서 넣습니다. 이 장의 업로드 요청은 앞에서 본 multipart 모양대로 HTTP 메시지로 싣습니다. 메시지의 <code>filename</code>이 올릴 파일의 이름이고, <code>Content-Disposition</code>의 <code>name</code>이 파트 이름입니다. 책의 결과는 상태 줄과 눈여겨볼 헤더, 본문만 옮겨 실은 것입니다. 토큰을 넣었는데도 401이 나오면 토큰이 만료된 것이므로 다시 로그인합니다.</p>
 <div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
 2
 3
@@ -797,17 +797,17 @@ Content-Type: application/json;charset=UTF-8
 <tr>
 <td>토큰 없이 보낸다</td>
 <td>401 <code>LOGIN_REQUIRED</code></td>
-<td>13장에서 만든 <code>SecurityErrorHandler</code></td>
+<td>필터 단계의 <code>SecurityErrorHandler</code></td>
 </tr>
 <tr>
 <td>본문을 JSON으로 보낸다</td>
 <td>415 <code>MEDIA_TYPE_NOT_SUPPORTED</code></td>
-<td>10장에서 <code>toErrorCode()</code>에 더한 <code>case 415</code></td>
+<td><code>toErrorCode()</code>의 <code>case 415</code></td>
 </tr>
 <tr>
 <td>파트 이름을 <code>image</code>처럼 다르게 적어 <code>file</code> 파트가 없다</td>
 <td>400 <code>INVALID_INPUT</code></td>
-<td>11장에서 <code>toErrorCode()</code>에 더한 <code>case 400</code></td>
+<td><code>toErrorCode()</code>의 <code>case 400</code></td>
 </tr>
 </tbody>
 </table>
@@ -854,7 +854,7 @@ Content-Type: application/json
 Content-Type: application/json
 
 {"status":400,"msg":"입력값을 확인해주세요","body":{"code":"INVALID_INPUT","errors":[]}}</code></pre></div></div>
-<p>파트가 빠지면 스프링은 <code>MissingServletRequestPartException</code>을 던집니다. 이 예외는 상태 코드가 400으로 정해진 <code>ErrorResponse</code>(6장 4.2)라서 <code>case 400</code>이 받습니다.</p>
+<p>파트가 빠지면 스프링은 <code>MissingServletRequestPartException</code>을 던집니다. 이 예외는 상태 코드가 400으로 정해진 <code>ErrorResponse</code>라서 <code>case 400</code>이 받습니다.</p>
 <h3>3. 원래 이름으로 저장하면</h3>
 <p>2절의 Service는 클라이언트가 보낸 파일 이름으로 저장했습니다. 이 절에서는 그 때문에 생기는 문제 세 가지를 요청을 보내 확인하고, 3.4에서 한꺼번에 고칩니다.</p>
 <h4>3.1 같은 이름의 파일</h4>
@@ -917,7 +917,7 @@ Caused by: java.nio.file.FileAlreadyExistsException: ...\uploads\cat.png">예상
 java.io.UncheckedIOException: 파일 저장 실패: cat.png
 ...
 Caused by: java.nio.file.FileAlreadyExistsException: ...\uploads\cat.png</code></pre></div></div>
-<p>저장하려는 경로에 2.3에서 올린 <code>cat.png</code>가 이미 있어서 <code>Files.copy()</code>가 실패했습니다. <code>Files.copy()</code>에 덮어쓰기 옵션(<code>StandardCopyOption.REPLACE_EXISTING</code>)을 주면 오류는 사라집니다. 하지만 그러면 먼저 올린 회원의 이미지가 아무 알림 없이 다른 이미지로 바뀝니다. 고칠 것은 <code>Files.copy()</code>가 아니라, 이름이 겹치는 일 자체입니다.</p>
+<p>저장하려는 경로에 앞에서 올린 <code>cat.png</code>가 이미 있어서 <code>Files.copy()</code>가 실패했습니다. <code>Files.copy()</code>에 덮어쓰기 옵션(<code>StandardCopyOption.REPLACE_EXISTING</code>)을 주면 오류는 사라집니다. 하지만 그러면 먼저 올린 회원의 이미지가 아무 알림 없이 다른 이미지로 바뀝니다. 고칠 것은 <code>Files.copy()</code>가 아니라, 이름이 겹치는 일 자체입니다.</p>
 <h4>3.2 경로가 섞인 이름</h4>
 <p><strong>이름에 <code>../</code>를 넣어 보내면 파일이 저장 폴더 밖에 만들어집니다.</strong> 파일 이름은 클라이언트가 마음대로 정해 보내는 값이기 때문입니다.</p>
 <p>다음 요청은 <code>cat2.png</code> 파일을 <code>../evil.png</code>라는 이름으로 올립니다. 브라우저나 Talend API Tester 같은 도구는 고른 파일의 이름만 보내므로 이런 이름을 만들 수 없습니다. 하지만 요청을 직접 만드는 프로그램은 <code>filename</code>에 아무 글자나 넣을 수 있습니다. 이 요청만은 PowerShell에서 curl로 보냅니다. 첫 줄의 따옴표 안에 로그인 응답의 <code>Authorization</code> 헤더 값을 붙여 넣고, 프로젝트 폴더에서 두 줄을 실행합니다. <code>-F</code>의 값 끝에 붙인 <code>;filename=../evil.png</code>가 서버에 보내는 파일 이름을 바꿉니다.</p>
@@ -1629,7 +1629,10 @@ Content-Type: application/json
 <p>파일 크기에 제한이 없으면 누군가 아주 큰 파일을 보내 서버의 디스크를 채울 수 있습니다. 이 절에서는 Spring Boot의 기본 제한에 걸린 요청이 어떤 응답을 받는지 보고, 그 응답을 413으로 고친 뒤 제한 값을 정합니다.</p>
 <h4>4.1 기본 제한에 걸리면</h4>
 <p><strong>Spring Boot는 따로 정하지 않아도 파일 하나를 1MB까지만 받습니다. 그런데 지금은 이 제한을 넘은 요청이 413이 아니라 500을 받습니다.</strong></p>
-<p>2MB짜리 png 파일을 올려 봅니다. 아래는 예제 22-6 상태의 서버에서 받은 결과입니다. 이 요청은 Controller에 닿기 전에 끝나므로 3.4까지 고친 서버에서도 결과는 같습니다.</p>
+<p>2MB짜리 png 파일을 올려 봅니다.</p>
+<aside class="callout callout--note"><p class="callout__title">참고</p>
+<p>아래 결과는 파일 이름 검사를 넣기 전의 서버(예제 22-6)에서 받은 것입니다. 이 요청은 Controller에 닿기 전에 끝나므로 지금 서버에서도 결과는 같습니다.</p>
+</aside>
 <p>올릴 파일 <code>mid.png</code>는 Windows의 <code>fsutil</code> 명령으로 만듭니다. 크기가 2,097,152바이트(2MB)이고 내용이 0으로 채워진 파일이 생깁니다. 이미지는 아니지만 서버가 내용을 검사하지 않으므로 크기를 확인하는 데는 충분합니다.</p>
 <div class="code-wrap" data-kind="code" data-lang="powershell"><div class="code-label"><span class="code-label__name">PowerShell</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1</div><pre><code class="language-powershell" data-code="fsutil file createnew mid.png 2097152">fsutil file createnew mid<span class="token punctuation">.</span>png 2097152</code></pre></div></div>
 <div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
@@ -1708,7 +1711,7 @@ Caused by: org.apache.tomcat.util.http.fileupload.impl.FileSizeLimitExceededExce
   <text x="10" y="24" class="f-title">업로드 요청이 거치는 곳과 실패 응답</text>
 
   <rect x="10" y="44" width="420" height="58" rx="8" class="f-box"/>
-  <text x="24" y="68" class="f-label">보안 필터(13장)</text>
+  <text x="24" y="68" class="f-label">보안 필터</text>
   <text x="24" y="90" class="f-sub">토큰 확인, /api/**는 로그인</text>
   <line x1="220" y1="104" x2="220" y2="124" class="f-line" marker-end="url(#fig-22-3-arrow22c)"/>
 
@@ -1753,7 +1756,7 @@ Caused by: org.apache.tomcat.util.http.fileupload.impl.FileSizeLimitExceededExce
 
   <text x="10" y="548" class="f-sub">실패는 모두 공통 응답 모양이다. 필터 단계는 SecurityErrorHandler, 나머지는 GlobalExceptionHandler가 만든다</text>
 </svg></div><figcaption>업로드 요청이 거치는 곳과 실패 응답</figcaption></figure>
-<p>문제는 응답이 500이라는 점입니다. 클라이언트가 파일을 줄이면 해결되는 일인데 서버 오류처럼 보이고, 서버 로그에는 ERROR가 남습니다. 이때 난 <code>MaxUploadSizeExceededException</code>은 상태 코드가 413으로 정해진 <code>ErrorResponse</code>(6장 4.2)입니다. 그런데 <code>GlobalExceptionHandler</code>의 <code>toErrorCode()</code>에 413이 없어서, <code>exUnknown()</code>이 예상하지 못한 오류로 다뤄 500으로 응답했습니다.</p>
+<p>문제는 응답이 500이라는 점입니다. 클라이언트가 파일을 줄이면 해결되는 일인데 서버 오류처럼 보이고, 서버 로그에는 ERROR가 남습니다. 이때 난 <code>MaxUploadSizeExceededException</code>은 상태 코드가 413으로 정해진 <code>ErrorResponse</code>입니다. 그런데 <code>GlobalExceptionHandler</code>의 <code>toErrorCode()</code>에 413이 없어서, <code>exUnknown()</code>이 예상하지 못한 오류로 다뤄 500으로 응답했습니다.</p>
 <h4>4.2 413을 공통 응답으로</h4>
 <p><strong><code>toErrorCode()</code>에 <code>case 413</code> 한 줄을 더하면, 크기 제한을 넘은 요청이 413 <code>FILE_TOO_LARGE</code>를 받습니다.</strong> 코드 <code>FILE_TOO_LARGE</code>는 3.4에서 <code>ErrorCode</code>에 넣어 두었습니다.</p>
 <p><strong>예제 22-10 — 413을 FILE_TOO_LARGE로</strong></p>
@@ -1968,7 +1971,7 @@ public class GlobalExceptionHandler {
     <span class="token punctuation">}</span>
 <span class="token punctuation">}</span></code></pre></div></div>
 <p>바뀐 응답은 4.3에서 제한 값을 정한 뒤에 확인합니다.</p>
-<p>413의 이름은 &quot;Content Too Large&quot;입니다. 1장 4.2의 상태 코드 표에도 이렇게 적었고, <code>ErrorCode</code>에 쓴 상수도 <code>HttpStatus.CONTENT_TOO_LARGE</code>입니다. 지금의 HTTP 표준(RFC 9110)이 정한 이름이고, 예전 표준에서는 &quot;Payload Too Large&quot;라고 했습니다. 스프링이 붙인 이름은 JDK의 <code>jshell</code>에 <code>spring-web</code> jar를 넣고 다음 두 줄을 실행하면 볼 수 있습니다. 준비가 번거로우므로 여기서는 따라 하지 않고 결과만 싣습니다.</p>
+<p>413의 이름은 &quot;Content Too Large&quot;입니다. <code>ErrorCode</code>에 쓴 상수도 <code>HttpStatus.CONTENT_TOO_LARGE</code>입니다. 지금의 HTTP 표준(RFC 9110)이 정한 이름이고, 예전 표준에서는 &quot;Payload Too Large&quot;라고 했습니다. 스프링이 붙인 이름은 JDK의 <code>jshell</code>에 <code>spring-web</code> jar를 넣고 다음 두 줄을 실행하면 볼 수 있습니다. 결과만 보면 되고, 따라 하지 않아도 됩니다.</p>
 <div class="code-wrap" data-kind="code" data-lang="java"><div class="code-label"><span class="code-label__name">Java</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
 2</div><pre><code class="language-java" data-code="System.out.println(HttpStatus.valueOf(413));
 System.out.println(HttpStatus.valueOf(413).getReasonPhrase());">System<span class="token punctuation">.</span><span class="token property">out</span><span class="token punctuation">.</span><span class="token property">println</span><span class="token punctuation">(</span>HttpStatus<span class="token punctuation">.</span><span class="token property">valueOf</span><span class="token punctuation">(</span><span class="token number">413</span><span class="token punctuation">)</span><span class="token punctuation">)</span><span class="token punctuation">;</span>
@@ -2068,7 +2071,7 @@ app:
 </tbody>
 </table>
 <p>값에는 <code>KB</code>, <code>MB</code>, <code>GB</code> 단위를 붙입니다.</p>
-<p>서버를 다시 실행하고 4.1의 2MB 파일을 다시 올립니다. 이번에는 통과합니다.</p>
+<p>서버를 다시 실행하고 앞에서 만든 2MB 파일을 다시 올립니다. 이번에는 통과합니다.</p>
 <div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
 2
 3
@@ -2158,13 +2161,16 @@ Content-Type: application/json
 Connection: close
 
 {"status":413,"msg":"파일 크기가 허용 범위를 넘었습니다","body":{"code":"FILE_TOO_LARGE","errors":[]}}</code></pre></div></div>
-<p>서버 로그에 ERROR도 남지 않습니다. 6장에서 본 WARN <code>Resolved [...MaxUploadSizeExceededException...]</code> 한 줄만 남습니다.</p>
+<p>서버 로그에 ERROR도 남지 않습니다. WARN <code>Resolved [...MaxUploadSizeExceededException...]</code> 한 줄만 남습니다.</p>
 <p>응답 헤더의 <code>Connection: close</code>는 서버가 이 응답을 보낸 뒤 연결을 닫는다는 뜻입니다. 서버는 받은 크기가 제한을 넘는 순간 더 읽지 않고 413을 보냅니다. curl과 브라우저는 본문을 보내는 도중에도 응답을 읽으므로 이 413을 받습니다(브라우저는 7절에서 확인합니다).</p>
 <h3>5. 올린 파일 열기</h3>
 <p>업로드 응답의 <code>url</code>은 <code>/uploads/...png</code>입니다. 이 주소로 파일이 열려야 글에 이미지를 넣을 수 있습니다. 지금은 열리지 않는다는 것을 확인하고, 설정 두 가지를 넣어 엽니다.</p>
 <h4>5.1 주소 규칙에 막힌다</h4>
 <p><strong>지금은 <code>/uploads/...</code> 주소를 요청해도 파일이 오지 않습니다. 토큰이 없으면 401, 있으면 403입니다.</strong></p>
-<p>아래는 예제 22-6 상태의 서버에서 <code>/uploads/cat.png</code>를 요청한 결과입니다. 지금 서버에서는 업로드 응답의 <code>url</code>을 요청하면 되고, 결과는 같습니다. 먼저 토큰 없이 요청합니다.</p>
+<aside class="callout callout--note"><p class="callout__title">참고</p>
+<p>아래 결과는 예제 22-6 상태의 서버에서 <code>/uploads/cat.png</code>를 요청해 받은 것입니다. 지금 서버에서는 업로드 응답의 <code>url</code>을 요청하면 되고, 결과는 같습니다.</p>
+</aside>
+<p>먼저 토큰 없이 요청합니다.</p>
 <div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
 2</div><pre><code class="language-http" data-code="GET /uploads/cat.png HTTP/1.1
 Host: localhost:8080"><span class="token function">GET</span> <span class="token namespace">/uploads/cat.png</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
@@ -2199,7 +2205,7 @@ Content-Type: application/json;charset=UTF-8
 Content-Type: application/json;charset=UTF-8
 
 {"status":403,"msg":"접근 권한이 없습니다","body":{"code":"ACCESS_DENIED","errors":[]}}</code></pre></div></div>
-<p><code>/uploads/**</code>는 주소 규칙에 적은 적이 없는 주소입니다. 그래서 13장에서 규칙의 맨 아래에 둔 <code>anyRequest().denyAll()</code> 줄에 걸립니다. 이 줄에 걸린 요청은 토큰이 없으면 401을, 있으면 403을 받습니다(20장 3.1).</p>
+<p><code>/uploads/**</code>는 주소 규칙에 적은 적이 없는 주소입니다. 그래서 규칙의 맨 아래에 있는 <code>anyRequest().denyAll()</code> 줄에 걸립니다. 이 줄에 걸린 요청은 토큰이 없으면 401을, 있으면 403을 받습니다.</p>
 <p>주소 규칙만 연다고 파일이 열리지는 않습니다. <code>/uploads/**</code> 주소와 <code>uploads</code> 폴더를 이어 주는 설정도 아직 없습니다.</p>
 <h4>5.2 폴더를 주소에 연결하기</h4>
 <p><strong>설정 클래스 <code>UploadWebConfig</code>로 <code>/uploads/**</code> 주소를 저장 폴더에 연결하고, 주소 규칙에 <code>GET /uploads/**</code>를 <code>permitAll()</code>로 더합니다.</strong> 그러면 올린 파일을 누구나 토큰 없이 열 수 있습니다.</p>
@@ -2648,8 +2654,8 @@ Content-Type: image/png;charset=UTF-8
 Content-Length: 7853
 
 (본문 7853바이트)</code></pre></div></div>
-<p>본문은 올린 파일 그대로인 7853바이트입니다(출력에는 바이트 수만 적었습니다). 이미지는 브라우저 주소창에 같은 주소를 넣어 확인합니다. <code>Content-Type</code>의 <code>image/png</code>는 스프링이 확장자를 보고 정했고, 뒤의 <code>charset=UTF-8</code>은 1장에서 응답 인코딩을 강제한 설정(<code>force: true</code>)이 붙였습니다. <code>X-Content-Type-Options: nosniff</code>는 Spring Security가 붙이는 헤더입니다. 브라우저에 내용을 보고 형식을 짐작하지 말고 <code>Content-Type</code>대로만 다루라고 알립니다. 3.4의 허용 목록과 함께, 올린 파일이 이미지가 아닌 다른 것으로 다뤄지는 길을 막습니다.</p>
-<p>없는 파일을 요청하면 6장의 404 응답이 옵니다.</p>
+<p>본문은 올린 파일 그대로인 7853바이트입니다(출력에는 바이트 수만 적었습니다). 이미지는 브라우저 주소창에 같은 주소를 넣어 확인합니다. <code>Content-Type</code>의 <code>image/png</code>는 스프링이 확장자를 보고 정했고, 뒤의 <code>charset=UTF-8</code>은 응답 인코딩을 강제하는 설정(<code>force: true</code>)이 붙였습니다. <code>X-Content-Type-Options: nosniff</code>는 Spring Security가 붙이는 헤더입니다. 브라우저에 내용을 보고 형식을 짐작하지 말고 <code>Content-Type</code>대로만 다루라고 알립니다. 확장자 허용 목록과 함께, 올린 파일이 이미지가 아닌 다른 것으로 다뤄지는 길을 막습니다.</p>
+<p>없는 파일을 요청하면 다른 없는 주소와 같은 404 응답이 옵니다.</p>
 <div class="code-wrap" data-kind="code" data-lang="http"><div class="code-label"><span class="code-label__name">HTTP</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
 2</div><pre><code class="language-http" data-code="GET /uploads/none.png HTTP/1.1
 Host: localhost:8080"><span class="token function">GET</span> <span class="token namespace">/uploads/none.png</span> <span class="token keyword">HTTP</span><span class="token operator">/</span><span class="token number">1.1</span>
@@ -2685,7 +2691,7 @@ Content-Type: application/json;charset=UTF-8
 
 {"status":403,"msg":"접근 권한이 없습니다","body":{"code":"ACCESS_DENIED","errors":[]}}</code></pre></div></div>
 <h3>6. 운영 설정의 저장 폴더</h3>
-<p>저장 폴더는 실행 환경마다 다른 값입니다. 개발 설정에는 예제 22-3에서 값을 직접 적었습니다. 운영 설정에는 21장에서 한 대로 기본값 없이 환경 변수 자리만 둡니다. <code>app</code> 아래에 <code>upload</code>와 <code>dir</code> 두 줄을 더합니다.</p>
+<p>저장 폴더는 실행 환경마다 다른 값입니다. 개발 설정에는 예제 22-3에서 값을 직접 적었습니다. 운영 설정에는 다른 비밀값과 마찬가지로 기본값 없이 환경 변수 자리만 둡니다. <code>app</code> 아래에 <code>upload</code>와 <code>dir</code> 두 줄을 더합니다.</p>
 <p><strong>예제 22-14 — 운영 저장 폴더</strong></p>
 <p><strong>이어서:</strong> 예제 22-13</p>
 <p><strong>파일명:</strong> <code>src/main/resources/application-prod.yml</code></p>
@@ -2732,7 +2738,7 @@ app:
     <span class="token property">allowed-origins</span><span class="token punctuation">:</span> ${CORS_ALLOWED_ORIGINS}
   <span class="token property">upload</span><span class="token punctuation">:</span> <span class="token comment code-mark code-mark--add"># 추가</span>
     <span class="token property">dir</span><span class="token punctuation">:</span> ${UPLOAD_DIR} <span class="token comment code-mark code-mark--add"># 추가</span></code></pre></div></div>
-<p>이제 <code>UPLOAD_DIR</code> 환경 변수가 없으면 운영 서버는 시작하지 않습니다. 21장 3.2의 방법으로 jar를 실행하되 <code>UPLOAD_DIR</code>만 빼면 터미널에 다음 오류가 나옵니다. 코드와 설정을 고쳤으므로 jar부터 다시 만듭니다. 환경 변수 다섯 개는 21장 3.2에서 넣은 값 그대로입니다.</p>
+<p>이제 <code>UPLOAD_DIR</code> 환경 변수가 없으면 운영 서버는 시작하지 않습니다. 운영 서버를 띄울 때처럼 jar를 실행하되 <code>UPLOAD_DIR</code>만 빼면 터미널에 다음 오류가 나옵니다. 코드와 설정을 고쳤으므로 jar부터 다시 만듭니다. 나머지 환경 변수 다섯 개는 전에 넣은 값 그대로입니다.</p>
 <div class="code-wrap" data-kind="code" data-lang="powershell"><div class="code-label"><span class="code-label__name">PowerShell</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1
 2
 3
@@ -2768,8 +2774,8 @@ Application run failed
 Caused by: org.springframework.util.PlaceholderResolutionException: Could not resolve placeholder 'UPLOAD_DIR' in value "${UPLOAD_DIR}" &lt;-- "${app.upload.dir}"</code></pre></div></div>
 <p><code>$env:UPLOAD_DIR=&quot;./db/uploads&quot;</code>처럼 값을 넣고 실행하면 운영 서버에서도 파일을 올리고 열 수 있습니다. 실제 운영 서버에서는 jar를 다시 배포해도 지워지지 않도록 따로 마련한 폴더를 적습니다.</p>
 <h3>7. 브라우저에서 올리기와 CORS</h3>
-<p><strong>화면에서 파일을 올릴 때도 14장의 CORS 규칙은 고칠 것이 없습니다.</strong> 14장에서 CORS 규칙의 <code>setAllowedHeaders()</code>에는 <code>Authorization</code>과 <code>Content-Type</code> 두 헤더를 적었습니다. 파일을 올리는 요청도 이 규칙으로 통과하는지 브라우저로 확인합니다.</p>
-<p>14장에서 만든 확인용 화면 폴더 <code>cors-test</code>에 업로드 화면 <code>upload.html</code>을 하나 더 만듭니다.</p>
+<p><strong>화면에서 파일을 올릴 때도 CORS 규칙은 고칠 것이 없습니다.</strong> CORS 규칙의 <code>setAllowedHeaders()</code>에는 <code>Authorization</code>과 <code>Content-Type</code> 두 헤더가 적혀 있습니다. 파일을 올리는 요청도 이 규칙으로 통과하는지 브라우저로 확인합니다.</p>
+<p>CORS를 확인할 때 만든 화면 폴더 <code>cors-test</code>에 업로드 화면 <code>upload.html</code>을 하나 더 만듭니다.</p>
 <p><strong>예제 22-15 — 업로드 확인 화면</strong></p>
 <p><strong>이어서:</strong> 예제 14-1</p>
 <p><strong>파일명:</strong> <code>cors-test/upload.html</code></p>
@@ -2930,8 +2936,8 @@ Caused by: org.springframework.util.PlaceholderResolutionException: Could not re
 <span class="token punctuation">&lt;</span><span class="token punctuation">/</span><span class="token property">script</span><span class="token punctuation">&gt;</span>
 <span class="token punctuation">&lt;</span><span class="token punctuation">/</span><span class="token property">body</span><span class="token punctuation">&gt;</span>
 <span class="token punctuation">&lt;</span><span class="token punctuation">/</span><span class="token property">html</span><span class="token punctuation">&gt;</span></code></pre></div></div>
-<p>화면은 ssar로 로그인한 뒤 1KB와 6MB짜리 가짜 PNG 파일을 차례로 올립니다. 파일을 <code>FormData</code>에 담아 <code>fetch()</code>의 본문으로 넘기면, 브라우저가 1.1에서 본 multipart 본문과 경계 문자열이 든 <code>Content-Type</code> 헤더를 직접 만듭니다. 그래서 화면 코드에는 <code>Content-Type</code>을 적지 않습니다.</p>
-<p>14장 1.2에서 한 것처럼 <code>jwebserver</code>로 <code>cors-test</code> 폴더를 5173 포트에 띄우고, 크롬에서 <code>http://localhost:5173/upload.html</code>을 엽니다. 블로그 서버는 IntelliJ에서 개발 설정으로 실행해 둡니다.</p>
+<p>화면은 ssar로 로그인한 뒤 1KB와 6MB짜리 가짜 PNG 파일을 차례로 올립니다. 파일을 <code>FormData</code>에 담아 <code>fetch()</code>의 본문으로 넘기면, 브라우저가 앞에서 본 multipart 본문과 경계 문자열이 든 <code>Content-Type</code> 헤더를 직접 만듭니다. 그래서 화면 코드에는 <code>Content-Type</code>을 적지 않습니다.</p>
+<p>JDK에 들어 있는 간단한 웹 서버 <code>jwebserver</code>로 <code>cors-test</code> 폴더를 5173 포트에 띄우고, 크롬에서 <code>http://localhost:5173/upload.html</code>을 엽니다. 블로그 서버는 IntelliJ에서 개발 설정으로 실행해 둡니다.</p>
 <div class="code-wrap" data-kind="code" data-lang="powershell"><div class="code-label"><span class="code-label__name">PowerShell</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1</div><pre><code class="language-powershell" data-code="jwebserver -p 5173 -d &quot;$PWD\cors-test&quot;">jwebserver -p 5173 -d <span class="token string">"</span><span class="token string">$</span><span class="token string">PWD\cors-test</span><span class="token string">"</span></code></pre></div></div>
 <p>화면에 다음과 같이 찍힙니다.</p>
 <p><strong>실행 결과</strong></p>
@@ -2958,11 +2964,11 @@ Origin: http://localhost:5173">OPTIONS /api/uploads HTTP/1.1
 Access-Control-Request-Method: POST
 Access-Control-Request-Headers: authorization
 Origin: http://localhost:5173</code></pre></div></div>
-<p><code>Access-Control-Request-Headers</code>에 적힌 헤더는 <code>authorization</code> 하나입니다. <code>Content-Type</code>은 값이 <code>multipart/form-data</code>이면 브라우저가 사전 요청에서 따로 묻지 않습니다(14장 3.3). 사전 요청이 붙은 이유도 <code>Authorization</code> 헤더 하나입니다. 그러므로 14장의 CORS 규칙은 그대로 둡니다.</p>
+<p><code>Access-Control-Request-Headers</code>에 적힌 헤더는 <code>authorization</code> 하나입니다. <code>Content-Type</code>은 값이 <code>multipart/form-data</code>이면 브라우저가 사전 요청에서 따로 묻지 않습니다. 사전 요청이 붙은 이유도 <code>Authorization</code> 헤더 하나입니다. 그러므로 CORS 규칙은 그대로 둡니다.</p>
 <aside class="callout callout--note"><p class="callout__title">참고</p>
 <p>이 장의 테스트 코드는 생략합니다.</p>
 </aside>
-<p>실습하며 프로젝트 폴더에 둔 시험 파일과 3.2에서 생긴 <code>evil.png</code>는 이제 지웁니다. <code>uploads</code> 폴더는 <code>.gitignore</code>에 넣었으므로 그대로 두어도 됩니다.</p>
+<p>실습하며 프로젝트 폴더에 둔 시험 파일과 경로 실험에서 생긴 <code>evil.png</code>는 이제 지웁니다. <code>uploads</code> 폴더는 <code>.gitignore</code>에 넣었으므로 그대로 두어도 됩니다.</p>
 <div class="code-wrap" data-kind="code" data-lang="powershell"><div class="code-label"><span class="code-label__name">PowerShell</span></div><div class="code-body"><div class="code-ln" aria-hidden="true">1</div><pre><code class="language-powershell" data-code="Remove-Item cat.png, cat2.png, memo.txt, empty.png, mid.png, big.png, evil.png">Remove-Item cat<span class="token punctuation">.</span>png<span class="token punctuation">,</span> cat2<span class="token punctuation">.</span>png<span class="token punctuation">,</span> memo<span class="token punctuation">.</span>txt<span class="token punctuation">,</span> empty<span class="token punctuation">.</span>png<span class="token punctuation">,</span> mid<span class="token punctuation">.</span>png<span class="token punctuation">,</span> big<span class="token punctuation">.</span>png<span class="token punctuation">,</span> evil<span class="token punctuation">.</span>png</code></pre></div></div>
-<p>이제 1장 5절의 표에 적은 API를 모두 만들었습니다. 23장에서는 이 API를 다른 개발자가 읽을 수 있게 문서로 만듭니다.</p>
+<p>이제 이 책에서 만들기로 한 API를 모두 만들었습니다. 23장에서는 이 API를 다른 개발자가 읽을 수 있게 문서로 만듭니다.</p>
 <nav class="chapter-nav"><button type="button" class="text" data-prev="true" data-href="21.html">← 이전 장</button><span>22 / 25</span><button type="button" class="text" data-next="true" data-href="23.html">다음 장 →</button></nav></section></main></div><script src="../assets/book.js"></script></body></html>
